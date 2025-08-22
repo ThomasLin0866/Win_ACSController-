@@ -1,0 +1,444 @@
+﻿<Window x:Class="Win_ACSController.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Win_ACSController"
+        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+        xmlns:controls="clr-namespace:Win_ACSController.View.UserControls"
+        mc:Ignorable="d"
+        Title="MainWindow" Height="600" Width="740">
+    <Window.Resources>
+        <SolidColorBrush x:Key="BrightGreenBrush" Color="LimeGreen"/>
+        <SolidColorBrush x:Key="DarkGreenBrush" Color="DarkGreen"/>
+        <SolidColorBrush x:Key="DisabledRedBrush" Color="Red"/>
+        <SolidColorBrush x:Key="CheckBoxBorderBrush" Color="DimGray"/>
+        <ControlTemplate x:Key="ColorStateCheckBoxTemplate" TargetType="{x:Type CheckBox}">
+            <Grid Background="Transparent" Cursor="Hand">
+                <Border x:Name="StateIndicator"
+                        Width="16" Height="16" BorderBrush="{StaticResource CheckBoxBorderBrush}"
+                        BorderThickness="1"
+                        Background="{StaticResource DarkGreenBrush}"></Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="StateIndicator" Property="Background" Value="{StaticResource BrightGreenBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="StateIndicator" Property="Background" Value="{StaticResource DisabledRedBrush}"/>
+                    <Setter TargetName="StateIndicator" Property="BorderBrush" Value="DarkGray"/>
+                </Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsMouseOver" Value="True"/>
+                        <Condition Property="IsChecked" Value="False"/>
+                    </MultiTrigger.Conditions>
+                    <Setter TargetName="StateIndicator" Property="Background" Value="{StaticResource DarkGreenBrush}" />
+                    <Setter TargetName="StateIndicator" Property="BorderBrush" Value="DarkSlateGray" />
+                    <Setter TargetName="StateIndicator" Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect ShadowDepth="1" BlurRadius="3" Color="LightSlateGray" Opacity="0.6"/>
+                        </Setter.Value>
+                    </Setter>
+                </MultiTrigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsMouseOver" Value="True"/>
+                        <Condition Property="IsChecked" Value="True"/>
+                    </MultiTrigger.Conditions>
+                    <Setter TargetName="StateIndicator" Property="Background" Value="{StaticResource BrightGreenBrush}" />
+                    <Setter TargetName="StateIndicator" Property="BorderBrush" Value="ForestGreen" />
+                    <Setter TargetName="StateIndicator" Property="Effect">
+                        <Setter.Value>
+                            <DropShadowEffect ShadowDepth="1" BlurRadius="3" Color="LightGreen" Opacity="0.6"/>
+                        </Setter.Value>
+                    </Setter>
+                </MultiTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="ColorStateCheckBoxStyle" TargetType="{x:Type CheckBox}">
+            <Setter Property="Template" Value="{StaticResource ColorStateCheckBoxTemplate}"/>
+            <Setter Property="Margin" Value="2"/>
+            <Setter Property="Content" Value=""/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+
+        <ControlTemplate x:Key="ColorStateToggleButtonTemplate" TargetType="{x:Type ToggleButton}">
+            <Grid Background="Transparent" Cursor="Hand">
+                <Border x:Name="StateIndicator"
+                        Width="16" Height="16"
+                        BorderBrush="DarkGray"
+                        BorderThickness="1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="DarkGreen"
+                        CornerRadius="8"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="StateIndicator" Property="Background" Value="LimeGreen"/>
+                </Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsEnabled" Value="False"/>
+                        <Condition Property="IsChecked" Value="True"/>
+                    </MultiTrigger.Conditions>
+                    <Setter TargetName="StateIndicator" Property="Background" Value="LimeGreen"/>
+                </MultiTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="ColorStateToggleButtonStyle" TargetType="{x:Type ToggleButton}">
+            <Setter Property="Template" Value="{StaticResource ColorStateToggleButtonTemplate}"/>
+            <Setter Property="IsEnabled" Value="False"/>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <GroupBox Header="Communication Setting" Grid.Row="0" Grid.Column="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <RadioButton GroupName="ChannelType" Content="TCP" Grid.Column="0" Grid.Row="0" IsChecked="{Binding IsTCP}"/>
+                <TextBlock Text="Remote IP" Grid.Column="1" Grid.Row="0"/>
+                <TextBox Text="{Binding IP}" Grid.Column="2" Grid.Row="0"/>
+                <RadioButton GroupName="ChannelType" Content="Simulator" Grid.Column="0" Grid.Row="1"/>
+                <TextBlock Text="Port" Grid.Column="1" Grid.Row="1"/>
+                <TextBox Text="{Binding Port}" Grid.Column="2" Grid.Row="1"/>
+                <Button Content="Interface" Margin="8 4" Grid.Column="0" Grid.Row="2" Command="{Binding RaiseMotionShortCutCommand}"/>
+                <Button Content="Connect" Margin="8 4" Grid.Column="1" Grid.Row="2" Command="{Binding ACSConnectCommand}" IsEnabled="{Binding CanConnect}"/>
+                <Button Content="Disconnect" Margin="8 4" Grid.Column="2" Grid.Row="2" Command="{Binding ACSDisconnectCommand}" IsEnabled="{Binding CanDisconnect}"/>
+            </Grid>
+        </GroupBox>
+        <GroupBox Header="Safety State (FAULT)" Grid.Row="0" Grid.Column="1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Axis No" Width="60"/>
+                        <TextBlock Text="0" Width="16" Margin="2" TextAlignment="Center"/>
+                        <TextBlock Text="1" Width="16" Margin="2" TextAlignment="Center"/>
+                        <TextBlock Text="2" Width="16" Margin="2" TextAlignment="Center"/>
+                        <TextBlock Text="3" Width="16" Margin="2" TextAlignment="Center"/>
+                        <TextBlock Text="4" Width="16" Margin="2" TextAlignment="Center"/>
+                        <TextBlock Text="5" Width="16" Margin="2" TextAlignment="Center"/>
+                        <TextBlock Text="6" Width="16" Margin="2" TextAlignment="Center"/>
+                        <TextBlock Text="7" Width="16" Margin="2" TextAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Left Limit" Width="60"/>
+                        <CheckBox IsChecked="{Binding LL0}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding LL1}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding LL2}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding LL3}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding LL4}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding LL5}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding LL6}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding LL7}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Right Limit" Width="60"/>
+                        <CheckBox IsChecked="{Binding RL0}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding RL1}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding RL2}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding RL3}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding RL4}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding RL5}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding RL6}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                        <CheckBox IsChecked="{Binding RL7}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="EMG"/>
+                    <CheckBox IsChecked="{Binding IsEMG}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" VerticalContentAlignment="Center" Height="40"/>
+                </StackPanel>
+            </Grid>
+        </GroupBox>
+        <Expander Header="Motion Test" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" IsExpanded="{Binding MotionSingleTextIsExpanded}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" Grid.Row="0" Grid.Column="0">
+                    <TextBlock Text="Select Axis No."/>
+                    <ComboBox SelectedIndex="{Binding AxisNo}" Width="60" ItemsSource="{Binding AvailableAxes}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Grid.Row="0" Grid.Column="1" HorizontalAlignment="Center">
+                    <Button Content="Enable" Margin="8 4" Command="{Binding AxisEnableCommand}" CommandParameter="Enable"/>
+                    <Button Content="Disable" Margin="8 4" Command="{Binding AxisEnableCommand}" CommandParameter="Disable"/>
+                    <Button Content="Disable All" Margin="8 4" Command="{Binding AxisEnableCommand}" CommandParameter="DisableAll"/>
+                </StackPanel>
+                <GroupBox Header="Motion Profile" Grid.Row="1" Grid.Column="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Velocity (VEL)" Width="160"/>
+                            <TextBox Text="{Binding Vel}" Width="80" TextAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Acceleration (ACC)" Width="160"/>
+                            <TextBox Text="{Binding Acc}" Width="80" TextAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Deceleration (DEC)" Width="160"/>
+                            <TextBox Text="{Binding Dec}" Width="80" TextAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Kill Deceleration (KDEC)" Width="160"/>
+                            <TextBox Text="{Binding Kdec}" Width="80" TextAlignment="Right"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Jerk (JERK)" Width="160"/>
+                            <TextBox Text="{Binding Jerk}" Width="80" TextAlignment="Right"/>
+                        </StackPanel>
+                    </StackPanel>
+                </GroupBox>
+                <GroupBox Header="Position" Grid.Row="1" Grid.Column="1">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Reference Position (RPOS)" Width="160"/>
+                            <TextBox Text="{Binding Rpos}" Width="80" TextAlignment="Right" IsEnabled="False"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Feedback Position (FPOS)" Width="160"/>
+                            <TextBox Text="{Binding Fpos}" Width="80" TextAlignment="Right" IsEnabled="False"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Actual Velocity (FVEL)" Width="160"/>
+                            <TextBox Text="{Binding Fvel}" Width="80" TextAlignment="Right" IsEnabled="False"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Position Error (PE)" Width="160"/>
+                            <TextBox Text="{Binding Pe}" Width="80" TextAlignment="Right" IsEnabled="False"/>
+                        </StackPanel>
+                        <Button Content="Set Zero Position" Margin="8 4" Command="{Binding SetZeroCommand}" HorizontalAlignment="Right"/>
+                    </StackPanel>
+                </GroupBox>
+                <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <GroupBox Header="Motor State (MST)" Grid.Column="0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Moving" Width="80" Height="20"/>
+                            <CheckBox IsChecked="{Binding IsMST_Moving}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                            <TextBlock Text="Accelerating" Width="80" Height="20"/>
+                            <CheckBox IsChecked="{Binding IsMST_Accelerating}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                            <TextBlock Text="In Position" Width="80" Height="20"/>
+                            <CheckBox IsChecked="{Binding IsMST_InPosition}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                            <TextBlock Text="Enable" Width="80" Height="20"/>
+                            <CheckBox IsChecked="{Binding IsMST_Enable}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                            <Button Content="Stop (Halt)" Margin="8 4" Command="{Binding HaltCommand}" CommandParameter="One"/>
+                            <Button Content="Stop All" Margin="8 4" Command="{Binding HaltAllCommand}" CommandParameter="All"/>
+                        </StackPanel>
+                    </GroupBox>
+                </Grid>
+                <StackPanel Grid.Row="0" Grid.Column="2" Grid.RowSpan="2">
+                    <GroupBox Header="Point to Point (PTP)">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Position and Distance" Width="160"/>
+                                <TextBox Text="{Binding PTP_Pos}" Width="80" TextAlignment="Right"/>
+                            </StackPanel>
+                            <Button Content="Move To Absolute Position" Command="{Binding PTPCommand}" CommandParameter="Abs" Margin="8 4"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <Button Content="Relative Pos. (-)" Command="{Binding PTPCommand}" CommandParameter="Neg" Margin="8 4"/>
+                                <Button Content="Relative Pos. (+)" Command="{Binding PTPCommand}" CommandParameter="Pos" Margin="8 4"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </GroupBox>
+                    <GroupBox Header="Jog" Height="68" VerticalAlignment="Top">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox Content="Use Velocity" IsChecked="{Binding UseVelocity}"/>
+                                <TextBox Text="{Binding JogVel,UpdateSourceTrigger=PropertyChanged}" Width="40"
+                                 PreviewTextInput="Velocity_PreviewTextInput"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="&lt;&lt; Negtive" Margin="8 4">
+                                    <i:Interaction.Triggers>
+                                        <i:EventTrigger EventName="PreviewMouseLeftButtonDown">
+                                            <i:InvokeCommandAction Command="{Binding JogMoveCommand}"
+                                           CommandParameter="Neg_Dn"/>
+                                        </i:EventTrigger>
+                                        <i:EventTrigger EventName="PreviewMouseLeftButtonUp">
+                                            <i:InvokeCommandAction Command="{Binding JogMoveCommand}"
+                                           CommandParameter="Jog_Up"/>
+                                        </i:EventTrigger>
+                                    </i:Interaction.Triggers>
+                                </Button>
+                                <Button Content="Positive >>" Margin="8 4">
+                                    <i:Interaction.Triggers>
+                                        <i:EventTrigger EventName="PreviewMouseLeftButtonDown">
+                                            <i:InvokeCommandAction Command="{Binding JogMoveCommand}"
+                                           CommandParameter="Pos_Dn"/>
+                                        </i:EventTrigger>
+                                        <i:EventTrigger EventName="PreviewMouseLeftButtonUp">
+                                            <i:InvokeCommandAction Command="{Binding JogMoveCommand}"
+                                           CommandParameter="Jog_Up"/>
+                                        </i:EventTrigger>
+                                    </i:Interaction.Triggers>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </Grid>
+        </Expander>
+        <GroupBox Header="AxisSetting" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <controls:AxisUserControl DataContext="{Binding AxisXControlViewModel}" Grid.Column="0" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisY0ControlViewModel}" Grid.Column="1" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisY1ControlViewModel}" Grid.Column="2" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisZControlViewModel}" Grid.Column="3" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisRControlViewModel}" Grid.Column="4" ClipToBounds="True"/>
+            </Grid>
+        </GroupBox>
+        <GroupBox Header="Communication Terminal" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Grid.Column="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Grid.Column="0" Width="Auto" Text="{Binding TerminalCmd}"/>
+                    <Button Grid.Column="1" Content="Send" Command="{Binding TerminalSendCommand}" CommandParameter="Program" Margin="8 4"/>
+                </Grid>
+                <GroupBox Header="Buffer Program Control" Grid.Row="1" Grid.Column="0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Grid.Column="0" Grid.Row="0" Height="20" VerticalAlignment="Top">
+                            <TextBlock Text="Buffer No."/>
+                            <ComboBox SelectedIndex="{Binding SelectedBufferNumber}" Width="60" ItemsSource="{Binding AvailableBuffers}"/>
+                        </StackPanel>
+                        <TextBox Grid.Column="1" Grid.Row="0" Width="Auto" Text="{Binding BufferContent}"/>
+                        <StackPanel Orientation="Horizontal" Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" VerticalAlignment="Center">
+                            <TextBlock Text="Status"/>
+                            <CheckBox IsChecked="{Binding IsProgramRunning}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                            <TextBlock Text="{Binding ProgramStatusText}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Grid.Column="1" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                            <Button Content="Run" Command="{Binding RunProgramCommand}" CommandParameter="Run" Margin="2"/>
+                            <Button Content="Stop" Command="{Binding RunProgramCommand}" CommandParameter="Stop" Margin="2"/>
+                        </StackPanel>
+                    </Grid>
+                </GroupBox>
+                <GroupBox Header="Callback (Event)" Grid.Row="0" Grid.Column="1" Grid.RowSpan="2">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Button Content="Motion End" Command="{Binding CallbackCommand}" CommandParameter="Motion" Margin="8 4"/>
+                            <Button Content="Program End" Command="{Binding CallbackCommand}" CommandParameter="Program" Margin="8 4"/>
+                        </StackPanel>
+                        <ListBox x:Name="lstLog" Grid.Row="1" Height="100"
+                             Background="Black" Foreground="Yellow"></ListBox>
+                    </Grid>
+                </GroupBox>
+            </Grid>
+        </GroupBox>
+        <GroupBox Header="General I/O" Grid.Row="0" Grid.Column="2">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Bit No." Width="60"/>
+                    <TextBlock Text="0" Width="16" Margin="2" TextAlignment="Center"/>
+                    <TextBlock Text="1" Width="16" Margin="2" TextAlignment="Center"/>
+                    <TextBlock Text="2" Width="16" Margin="2" TextAlignment="Center"/>
+                    <TextBlock Text="3" Width="16" Margin="2" TextAlignment="Center"/>
+                    <TextBlock Text="4" Width="16" Margin="2" TextAlignment="Center"/>
+                    <TextBlock Text="5" Width="16" Margin="2" TextAlignment="Center"/>
+                    <TextBlock Text="6" Width="16" Margin="2" TextAlignment="Center"/>
+                    <TextBlock Text="7" Width="16" Margin="2" TextAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Input" Width="60"/>
+                    <CheckBox IsChecked="{Binding IN0}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    <CheckBox IsChecked="{Binding IN1}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    <CheckBox IsChecked="{Binding IN2}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    <CheckBox IsChecked="{Binding IN3}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    <CheckBox IsChecked="{Binding IN4}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    <CheckBox IsChecked="{Binding IN5}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    <CheckBox IsChecked="{Binding IN6}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                    <CheckBox IsChecked="{Binding IN7}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Output" Width="60"/>
+                    <CheckBox IsChecked="{Binding OUT0}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="0"/>
+                    <CheckBox IsChecked="{Binding OUT1}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="1"/>
+                    <CheckBox IsChecked="{Binding OUT2}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="2"/>
+                    <CheckBox IsChecked="{Binding OUT3}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="3"/>
+                    <CheckBox IsChecked="{Binding OUT4}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="4"/>
+                    <CheckBox IsChecked="{Binding OUT5}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="5"/>
+                    <CheckBox IsChecked="{Binding OUT6}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="6"/>
+                    <CheckBox IsChecked="{Binding OUT7}" IsEnabled="{Binding }" Style="{StaticResource ColorStateCheckBoxStyle}" Command="{Binding SWTriggerCommand}" CommandParameter="7"/>
+                </StackPanel>
+            </StackPanel>
+        </GroupBox>
+        <Grid Grid.Row="1" Grid.Column="2">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+        </Grid>
+        <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3">
+            <ListBox x:Name="listTerminal" ItemsSource="{Binding rtxtTerminal}"
+                         Background="Black" Foreground="Yellow"></ListBox>
+        </Grid>
+    </Grid>
+</Window>

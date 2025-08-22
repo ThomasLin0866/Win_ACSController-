@@ -1,0 +1,621 @@
+﻿using System;
+using System.Diagnostics; // For Trace
+using System.Linq;       // For FirstOrDefault (optional)
+using System.Threading;   // For Thread.Sleep (如果需要保留)
+using ACS.SPiiPlusNET;    // ACS .NET Library
+using CommunityToolkit.Mvvm.Messaging;
+//using Win_ACSController.Enum; // 您的 Enum
+using Win_ACSController.Interface; // 您的 Interface
+
+namespace Win_ACSController.Model
+{
+    public class AcsControllerService : IAcsControllerService
+    {
+        public AcsControllerService(IMessenger messenger) 
+        {
+            this._messenger = messenger;
+
+            _acs = new Api();
+
+            _acs.PHYSICALMOTIONEND += OnAcsPhysicalMotionEnd;
+            _acs.PROGRAMEND += OnAcsProgramEnd;
+        }
+
+        #region Fields
+
+        private readonly IMessenger _messenger;
+        private readonly Api _acs;
+        private bool _isConnected = false;
+        private Axis[] _allAxesList = null; // 用於 HaltAll 等操作
+
+        public event EventHandler<bool> ConnectionStatusChanged;
+        public event Action<AxisMasks> PhysicalMotionEnded;
+        public event Action<BufferMasks> BufferProgramEnded;
+
+        private bool _IsTCP = true;
+
+        #endregion
+
+        #region Properties
+
+        public bool IsConnected => _isConnected;
+
+        public bool IsTCP
+        {
+            get { return _IsTCP; }
+            set
+            {
+                if (_IsTCP == value) return;
+                _IsTCP = value;
+            }
+        }
+
+        #endregion
+
+        #region Command
+
+        public bool OpenTcpIpConnection(string ipAddress, int port)
+        {
+            try
+            {
+                IsTCP = true;
+                if (_isConnected) CloseConnection(); // 先關閉已有的連線
+
+                _acs.OpenCommEthernetTCP(ipAddress, port);
+                _isConnected = true;
+                InitializeAfterConnection();
+                ConnectionStatusChanged?.Invoke(this, true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"TCP/IP 連線失敗 ({ipAddress}:{port}): {ex.Message}");
+                _isConnected = false;
+                ConnectionStatusChanged?.Invoke(this, false);
+                return false;
+            }
+        }
+
+        public bool OpenSimulatorConnection()
+        {
+            try
+            {
+                IsTCP = false;
+                if (_isConnected) CloseConnection();
+
+                _acs.OpenCommSimulator();
+                _isConnected = true;
+                InitializeAfterConnection();
+                ConnectionStatusChanged?.Invoke(this, true);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"模擬器連線失敗: {ex.Message}");
+                _isConnected = false;
+                ConnectionStatusChanged?.Invoke(this, false);
+                return false;
+            }
+        }
+
+        private void InitializeAfterConnection()
+        {
+            if (!_isConnected) return;
+            // 獲取軸總數並準備 _allAxesList
+            int totalAxes = GetTotalAxes();
+            if (totalAxes > 0)
+            {
+                _allAxesList = new Axis[totalAxes + 1];
+                for (int i = 0; i < totalAxes; i++)
+                {
+                    _allAxesList[i] = (Axis)i;
+                }
+                _allAxesList[totalAxes] = Axis.ACSC_NONE;
+            }
+        }
+
+
+        public void CloseConnection()
+        {
+            if (_isConnected)
+            {
+                try
+                {
+                    _acs.CloseComm();
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceError($"關閉通訊時發生錯誤: {ex.Message}");
+                }
+                finally
+                {
+                    _isConnected = false;
+                    _allAxesList = null;
+                    ConnectionStatusChanged?.Invoke(this, false);
+                }
+            }
+        }
+
+        public void TerminateOtherUmdConnections()
+        {
+            try
+            {
+                // 假設 "MyApplicationName.exe" 是您目前應用程式的執行檔名
+                // 您可能需要一種更可靠的方式來獲取目前應用程式的名稱
+                string currentAppName = Process.GetCurrentProcess().ProcessName + ".exe";//ACS.Framework.exe
+
+                ACSC_CONNECTION_DESC[] connectionList = _acs.GetConnectionsList();
+                foreach (ACSC_CONNECTION_DESC conn in connectionList)
+                {
+                    if (currentAppName.Equals((string)conn.Application, StringComparison.OrdinalIgnoreCase) == false)
+                    {
+                        _acs.TerminateConnection(conn);
+                        Trace.TraceInformation($"已終止 UMD 連線: {conn.Application}");
+                    }
+                }
+                for (int index = 0; index < connectionList.Length; index++)
+                {
+
+                    if (currentAppName.CompareTo((string)connectionList[index].Application) != 0)
+                        _acs.TerminateConnection(connectionList[index]);
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"終止其他 UMD 連線時發生錯誤: {ex.ToString()}");
+            }
+        }
+
+        public int GetTotalAxes()
+        {
+            if (!_isConnected) return -1;
+            try
+            {
+                // 使用 Transaction 或 GetSysInfo，根據您 Form1.cs 的偏好
+                string strTemp = _acs.Transaction("?SYSINFO(13)");
+                return Convert.ToInt32(strTemp.Trim());
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"獲取總軸數失敗: {ex.Message}");
+                return -1;
+            }
+        }
+
+        public int GetTotalBuffers()
+        {
+            if (!_isConnected) return -1;
+            try
+            {
+                string strTemp = _acs.Transaction("?SYSINFO(10)");
+                return Convert.ToInt32(strTemp.Trim());
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"獲取總緩衝區數失敗: {ex.Message}");
+                return -1;
+            }
+        }
+
+        // --- Axis Status and Parameters ---
+        public MotorStates GetAxisMotorState(Axis axis) => _isConnected ? _acs.GetMotorState(axis) : MotorStates.ACSC_NONE;
+        public double GetAxisReferencePosition(Axis axis) => _isConnected ? _acs.GetRPosition(axis) : 0.0;
+        public double GetAxisFeedbackPosition(Axis axis) => _isConnected ? _acs.GetFPosition(axis) : 0.0;
+
+        public double GetAxisPositionError(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            try
+            {
+                return (double)_acs.ReadVariable("PE", ProgramBuffer.ACSC_NONE, (int)axis, (int)axis);
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} PE 失敗: {ex.Message}"); return 0.0; }
+        }
+
+        public double GetAxisFeedbackVelocity(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            try
+            {
+                return (double)_acs.ReadVariable("FVEL", ProgramBuffer.ACSC_NONE, (int)axis, (int)axis);
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} FVEL 失敗: {ex.Message}"); return 0.0; }
+        }
+
+        public int GetAxisFaultStatus(Axis axis)
+        {
+            if (!_isConnected) return 0;
+            try
+            {
+                // 假設 FAULT 變數是一個陣列，需要用 ReadVariableVector 或 ReadVariable(..., axis, axis)
+                object faultVar = _acs.ReadVariable("FAULT", ProgramBuffer.ACSC_NONE, (int)axis, (int)axis);
+                if (faultVar is int faultStatus) return faultStatus;
+                if (faultVar is double dblFault) return (int)dblFault; // 某些變數可能以 double 回傳
+                // 如果是陣列，需要處理
+                // object faultVector = _acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, 0, GetTotalAxes() -1);
+                // if (faultVector is Array arr && (int)axis < arr.Length) return (int)arr.GetValue((int)axis);
+
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} FAULT 失敗: {ex.Message}"); }
+            return 0;
+        }
+
+
+        public double GetAxisVelocity(Axis axis) => _isConnected ? _acs.GetVelocity(axis) : 0.0;
+        public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
+        {
+            if (!_isConnected) return;
+            try
+            {
+                if (immediate) _acs.SetVelocityImm(axis, velocity);
+                else _acs.SetVelocity(axis, velocity);
+            }
+            catch (Exception ex) { Trace.TraceError($"設定軸 {axis} 速度失敗: {ex.Message}"); }
+        }
+        // 類似地實作 Get/Set Acceleration, Deceleration, KillDeceleration, Jerk
+
+        public double GetAxisAcceleration(Axis axis) => _isConnected ? _acs.GetAcceleration(axis) : 0.0;
+        public void SetAxisAcceleration(Axis axis, double acceleration, bool immediate = true)
+        {
+            if (!_isConnected) return;
+            if (immediate) _acs.SetAccelerationImm(axis, acceleration); else _acs.SetAcceleration(axis, acceleration);
+        }
+
+        public double GetAxisDeceleration(Axis axis) => _isConnected ? _acs.GetDeceleration(axis) : 0.0;
+        public void SetAxisDeceleration(Axis axis, double deceleration, bool immediate = true)
+        {
+            if (!_isConnected) return;
+            if (immediate) _acs.SetDecelerationImm(axis, deceleration); else _acs.SetDeceleration(axis, deceleration);
+        }
+
+        public double GetAxisKillDeceleration(Axis axis) => _isConnected ? _acs.GetKillDeceleration(axis) : 0.0;
+        public void SetAxisKillDeceleration(Axis axis, double killDeceleration, bool immediate = true)
+        {
+            if (!_isConnected) return;
+            if (immediate) _acs.SetKillDecelerationImm(axis, killDeceleration); else _acs.SetKillDeceleration(axis, killDeceleration);
+        }
+
+        public double GetAxisJerk(Axis axis) => _isConnected ? _acs.GetJerk(axis) : 0.0;
+        public void SetAxisJerk(Axis axis, double jerk, bool immediate = true)
+        {
+            if (!_isConnected) return;
+            if (immediate) _acs.SetJerkImm(axis, jerk); else _acs.SetJerk(axis, jerk);
+        }
+
+        public AxisData GetAllAxisStatus(Axis axis)
+        {
+            if (!_isConnected) return null;
+            try
+            {
+                // 透過一個 Transaction 指令，用 '?' 查詢多個變數，用 CR (Chr(13)) 分隔
+                // ACS 會返回一個多行的字串，每行是對應變數的值
+                int axisIndex = (int)axis;
+                string command = $"?MST({axisIndex}),RPOS({axisIndex}),FPOS({axisIndex}),PE({axisIndex}),FVEL({axisIndex}),FAULT({axisIndex})";
+                string response = _acs.Transaction(command);
+
+                // 解析回應字串
+                string[] values = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (values.Length >= 6)
+                {
+                    var axisData = new AxisData() { AxisNo = axis };
+                    for (int i = 0; i < values.Length; i++)
+                    {
+                        string sNo = values[i].Substring(0, 3).Trim();
+                        string sFlag = values[i].Substring(4, 3).Trim();
+                        switch (i)
+                        {
+                            case 0: axisData.IsEnable = sFlag == "ON"; break;
+                            case 2: axisData.IsInPosition = sFlag == "ON"; break;
+                            case 3: axisData.IsMoving = sFlag == "ON"; break;
+                            case 4: axisData.IsAccelerating = sFlag == "ON"; break;
+                            case 8: axisData.ReferencePosition = double.Parse(values[i].Trim()); break;
+                            case 9: axisData.FeedbackPosition = double.Parse(values[i].Trim()); break;
+                            case 10: axisData.ActualVelocity = double.Parse(values[i].Trim()); break;
+                            case 11: axisData.PositionError = double.Parse(values[i].Trim()); break;
+                            //case 12: axisData.RightLimit = sFlag == "ON"; break;
+                            //case 13: axisData.LeftLimit = sFlag == "ON"; break;
+                        }
+                        if (i >= 12 && i <= 30)
+                        {
+                            if(sFlag == "ON")
+                            {
+                                axisData.AxisFaultStatus = int.Parse(sNo);
+                            }
+                        }
+                    }
+                    return axisData;
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"批次讀取軸 {axis} 狀態失敗: {ex.Message}");
+            }
+            return null;
+        }
+
+
+        public AxisData GetAxisProfiles(Axis axis)
+        {
+            if (!_isConnected) return null;
+            try
+            {
+                // 透過一個 Transaction 指令，用 '?' 查詢多個變數，用 CR (Chr(13)) 分隔
+                // ACS 會返回一個多行的字串，每行是對應變數的值
+                int axisIndex = (int)axis;
+                string command = $"?VEL({axisIndex}),RPOS({axisIndex}),FPOS({axisIndex}),PE({axisIndex}),FVEL({axisIndex}),FAULT({axisIndex})";
+                string response = _acs.Transaction(command);
+
+                // 解析回應字串
+                string[] values = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                if (values.Length >= 6)
+                {
+                    return new AxisData
+                    {
+                        MotorStates = (MotorStates)int.Parse(values[0]),
+                        ReferencePosition = double.Parse(values[1]),
+                        FeedbackPosition = double.Parse(values[2]),
+                        PositionError = double.Parse(values[3]),
+                        Velocity = double.Parse(values[4]),
+                        AxisFaultStatus = int.Parse(values[5])
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"批次讀取軸 {axis} 狀態失敗: {ex.Message}");
+            }
+            return null;
+        }
+
+        // --- Axis Motion Control ---
+        public void EnableAxis(Axis axis) { if (_isConnected) _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "Connect")); }
+        public void EnableAxes(Axis[] axes) { if (_isConnected) _acs.EnableM(axes); }
+        public void DisableAxis(Axis axis) { if (_isConnected) _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "Disconnect")); }
+        public void DisableAxes(Axis[] axes) { if (_isConnected) _acs.DisableM(axes); }
+        public void DisableAllAxes() { if (_isConnected) _acs.DisableAll(); }
+        public void SetAxisFeedbackPosition(Axis axis, double position) { if (_isConnected) _acs.SetFPosition(axis, position); }
+
+        public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
+        {
+            if (!_isConnected) return;
+            _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
+        }
+
+        public void MoveAxesToPoint(Axis[] axes, double[] targetPositions, bool isRelative = false)
+        {
+            if (!_isConnected) return;
+            _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
+        }
+
+        public void HaltAxis(Axis axis) { if (_isConnected) _acs.Halt(axis); }
+
+        public void HaltAxes(Axis[] axes) { if (_isConnected) _acs.HaltM(axes); } // 使用者提供的 Form1.cs 中 HaltAll 是呼叫 HaltM(_allAxesList)
+
+        public void HaltAllSystemAxes() // 實現類似 Form1.cs 中的 HaltAll
+        {
+            if (_isConnected && _allAxesList != null)
+            {
+                _acs.HaltM(_allAxesList);
+            }
+        }
+
+        public void JogAxis(Axis axis, double velocityOrDirection, bool useVelocityFlag = false)
+        {
+            if (!_isConnected) return;
+            if (useVelocityFlag)
+            {
+                _acs.Jog(MotionFlags.ACSC_AMF_VELOCITY, axis, velocityOrDirection);
+            }
+            else
+            {
+                _acs.Jog(MotionFlags.ACSC_NONE, axis, velocityOrDirection);
+            }
+        }
+
+        public void JogAxes(Axis[] axes, GlobalDirection[] globalDirections, double velocity, bool useVelocityFlag = false)
+        {
+            if (!_isConnected) return;
+            if (useVelocityFlag)
+            {
+                _acs.JogM(MotionFlags.ACSC_AMF_VELOCITY, axes, globalDirections, velocity);
+            }
+            else
+            {
+                _acs.JogM(MotionFlags.ACSC_NONE, axes, globalDirections, velocity);
+            }
+        }
+
+        // --- Buffer Program Control ---
+        public ProgramStates GetBufferProgramState(ProgramBuffer buffer) => _isConnected ? _acs.GetProgramState(buffer) : 0;
+        public void RunBufferProgram(ProgramBuffer buffer, string label = null) { if (_isConnected) _acs.RunBuffer(buffer, label); }
+        public void StopBufferProgram(ProgramBuffer buffer) { if (_isConnected) _acs.StopBuffer(buffer); }
+
+        // --- Digital I/O Control ---
+        public bool ReadDigitalInputPort(int portNumber, out byte data)
+        {
+            data = 0;
+            if (!_isConnected) return false;
+            try { data = (byte)_acs.GetInputPort(portNumber); return true; } // GetInputPort 回傳 byte
+            catch (Exception ex) { Trace.TraceError($"讀取 DI Port {portNumber} 失敗: {ex.Message}"); return false; }
+        }
+        public bool ReadDigitalInputPortRange(int startPort, int portCount, byte[] data)
+        {
+            // ACS SDK 的 GetInputPort 通常一次只讀一個埠。
+            // 如果需要讀取一個範圍並放入 byte[]，需要多次呼叫 GetInputPort
+            // 或者檢查是否有類似 ReadMultiplePorts 的 API。
+            // Form1.cs 中是 _ACS.GetInputPort(0)，暗示一次讀一個。
+            // 如果 API 只支援一次一個，則需要迴圈。
+            // 假設 data 陣列長度與 portCount 匹配。
+            if (!_isConnected || data == null || data.Length < portCount) return false;
+            try
+            {
+                for (int i = 0; i < portCount; i++)
+                {
+                    data[i] = (byte)_acs.GetInputPort(startPort + i);
+                }
+                return true;
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取 DI Port Range 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool ReadDigitalInputBit(int portNumber, int bitNumber, out bool bitState)
+        {
+            bitState = false;
+            if (!_isConnected) return false;
+            try
+            {
+                // GetInput 回傳 int，每一位代表一個 bit
+                int portValue = _acs.GetInput(portNumber, bitNumber); // GetInput(port, bit) 讀取單個 bit
+                bitState = (portValue != 0);
+                return true;
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取 DI Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool WriteDigitalOutputPort(int portNumber, byte data)
+        {
+            if (!_isConnected) return false;
+            try { _acs.SetOutputPort(portNumber, data); return true; } // SetOutputPort 接受 byte
+            catch (Exception ex) { Trace.TraceError($"寫入 DO Port {portNumber} 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool WriteDigitalOutputPortRange(int startPort, int portCount, byte[] data)
+        {
+            // 類似 ReadDigitalInputPortRange，如果 API 只支援一次一個埠
+            if (!_isConnected || data == null || data.Length < portCount) return false;
+            try
+            {
+                for (int i = 0; i < portCount; i++)
+                {
+                    _acs.SetOutputPort(startPort + i, data[i]);
+                }
+                return true;
+            }
+            catch (Exception ex) { Trace.TraceError($"寫入 DO Port Range 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool WriteDigitalOutputBit(int portNumber, int bitNumber, bool bitState)
+        {
+            if (!_isConnected) return false;
+            try { _acs.SetOutput(portNumber, bitNumber, bitState ? 1 : 0); return true; }
+            catch (Exception ex) { Trace.TraceError($"寫入 DO Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
+        }
+
+
+        public bool ReadDigitalOutputPort(int portNumber, out byte data)
+        {
+            data = 0;
+            if (!_isConnected) return false;
+            try { data = (byte)_acs.GetOutputPort(portNumber); return true; }
+            catch (Exception ex) { Trace.TraceError($"讀取 DO Port {portNumber} 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool ReadDigitalOutputBit(int portNumber, int bitNumber, out bool bitState)
+        {
+            bitState = false;
+            if (!_isConnected) return false;
+            try
+            {
+                int bitVal = _acs.GetOutput(portNumber, bitNumber); // GetOutput(port, bit) 讀取單個 bit
+                bitState = (bitVal != 0);
+                return true;
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取 DO Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool StartDigitalInputSnap()
+        {
+            if (!_isConnected) return false;
+            try { _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT); /* Form1.cs 中是 EnableEvent(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END) */ return true; } // 這可能需要更精確的對應
+                                                                                                                                                       // _acs.SnapStart() 這樣的 API 可能更直接，如果有的話
+                                                                                                                                                       // Form1.cs 使用 _ACS.EnableEvent(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END);
+                                                                                                                                                       // 和 _ACS.EnableEvent(Interrupts.ACSC_INTR_PROGRAM_END);
+                                                                                                                                                       // 對於 DI 中斷，SDK 可能有不同的啟用方式或事件類型。
+                                                                                                                                                       // 如果是指 Form1.cs 中的 btnEventMotionEnd_Click，它啟用的是物理運動結束事件。
+                                                                                                                                                       // 如果您指的是DI中斷，可能需要像這樣：
+                                                                                                                                                       // _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT); // 假設這是 DI 中斷的枚舉值
+                                                                                                                                                       // 並確保已註冊 DI 中斷的回呼 (例如 _acs.INPUT += OnAcsInputChanged;)
+            catch (Exception ex) { Trace.TraceError($"啟動 DI Snap 失敗: {ex.Message}"); return false; }
+            return true; // 暫時返回 true，具體實現依賴 SDK
+        }
+
+        public bool StopDigitalInputSnap()
+        {
+            if (!_isConnected) return false;
+            try { _acs.DisableEvent(Interrupts.ACSC_INTR_INPUT); return true; }
+            catch (Exception ex) { Trace.TraceError($"停止 DI Snap 失敗: {ex.Message}"); return false; }
+        }
+
+
+        // --- ACSPL+ Command Transaction ---
+        public string ExecuteTransaction(string command)
+        {
+            if (!_isConnected) return "?Communication Error: Not Connected";
+            try
+            {
+                return _acs.Transaction(command.Trim());
+            }
+            catch (ACSException acsEx) // 捕捉 ACS 特有的例外
+            {
+                return $"?{acsEx.ErrorCode}: {acsEx.Message}";
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"執行 Transaction '{command}' 失敗: {ex.Message}");
+                return $"?Error: {ex.Message}";
+            }
+        }
+
+        // --- Event Handling from ACS SDK ---
+        private void OnAcsPhysicalMotionEnd(AxisMasks axisMask)
+        {
+            PhysicalMotionEnded?.Invoke(axisMask);
+        }
+
+        private void OnAcsProgramEnd(BufferMasks bufferMask)
+        {
+            BufferProgramEnded?.Invoke(bufferMask);
+        }
+
+        public void EnableControllerEvent(Interrupts interruptMask)
+        {
+            if (!_isConnected) return;
+            try
+            {
+                _acs.EnableEvent(interruptMask);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"啟用控制器事件 {interruptMask} 失敗: {ex.Message}");
+            }
+        }
+
+
+        // IDisposable Implementation
+        private bool disposedValue = false;
+        protected virtual void Dispose(bool disposing)
+        {
+            if (!disposedValue)
+            {
+                if (disposing)
+                {
+                    // 釋放受控資源
+                    _acs.PHYSICALMOTIONEND -= OnAcsPhysicalMotionEnd;
+                    _acs.PROGRAMEND -= OnAcsProgramEnd;
+                    CloseConnection(); // 確保連線被關閉
+                    //_acs.Dispose(); // 如果 ACS.Api 實現了 IDisposable
+                }
+                disposedValue = true;
+            }
+        }
+
+        public void Dispose()
+        {
+            Dispose(true);
+            GC.SuppressFinalize(this);
+        }
+
+        #endregion
+
+    }
+}

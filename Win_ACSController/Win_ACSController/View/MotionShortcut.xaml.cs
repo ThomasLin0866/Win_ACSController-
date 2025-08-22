@@ -1,0 +1,353 @@
+﻿using System.Collections.ObjectModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using CommunityToolkit.Mvvm.Messaging;
+using Win_ACSController.Model;
+using Win_ACSController.View.UserControls;
+using Win_ACSController.ViewModel;
+
+namespace Win_ACSController.View
+{
+    /// <summary>
+    /// MotionShortcut.xaml 的互動邏輯
+    /// </summary>
+    public partial class MotionShortcut : Window
+    {
+        private readonly IMessenger _messenger;
+
+        public MotionShortcut(IMessenger messenger)
+        {
+            InitializeComponent();
+            _messenger = messenger;
+            this.DataContext = new MotionShortcutViewModel(_messenger);
+            ctrlJog.SetMessenger(_messenger);
+            ctrlStep.SetMessenger(_messenger);
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.R, MotionForward = MotionForward.Halt });
+            _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
+        }
+
+        public ObservableCollection<AxisData> AxisDatas { get; } = new ObservableCollection<AxisData>();
+
+        private bool _wasCtrlPressedForActiveAxis = false;
+        private AxisData _activeKeyboardControlledAxis;
+
+        private void Motion_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.IsRepeat || _activeKeyboardControlledAxis.MotionAxis != MotionAxis.None) return;
+            if (e.Key == Key.Escape)
+            {
+                this.Close();
+            }
+            bool ctrlPressed = Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl);
+
+            AxisData axisData = new AxisData() { MotionType = MotionTypeEnum.Jog };
+            if (ctrlPressed)
+            {
+                if (e.Key == Key.Up)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Down)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+                else if (e.Key == Key.Right)
+                {
+                    axisData.MotionAxis = MotionAxis.R;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Left)
+                {
+                    axisData.MotionAxis = MotionAxis.R;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+            }
+            else
+            {
+                if (e.Key == Key.Up)
+                {
+                    axisData.MotionAxis = MotionAxis.Y;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Down)
+                {
+                    axisData.MotionAxis = MotionAxis.Y;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+                else if (e.Key == Key.Right)
+                {
+                    axisData.MotionAxis = MotionAxis.X;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Left)
+                {
+                    axisData.MotionAxis = MotionAxis.X;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+            }
+
+            if (axisData.MotionAxis != MotionAxis.None && axisData.MotionForward != MotionForward.Halt)
+            {
+                var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == axisData.MotionAxis && cell.MotionForward == MotionForward.Halt);
+                if (null != tmp)
+                {
+                    tmp.MotionForward = axisData.MotionForward;
+                    _activeKeyboardControlledAxis = axisData;
+                    _messenger?.Send(axisData);
+                }
+            }
+            e.Handled = true;
+        }
+
+        private void Motion_PreviewKeyUp(object sender, KeyEventArgs e)
+        {
+            if (e.IsRepeat || _activeKeyboardControlledAxis.MotionAxis == MotionAxis.None) return;
+            bool ctrlPressed = Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl);
+
+            AxisData axisData = new AxisData() { MotionType = MotionTypeEnum.Jog };
+            if (ctrlPressed)
+            {
+                if (e.Key == Key.Up)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Down)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+                else if (e.Key == Key.Right)
+                {
+                    axisData.MotionAxis = MotionAxis.R;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Left)
+                {
+                    axisData.MotionAxis = MotionAxis.R;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+            }
+            else
+            {
+                if (e.Key == Key.Up)
+                {
+                    axisData.MotionAxis = MotionAxis.Y;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Down)
+                {
+                    axisData.MotionAxis = MotionAxis.Y;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+                else if (e.Key == Key.Right)
+                {
+                    axisData.MotionAxis = MotionAxis.X;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.Left)
+                {
+                    axisData.MotionAxis = MotionAxis.X;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+            }
+
+            if (axisData.MotionAxis != MotionAxis.None && axisData.MotionForward != MotionForward.Halt)
+            {
+                if (_activeKeyboardControlledAxis.MotionAxis == axisData.MotionAxis && _activeKeyboardControlledAxis.MotionForward == axisData.MotionForward)
+                {
+                   var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == axisData.MotionAxis && cell.MotionForward != MotionForward.Halt);
+                    if (null != tmp)
+                    {
+                        tmp.MotionForward = axisData.MotionForward = MotionForward.Halt;
+                        _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                        _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                        _messenger?.Send(axisData);
+                    }
+                }
+                else if ((_activeKeyboardControlledAxis.MotionAxis == MotionAxis.Z && axisData.MotionAxis == MotionAxis.Y) && _activeKeyboardControlledAxis.MotionForward == axisData.MotionForward)
+                {
+                    var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == MotionAxis.Z && cell.MotionForward != MotionForward.Halt);
+                    if (null != tmp)
+                    {
+                        axisData.MotionAxis = MotionAxis.Z;
+                        tmp.MotionForward = axisData.MotionForward = MotionForward.Halt;
+                        _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                        _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                        _messenger?.Send(axisData);
+                    }
+                }
+                else if ((_activeKeyboardControlledAxis.MotionAxis == MotionAxis.R && axisData.MotionAxis == MotionAxis.X) && _activeKeyboardControlledAxis.MotionForward == axisData.MotionForward)
+                {
+                    var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == MotionAxis.R && cell.MotionForward != MotionForward.Halt);
+                    if (null != tmp)
+                    {
+                        axisData.MotionAxis = MotionAxis.R;
+                        tmp.MotionForward = axisData.MotionForward = MotionForward.Halt;
+                        _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                        _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                        _messenger?.Send(axisData);
+                    }
+                }
+                else if ((_activeKeyboardControlledAxis.MotionAxis == MotionAxis.Y && axisData.MotionAxis == MotionAxis.Z) && _activeKeyboardControlledAxis.MotionForward == axisData.MotionForward)
+                {
+                    var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == MotionAxis.Y && cell.MotionForward != MotionForward.Halt);
+                    if (null != tmp)
+                    {
+                        axisData.MotionAxis = MotionAxis.Y;
+                        tmp.MotionForward = axisData.MotionForward = MotionForward.Halt;
+                        _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                        _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                        _messenger?.Send(axisData);
+                    }
+                }
+                else if ((_activeKeyboardControlledAxis.MotionAxis == MotionAxis.X && axisData.MotionAxis == MotionAxis.R) && _activeKeyboardControlledAxis.MotionForward == axisData.MotionForward)
+                {
+                    var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == MotionAxis.X && cell.MotionForward != MotionForward.Halt);
+                    if (null != tmp)
+                    {
+                        axisData.MotionAxis = MotionAxis.X;
+                        tmp.MotionForward = axisData.MotionForward = MotionForward.Halt;
+                        _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                        _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                        _messenger?.Send(axisData);
+                    }
+                }
+            }
+            e.Handled = true;
+        }
+
+        private void Motion_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            Button radio = sender as Button;
+            if (radio == null) return;
+            if (_activeKeyboardControlledAxis.MotionAxis != MotionAxis.None) return;
+            string toolTipContent = radio.ToolTip as string;
+
+            AxisData axisData = new AxisData();
+            if (toolTipContent == "ZUp")
+            {
+                axisData.MotionAxis = MotionAxis.Z;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "ZDn")
+            {
+                axisData.MotionAxis = MotionAxis.Z;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "RPos")
+            {
+                axisData.MotionAxis = MotionAxis.R;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "RNeg")
+            {
+                axisData.MotionAxis = MotionAxis.R;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "Up")
+            {
+                axisData.MotionAxis = MotionAxis.Y;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "Dn")
+            {
+                axisData.MotionAxis = MotionAxis.Y;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "Rt")
+            {
+                axisData.MotionAxis = MotionAxis.X;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "Lt")
+            {
+                axisData.MotionAxis = MotionAxis.X;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+
+            if (axisData.MotionAxis != MotionAxis.None && axisData.MotionForward != MotionForward.Halt)
+            {
+                var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == axisData.MotionAxis && cell.MotionForward == MotionForward.Halt);
+                if (null != tmp)
+                {
+                    tmp.MotionForward = axisData.MotionForward;
+                    _activeKeyboardControlledAxis = axisData;
+                    _messenger?.Send(axisData);
+                }
+            }
+        }
+
+        private void Motion_PreviewMouseUp(object sender, MouseButtonEventArgs e)
+        {
+            Button radio = sender as Button;
+            if (radio == null) return;
+
+            if (_activeKeyboardControlledAxis.MotionAxis == MotionAxis.None) return;
+            string toolTipContent = radio.ToolTip as string;
+
+            AxisData axisData = new AxisData();
+            if (toolTipContent == "ZUp")
+            {
+                axisData.MotionAxis = MotionAxis.Z;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "ZDn")
+            {
+                axisData.MotionAxis = MotionAxis.Z;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "RPos")
+            {
+                axisData.MotionAxis = MotionAxis.R;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "RNeg")
+            {
+                axisData.MotionAxis = MotionAxis.R;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "Up")
+            {
+                axisData.MotionAxis = MotionAxis.Y;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "Dn")
+            {
+                axisData.MotionAxis = MotionAxis.Y;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "Rt")
+            {
+                axisData.MotionAxis = MotionAxis.X;
+                axisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "Lt")
+            {
+                axisData.MotionAxis = MotionAxis.X;
+                axisData.MotionForward = MotionForward.Negative;
+            }
+
+            if (axisData.MotionAxis != MotionAxis.None && axisData.MotionForward != MotionForward.Halt)
+            {
+                if (_activeKeyboardControlledAxis.MotionAxis == axisData.MotionAxis && _activeKeyboardControlledAxis.MotionForward == axisData.MotionForward)
+                {
+                    var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == axisData.MotionAxis && cell.MotionForward != MotionForward.Halt);
+                    if (null != tmp)
+                    {
+                        tmp.MotionForward = axisData.MotionForward = MotionForward.Halt;
+                        _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                        _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                        _messenger?.Send(axisData);
+                    }
+                }
+            }
+        }
+    }
+}

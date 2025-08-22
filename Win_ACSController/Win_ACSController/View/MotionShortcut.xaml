@@ -1,0 +1,72 @@
+﻿<Window x:Class="Win_ACSController.View.MotionShortcut"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Win_ACSController.View"
+        xmlns:controls="clr-namespace:Win_ACSController.View.UserControls"
+        mc:Ignorable="d" Background="Transparent"
+        PreviewKeyDown="Motion_PreviewKeyDown"
+        PreviewKeyUp="Motion_PreviewKeyUp"
+        WindowStyle="SingleBorderWindow" ResizeMode="NoResize"
+        Title="MotionShortcut" Height="460" Width="432">
+    <Window.Resources>
+        <PathGeometry x:Key="QuarterRingPathData"
+                  Figures="M -17.6777,-17.6777 A 25,25 0 0 1 17.6777,-17.6777 L 10.6066,-10.6066 A 15,15 0 0 0 -10.6066,-10.6066 Z" />
+        <PathGeometry x:Key="UpArrowPathData" Figures="M 0,-16.9 L -3.5,-11.9 L 3.5,-11.9 Z" />
+
+        <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
+            <Grid Width="40" Height="20" ClipToBounds="False">
+                <Path x:Name="ButtonRingPath" Margin="18 -1 0 0"
+                  Data="{StaticResource QuarterRingPathData}"
+                  Fill="LightBlue"
+                  Stroke="Transparent"
+                  StrokeThickness="{Binding Path=BorderThickness, RelativeSource={RelativeSource TemplatedParent}}"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Path x:Name="ButtonArrowPath" Margin="4 -12 0 0"
+                  Data="{StaticResource UpArrowPathData}"
+                  Fill="White"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
+                  Stretch="None"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsCancel" Value="True">
+                    <Setter TargetName="ButtonRingPath" Property="Fill" Value="Black" />
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="DarkBlue" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="ButtonRingPath" Property="Fill" Value="Black"/>
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="DarkBlue"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <Style x:Key="QuarterRingButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource QuarterRingButtonTemplate}" />
+            <Setter Property="Width" Value="50"/>
+            <Setter Property="Height" Value="50"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Viewbox Stretch="Uniform" Grid.Row="0">
+            <controls:MotionUserControl MotionType="Jog" x:Name="ctrlJog"/>
+        </Viewbox>
+        <TextBlock Grid.Row="1" Margin="0 4" Text="Jog" Foreground="White"/>
+        <Viewbox Stretch="Uniform" Grid.Row="2">
+            <controls:MotionUserControl MotionType="Step" x:Name="ctrlStep"/>
+        </Viewbox>
+        <TextBlock Grid.Row="3" Margin="0 4" Text="Step" Foreground="White"/>
+    </Grid>
+</Window>

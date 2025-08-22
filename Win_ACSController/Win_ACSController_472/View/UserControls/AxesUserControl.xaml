@@ -1,0 +1,446 @@
+﻿<UserControl x:Class="Win_ACSController_472.View.UserControls.AxesUserControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:Win_ACSController_472.View.UserControls"
+             xmlns:convertors="clr-namespace:Win_SuperBBase_472.Helpers.Convertor;assembly=Win_SuperBBase_472"
+             mc:Ignorable="d" Background="DarkBlue" FontFamily="Calibri" Foreground="LightBlue">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="ColorStateToggleButtonTemplate" TargetType="{x:Type ToggleButton}">
+            <Grid Background="Transparent" Cursor="Hand">
+                <Border x:Name="StateIndicator"
+                        Width="15" Height="15"
+                        BorderBrush="DarkGray"
+                        BorderThickness="1"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Background="DarkGreen"
+                        CornerRadius="8"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="StateIndicator" Property="Background" Value="LimeGreen"/>
+                </Trigger>
+                <MultiTrigger>
+                    <MultiTrigger.Conditions>
+                        <Condition Property="IsEnabled" Value="False"/>
+                        <Condition Property="IsChecked" Value="True"/>
+                    </MultiTrigger.Conditions>
+                    <Setter TargetName="StateIndicator" Property="Background" Value="LimeGreen"/>
+                </MultiTrigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="ColorStateToggleButtonStyle" TargetType="{x:Type ToggleButton}">
+            <Setter Property="Template" Value="{StaticResource ColorStateToggleButtonTemplate}"/>
+            <Setter Property="IsEnabled" Value="False"/>
+        </Style>
+        <convertors:BoolToVisibilityConvertor x:Key="BoolToVisibility"/>
+        <convertors:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibility"/>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Button Content="{Binding ButtonFlipContent,FallbackValue=ChangeToWrite}" Command="{Binding ChangeWriteModeCommand}" Grid.Row="0" HorizontalAlignment="Left"/>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Visible" VerticalScrollBarVisibility="Auto">
+            <StackPanel Orientation="Horizontal">
+                <Grid Width="132" Height="194">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding AxisDataX.AxisNo,FallbackValue=ACSC_AXIS_No.}" Grid.Column="0" Grid.Row="0"/>
+                    <Border Grid.Column="0" Grid.Row="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Moving"/>
+                                <TextBlock Text="Accelerating"/>
+                                <TextBlock Text="In Position"/>
+                                <TextBlock Text="Enable"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <ToggleButton IsChecked="{Binding AxisDataX.IsMoving}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataX.IsAccelerating}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataX.IsInPosition}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataX.IsEnable}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource BoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="RPOS"/>
+                                <TextBlock Text="FPOS"/>
+                                <TextBlock Text="FVEL"/>
+                                <TextBlock Text="PE"/>
+                                <TextBlock Text="Fault"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBlock Text="{Binding AxisDataX.ReferencePosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataX.FeedbackPosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataX.ActualVelocity}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataX.PositionError}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataX.AxisFaultStatus}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource InverseBoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="Velocity" Height="17"/>
+                                <TextBlock Text="ACC" Height="17"/>
+                                <TextBlock Text="DEC" Height="17"/>
+                                <TextBlock Text="Kill DEC" Height="17"/>
+                                <TextBlock Text="Jerk" Height="17"/>
+                                <TextBlock Text="Group No" Height="17"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBox Text="{Binding AxisDataX.Velocity}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataX.Acceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataX.Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataX.Kill_Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataX.Jerk}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataX.GroupNo}" Width="20" TextAlignment="Right" HorizontalAlignment="Right"/>
+                                <Button Content="Write" Command="{Binding WriteModeCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <Grid Width="132" Height="194">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding AxisDataY0.AxisNo,FallbackValue=ACSC_AXIS_No.}" Grid.Column="0" Grid.Row="0"/>
+                    <Border Grid.Column="0" Grid.Row="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Moving"/>
+                                <TextBlock Text="Accelerating"/>
+                                <TextBlock Text="In Position"/>
+                                <TextBlock Text="Enable"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <ToggleButton IsChecked="{Binding AxisDataY0.IsMoving}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataY0.IsAccelerating}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataY0.IsInPosition}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataY0.IsEnable}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource BoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="RPOS"/>
+                                <TextBlock Text="FPOS"/>
+                                <TextBlock Text="FVEL"/>
+                                <TextBlock Text="PE"/>
+                                <TextBlock Text="Fault"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBlock Text="{Binding AxisDataY0.ReferencePosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY0.FeedbackPosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY0.ActualVelocity}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY0.PositionError}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY0.AxisFaultStatus}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource InverseBoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="Velocity" Height="17"/>
+                                <TextBlock Text="ACC" Height="17"/>
+                                <TextBlock Text="DEC" Height="17"/>
+                                <TextBlock Text="Kill DEC" Height="17"/>
+                                <TextBlock Text="Jerk" Height="17"/>
+                                <TextBlock Text="Group No" Height="17"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBox Text="{Binding AxisDataY0.Velocity}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY0.Acceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY0.Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY0.Kill_Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY0.Jerk}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY0.GroupNo}" Width="20" TextAlignment="Right" HorizontalAlignment="Right"/>
+                                <Button Content="Write" Command="{Binding WriteModeCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <Grid Width="132" Height="194">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding AxisDataY1.AxisNo,FallbackValue=ACSC_AXIS_No.}" Grid.Column="0" Grid.Row="0"/>
+                    <Border Grid.Column="0" Grid.Row="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Moving"/>
+                                <TextBlock Text="Accelerating"/>
+                                <TextBlock Text="In Position"/>
+                                <TextBlock Text="Enable"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <ToggleButton IsChecked="{Binding AxisDataY1.IsMoving}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataY1.IsAccelerating}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataY1.IsInPosition}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataY1.IsEnable}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource BoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="RPOS"/>
+                                <TextBlock Text="FPOS"/>
+                                <TextBlock Text="FVEL"/>
+                                <TextBlock Text="PE"/>
+                                <TextBlock Text="Fault"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBlock Text="{Binding AxisDataY1.ReferencePosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY1.FeedbackPosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY1.ActualVelocity}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY1.PositionError}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataY1.AxisFaultStatus}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource InverseBoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="Velocity" Height="17"/>
+                                <TextBlock Text="ACC" Height="17"/>
+                                <TextBlock Text="DEC" Height="17"/>
+                                <TextBlock Text="Kill DEC" Height="17"/>
+                                <TextBlock Text="Jerk" Height="17"/>
+                                <TextBlock Text="Group No" Height="17"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBox Text="{Binding AxisDataY1.Velocity}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY1.Acceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY1.Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY1.Kill_Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY1.Jerk}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataY1.GroupNo}" Width="20" TextAlignment="Right" HorizontalAlignment="Right"/>
+                                <Button Content="Write" Command="{Binding WriteModeCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <Grid Width="132" Height="194">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding AxisDataZ.AxisNo,FallbackValue=ACSC_AXIS_No.}" Grid.Column="0" Grid.Row="0"/>
+                    <Border Grid.Column="0" Grid.Row="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Moving"/>
+                                <TextBlock Text="Accelerating"/>
+                                <TextBlock Text="In Position"/>
+                                <TextBlock Text="Enable"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <ToggleButton IsChecked="{Binding AxisDataZ.IsMoving}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataZ.IsAccelerating}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataZ.IsInPosition}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataZ.IsEnable}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource BoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="RPOS"/>
+                                <TextBlock Text="FPOS"/>
+                                <TextBlock Text="FVEL"/>
+                                <TextBlock Text="PE"/>
+                                <TextBlock Text="Fault"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBlock Text="{Binding AxisDataZ.ReferencePosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataZ.FeedbackPosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataZ.ActualVelocity}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataZ.PositionError}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataZ.AxisFaultStatus}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource InverseBoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="Velocity" Height="17"/>
+                                <TextBlock Text="ACC" Height="17"/>
+                                <TextBlock Text="DEC" Height="17"/>
+                                <TextBlock Text="Kill DEC" Height="17"/>
+                                <TextBlock Text="Jerk" Height="17"/>
+                                <TextBlock Text="Group No" Height="17"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBox Text="{Binding AxisDataZ.Velocity}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataZ.Acceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataZ.Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataZ.Kill_Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataZ.Jerk}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataZ.GroupNo}" Width="20" TextAlignment="Right" HorizontalAlignment="Right"/>
+                                <Button Content="Write" Command="{Binding WriteModeCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <Grid Width="132" Height="194">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="{Binding AxisDataR.AxisNo,FallbackValue=ACSC_AXIS_No.}" Grid.Column="0" Grid.Row="0"/>
+                    <Border Grid.Column="0" Grid.Row="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Moving"/>
+                                <TextBlock Text="Accelerating"/>
+                                <TextBlock Text="In Position"/>
+                                <TextBlock Text="Enable"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <ToggleButton IsChecked="{Binding AxisDataR.IsMoving}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataR.IsAccelerating}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataR.IsInPosition}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                                <ToggleButton IsChecked="{Binding AxisDataR.IsEnable}" Style="{StaticResource ColorStateToggleButtonStyle}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource BoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="RPOS"/>
+                                <TextBlock Text="FPOS"/>
+                                <TextBlock Text="FVEL"/>
+                                <TextBlock Text="PE"/>
+                                <TextBlock Text="Fault"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBlock Text="{Binding AxisDataR.ReferencePosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataR.FeedbackPosition}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataR.ActualVelocity}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataR.PositionError}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                                <TextBlock Text="{Binding AxisDataR.AxisFaultStatus}" Width="80" Foreground="Yellow" TextAlignment="Right"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource InverseBoolToVisibility}}" ClipToBounds="True">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Width="48">
+                                <TextBlock Text="Velocity" Height="17"/>
+                                <TextBlock Text="ACC" Height="17"/>
+                                <TextBlock Text="DEC" Height="17"/>
+                                <TextBlock Text="Kill DEC" Height="17"/>
+                                <TextBlock Text="Jerk" Height="17"/>
+                                <TextBlock Text="Group No" Height="17"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="2 0">
+                                <TextBox Text="{Binding AxisDataR.Velocity}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataR.Acceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataR.Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataR.Kill_Deceleration}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataR.Jerk}" Width="80" Foreground="Yellow" TextAlignment="Right" Background="Black"/>
+                                <TextBox Text="{Binding AxisDataR.GroupNo}" Width="20" TextAlignment="Right" HorizontalAlignment="Right"/>
+                                <Button Content="Write" Command="{Binding WriteModeCommand}"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
