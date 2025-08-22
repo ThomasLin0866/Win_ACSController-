@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using ACS.SPiiPlusNET;
-using Win_SuperBBase_472.ViewModel;
+using Win_SuperBBase_DLL.ViewModel;
 
 /*
  職責： 代表單個運動軸的狀態和參數。

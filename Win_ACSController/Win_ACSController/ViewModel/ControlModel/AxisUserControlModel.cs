@@ -4,8 +4,8 @@ using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController.Interface;
 using Win_ACSController.Model;
-using Win_SuperBBase_472.Helpers;
-using Win_SuperBBase_472.ViewModel;
+using Win_SuperBBase_DLL.Helpers;
+using Win_SuperBBase_DLL.ViewModel;
 
 namespace Win_ACSController.ViewModel.ControlModel
 {

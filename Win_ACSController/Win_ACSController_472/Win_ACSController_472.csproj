@@ -202,9 +202,9 @@
     <None Include="App.config" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_472\Win_SuperBBase_472.csproj">
-      <Project>{b5af6ba2-7225-64ca-e751-3aa25e367057}</Project>
-      <Name>Win_SuperBBase_472</Name>
+    <ProjectReference Include="..\..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_DLL\Win_SuperBBase_DLL.csproj">
+      <Project>{7e134b00-34e6-42fb-95f3-3055e6a9006c}</Project>
+      <Name>Win_SuperBBase_DLL</Name>
     </ProjectReference>
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

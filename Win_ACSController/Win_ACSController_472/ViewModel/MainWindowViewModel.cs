@@ -1,12 +1,12 @@
 ﻿using System.Windows;
 using CommunityToolkit.Mvvm.Messaging;
 using ACS.SPiiPlusNET;
-using Win_SuperBBase_472.Helpers;
-using Win_SuperBBase_472.ViewModel;
+using Win_SuperBBase_DLL.Helpers;
+using Win_SuperBBase_DLL.ViewModel;
 using Win_ACSController_472.Model;
 using System.Windows.Threading;
 using System.Collections.ObjectModel;
-using Win_SuperBBase_472.Model.Config;
+using Win_SuperBBase_DLL.Model.Config;
 using Win_ACSController_472.View;
 using Win_ACSController_472.ViewModel.ControlModel;
 using System;

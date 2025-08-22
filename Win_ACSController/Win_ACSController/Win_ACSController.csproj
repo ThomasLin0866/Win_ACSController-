@@ -24,8 +24,4 @@
     <Folder Include="Enum\" />
   </ItemGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_472\Win_SuperBBase_472.csproj" />
-  </ItemGroup>
-
 </Project>

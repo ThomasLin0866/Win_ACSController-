@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Win_ACSController.View.UserControls"
-             xmlns:convertors="clr-namespace:Win_SuperBBase_472.Helpers.Convertor;assembly=Win_SuperBBase_472"
+             xmlns:convertors="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
              mc:Ignorable="d" Background="DarkBlue" FontFamily="Calibri" Foreground="LightBlue">
     <UserControl.Resources>
         <ControlTemplate x:Key="ColorStateToggleButtonTemplate" TargetType="{x:Type ToggleButton}">
