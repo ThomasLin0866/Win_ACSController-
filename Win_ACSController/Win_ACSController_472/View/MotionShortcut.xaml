@@ -11,10 +11,6 @@
         WindowStyle="SingleBorderWindow" ResizeMode="NoResize"
         Title="MotionShortcut" Height="460" Width="432">
     <Window.Resources>
-        <PathGeometry x:Key="QuarterRingPathData"
-                  Figures="M -17.6777,-17.6777 A 25,25 0 0 1 17.6777,-17.6777 L 10.6066,-10.6066 A 15,15 0 0 0 -10.6066,-10.6066 Z" />
-        <PathGeometry x:Key="UpArrowPathData" Figures="M 0,-16.9 L -3.5,-11.9 L 3.5,-11.9 Z" />
-
         <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
             <Grid Width="40" Height="20" ClipToBounds="False">
                 <Path x:Name="ButtonRingPath" Margin="18 -1 0 0"
