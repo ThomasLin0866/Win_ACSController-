@@ -1,29 +1,61 @@
-﻿using System.Threading.Tasks;
+﻿using System;
+using System.Threading;
+using System.Threading.Tasks;
 using ACS.SPiiPlusNET;
 using Win_ACSController_472.Interface;
 using Win_SuperBBase_DLL.DeviceTask;
 
 namespace Win_ACSController_472.Model
 {
-    public class AcsMoveTask : DeviceTask
+    public enum AcsTaskAction
     {
+        Move,
+        Halt,
+        // 其他動作...
+    }
+
+    public class AcsMoveTask : IDeviceTask
+    {
+        public AcsTaskAction Action { get; }
         private readonly IAcsControllerService _acs;
         private readonly Axis _axis;
         private readonly double _position;
+        public DeviceTaskType TaskType => DeviceTaskType.Motion;
+        public string Description { get; private set; }
 
-        public AcsMoveTask(IAcsControllerService acs, Axis axis, double position)
+        public AcsMoveTask(IAcsControllerService acs, Axis axis, AcsTaskAction acsTaskAction , double position, string description = "")
         {
             _acs = acs;
             _axis = axis;
+            Action = acsTaskAction;
             _position = position;
             Description = $"Move {_axis} to {_position}";
         }
 
-        public override async Task ExecuteAsync()
+        public async Task ExecuteAsync(CancellationToken token)
         {
-            _acs.MoveToPoint(_axis, _position);
-            while (_acs.GetAxisMotorState(_axis) == MotorStates.ACSC_MST_MOVE)
-                await Task.Delay(20);
+            switch (Action)
+            {
+                case AcsTaskAction.Move:
+                    {
+                        _acs.MoveToPoint(_axis, _position);
+                        while (_acs.GetAxisMotorState(_axis) == MotorStates.ACSC_MST_MOVE)
+                        {
+                            if (token.IsCancellationRequested)
+                            {
+                                _acs.HaltAxis(_axis); // 立即停止馬達
+                                return;
+                            }
+                            await Task.Delay(20);
+                        }
+                        break;
+                    }
+                case AcsTaskAction.Halt:
+                    {
+                        _acs.HaltAxis(_axis);
+                        break;
+                    }
+            }
         }
     }
     public class AcsMultiAxisMoveTask : DeviceTask
