@@ -9,7 +9,7 @@
         PreviewKeyDown="Motion_PreviewKeyDown"
         PreviewKeyUp="Motion_PreviewKeyUp"
         WindowStyle="SingleBorderWindow" ResizeMode="NoResize"
-        Title="MotionShortcut" Height="460" Width="432">
+        Title="MotionShortcut" Width="432">
     <Window.Resources>
         <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
             <Grid Width="40" Height="20" ClipToBounds="False">
@@ -55,14 +55,71 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Viewbox Stretch="Uniform" Grid.Row="0">
             <controls:MotionUserControl MotionType="Jog" x:Name="ctrlJog"/>
         </Viewbox>
-        <TextBlock Grid.Row="1" Margin="0 4" Text="Jog" Foreground="White"/>
+        <Grid Grid.Row ="1" HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Speed (mm/s):" Foreground="White" VerticalAlignment="Center"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=30}" Foreground="White" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="80" HorizontalAlignment="Left"/>
+        </Grid>
         <Viewbox Stretch="Uniform" Grid.Row="2">
             <controls:MotionUserControl MotionType="Step" x:Name="ctrlStep"/>
         </Viewbox>
-        <TextBlock Grid.Row="3" Margin="0 4" Text="Step" Foreground="White"/>
+        <Grid Grid.Row ="3" HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Step :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=1.000}" Foreground="{StaticResource BrushBlack}" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushWhite}" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+        </Grid>
+        <Grid Grid.Row ="4" HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos X :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+        </Grid>
+        <Grid Grid.Row ="5" HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Y :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosY,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+        </Grid>
+        <Grid Grid.Row ="6" HorizontalAlignment="Center">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="80"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Z :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosZ,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+        </Grid>
+        <Grid Grid.Row="7">
+            <Button Command="{Binding ReutrnCommand}" Content="Reutrn" Width="80" Margin="2"/>
+        </Grid>
+        <Grid Grid.Row="8">
+            <Button Command="{Binding KillCommand}" Content="Kill" Width="80" Margin="2"/>
+        </Grid>
     </Grid>
 </Window>

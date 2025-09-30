@@ -77,12 +77,12 @@
                             <RotateTransform Angle="180"/>
                         </Button.RenderTransform>
                     </Button>
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RNeg" IsCancel="{Binding IsRNegPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RNeg" IsCancel="{Binding IsRNegPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
                         <Button.RenderTransform>
                             <RotateTransform Angle="-90"/>
                         </Button.RenderTransform>
                     </Button>
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RPos" IsCancel="{Binding IsRPosPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RPos" IsCancel="{Binding IsRPosPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
                         <Button.RenderTransform>
                             <RotateTransform Angle="90"/>
                         </Button.RenderTransform>
