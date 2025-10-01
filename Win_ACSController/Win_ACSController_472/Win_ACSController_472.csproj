@@ -98,10 +98,12 @@
     <Compile Include="Model\AxisData.cs" />
     <Compile Include="Model\BufferProgramData.cs" />
     <Compile Include="Model\IOBitStatus.cs" />
+    <Compile Include="Model\MotionTaskCommandMessage.cs" />
     <Compile Include="Model\PortStatusData.cs" />
     <Compile Include="Model\TerminalLogEntry.cs" />
+    <Compile Include="ViewModel\ControlModel\MotionDashboardVM.cs" />
     <Compile Include="ViewModel\MotionPositionViewModel.cs" />
-    <Compile Include="View\MotionDashboard.xaml.cs">
+    <Compile Include="View\UserControls\MotionDashboard.xaml.cs">
       <DependentUpon>MotionDashboard.xaml</DependentUpon>
     </Compile>
     <Compile Include="ViewModel\BufferProgramViewModel.cs" />
@@ -147,7 +149,7 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Page Include="View\MotionDashboard.xaml">
+    <Page Include="View\UserControls\MotionDashboard.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
     </Page>

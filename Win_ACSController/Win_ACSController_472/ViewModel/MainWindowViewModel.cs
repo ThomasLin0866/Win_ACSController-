@@ -11,6 +11,7 @@ using Win_ACSController_472.View;
 using Win_ACSController_472.ViewModel.ControlModel;
 using System;
 using System.Linq;
+using Win_ACSController_472.View.UserControls;
 
 /*職責： 作為主視窗的 ViewModel，協調各個子 ViewModel (如果有的話) 和服務。
 內容：
@@ -677,6 +678,8 @@ namespace Win_ACSController_472.ViewModel
             }
         }
 
+        //MotionDashboard
+        
         private MotionShortcut _MotionShortcutInstance;
         private RelayCommand _RaiseMotionShortCutCommand;
         public RelayCommand RaiseMotionShortCutCommand
@@ -698,7 +701,7 @@ namespace Win_ACSController_472.ViewModel
                         // 或者，如果您希望在關閉時可以取消 (例如提示儲存)，則使用 Closing 事件
                         // _motionShortCutWindowInstance.Closing += MotionShortCutWindow_Closing;
 
-                        _MotionShortcutInstance.Owner = System.Windows.Application.Current?.MainWindow; // 設定擁有者視窗 (可選，但良好實踐)
+                        //_MotionShortcutInstance.Owner = System.Windows.Application.Current?.MainWindow; // 設定擁有者視窗 (可選，但良好實踐)
                         _MotionShortcutInstance.WindowStartupLocation = WindowStartupLocation.CenterOwner; // 例如，在擁有者中心啟動
 
                         _MotionShortcutInstance.Show();

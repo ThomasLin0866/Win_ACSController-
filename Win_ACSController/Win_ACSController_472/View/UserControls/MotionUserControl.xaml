@@ -4,18 +4,17 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Win_ACSController_472.View.UserControls"
-             mc:Ignorable="d" 
-             Height="200" Width="432">
+             Width="150" Height="80">
     <UserControl.Resources>
         <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
-            <Grid Width="40" Height="20" ClipToBounds="False">
-                <Path x:Name="ButtonRingPath" Margin="18 -1 0 0"
+            <Grid Width="55" Height="25" ClipToBounds="False">
+                <Path x:Name="ButtonRingPath" Margin="25.5 -2 0 0"
                   Data="{StaticResource QuarterRingPathData}"
-                  Fill="LightBlue"
+                  Fill="{StaticResource BrushBlue-3}"
                   Stroke="Transparent"
                   StrokeThickness="{Binding Path=BorderThickness, RelativeSource={RelativeSource TemplatedParent}}"
                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                <Path x:Name="ButtonArrowPath" Margin="4 -12 0 0"
+                <Path x:Name="ButtonArrowPath" Margin="4 -34 0 0"
                   Data="{StaticResource UpArrowPathData}"
                   Fill="White"
                   HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -24,75 +23,88 @@
             <ControlTemplate.Triggers>
                 <Trigger Property="IsCancel" Value="True">
                     <Setter TargetName="ButtonRingPath" Property="Fill" Value="Black" />
-                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="DarkBlue" />
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="{StaticResource BrushBlue-1}" />
                 </Trigger>
                 <Trigger Property="IsPressed" Value="True">
                     <Setter TargetName="ButtonRingPath" Property="Fill" Value="Black"/>
-                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="DarkBlue"/>
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="{StaticResource BrushBlue-1}"/>
                 </Trigger>
                 <Trigger Property="IsEnabled" Value="False">
                     <Setter Property="Opacity" Value="0.5" />
                 </Trigger>
             </ControlTemplate.Triggers>
         </ControlTemplate>
-
         <Style x:Key="QuarterRingButtonStyle" TargetType="{x:Type Button}">
             <Setter Property="Template" Value="{StaticResource QuarterRingButtonTemplate}" />
-            <Setter Property="Width" Value="50"/>
-            <Setter Property="Height" Value="50"/>
+            <Setter Property="Width" Value="Auto"/>
+            <Setter Property="Height" Value="Auto"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
         </Style>
     </UserControl.Resources>
     <Grid>
-        <Viewbox Stretch="Uniform">
-            <StackPanel Orientation="Horizontal">
-                <Canvas Width="50" Height="50" Margin="2">
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Up" IsCancel="{Binding IsUpPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp"/>
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Dn" IsCancel="{Binding IsDnPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                        <Button.RenderTransform>
-                            <RotateTransform Angle="180"/>
-                        </Button.RenderTransform>
-                    </Button>
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Lt" IsCancel="{Binding IsLtPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                        <Button.RenderTransform>
-                            <RotateTransform Angle="-90"/>
-                        </Button.RenderTransform>
-                    </Button>
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Rt" IsCancel="{Binding IsRtPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                        <Button.RenderTransform>
-                            <RotateTransform Angle="90"/>
-                        </Button.RenderTransform>
-                    </Button>
-                    <TextBlock Text="XY" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+        <StackPanel Orientation="Horizontal">
+            <Canvas Width="60" Height="60" Margin="10 25 2 2">
+                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Up" IsCancel="{Binding IsUpPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp"/>
+                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Dn" IsCancel="{Binding IsDnPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button.RenderTransform>
+                        <RotateTransform Angle="180"/>
+                    </Button.RenderTransform>
+                </Button>
+                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Lt" IsCancel="{Binding IsLtPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button.RenderTransform>
+                        <RotateTransform Angle="-90"/>
+                    </Button.RenderTransform>
+                </Button>
+                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Rt" IsCancel="{Binding IsRtPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button.RenderTransform>
+                        <RotateTransform Angle="90"/>
+                    </Button.RenderTransform>
+                </Button>
+                <TextBlock Text="Far" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
-                                         TextAlignment="Center" FontSize="12"
-                                         Canvas.Left="0" Canvas.Top="17"/>
-                </Canvas>
-                <Canvas Width="50" Height="50" Margin="2">
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="ZUp" IsCancel="{Binding IsZUpPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp"/>
-                    <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="ZDn" IsCancel="{Binding IsZDnPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                        <Button.RenderTransform>
-                            <RotateTransform Angle="180"/>
-                        </Button.RenderTransform>
-                    </Button>
-                    <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RNeg" IsCancel="{Binding IsRNegPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                        <Button.RenderTransform>
-                            <RotateTransform Angle="-90"/>
-                        </Button.RenderTransform>
-                    </Button>
-                    <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RPos" IsCancel="{Binding IsRPosPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                        <Button.RenderTransform>
-                            <RotateTransform Angle="90"/>
-                        </Button.RenderTransform>
-                    </Button>
-                    <TextBlock Text="ZR" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+                                         TextAlignment="Center" FontSize="10"
+                                         Canvas.Left="3" Canvas.Top="-13"/>
+                <TextBlock Text="Near" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
-                                         TextAlignment="Center" FontSize="12"
-                                         Canvas.Left="0" Canvas.Top="17"/>
-                </Canvas>
-            </StackPanel>
-        </Viewbox>
+                                         TextAlignment="Center" FontSize="10"
+                                         Canvas.Left="3" Canvas.Top="22"/>
+                <TextBlock Text="R" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+                                         Background="Transparent" Foreground="White"
+                                         TextAlignment="Center" FontSize="10"
+                                         Canvas.Left="23" Canvas.Top="5"/>
+                <TextBlock Text="L" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+                                         Background="Transparent" Foreground="White"
+                                         TextAlignment="Center" FontSize="10"
+                                         Canvas.Left="-17" Canvas.Top="5"/>
+            </Canvas>
+            <Canvas Width="60" Height="60" Margin="10 25 2 2">
+                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="ZUp" IsCancel="{Binding IsZUpPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp"/>
+                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="ZDn" IsCancel="{Binding IsZDnPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button.RenderTransform>
+                        <RotateTransform Angle="180"/>
+                    </Button.RenderTransform>
+                </Button>
+                <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RNeg" IsCancel="{Binding IsRNegPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button.RenderTransform>
+                        <RotateTransform Angle="-90"/>
+                    </Button.RenderTransform>
+                </Button>
+                <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RPos" IsCancel="{Binding IsRPosPress}" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                    <Button.RenderTransform>
+                        <RotateTransform Angle="90"/>
+                    </Button.RenderTransform>
+                </Button>
+                <TextBlock Text="Up" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+                                         Background="Transparent" Foreground="White"
+                                         TextAlignment="Center" FontSize="10"
+                                         Canvas.Left="3" Canvas.Top="-13"/>
+                <TextBlock Text="Down" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+                                         Background="Transparent" Foreground="White"
+                                         TextAlignment="Center" FontSize="10"
+                                         Canvas.Left="3" Canvas.Top="22"/>
+            </Canvas>
+        </StackPanel>
     </Grid>
 </UserControl>

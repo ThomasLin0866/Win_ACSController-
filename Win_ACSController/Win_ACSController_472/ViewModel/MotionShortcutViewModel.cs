@@ -1,12 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Data;
-using ACS.SPiiPlusNET;
-using CommunityToolkit.Mvvm.Messaging;
-using Win_ACSController_472.Interface;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.ViewModel;
 
@@ -14,11 +6,14 @@ namespace Win_ACSController_472.ViewModel
 {
     public class MotionShortcutViewModel : NotifyObjectBase, IRecipient<AxisData>
     { 
-        private readonly IMessenger _messenger;
+        private readonly IMessenger _Messenger;
         public MotionShortcutViewModel(IMessenger messenger)
         {
-            this._messenger = messenger;
-            _messenger.Register<AxisData>(this);
+            if (null == messenger)
+                _Messenger = WeakReferenceMessenger.Default;
+            else
+                _Messenger = messenger;
+            _Messenger.Register<AxisData>(this);
         }
 
         public override string ModelName { get; set; } = "MotionShortcutViewModel";

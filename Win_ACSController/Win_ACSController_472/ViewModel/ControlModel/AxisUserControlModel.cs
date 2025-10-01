@@ -13,11 +13,14 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         public override string ModelName { get; set; } = "AxisControlViewModel";
         public AxisUserControlModel(IMessenger messenger, AcsControllerService acsControllerService, AxisData axisData)
         {
-            this._messenger = messenger;
+            if (null == messenger)
+                _Messenger = WeakReferenceMessenger.Default;
+            else
+                _Messenger = messenger;
             this._AcsControllerService = acsControllerService;
             this.AxisData = axisData;
 
-            _messenger.Register<AxisEventData>(this);
+            _Messenger.Register<AxisEventData>(this);
 
             _monitorTimer = new DispatcherTimer
             {
@@ -59,7 +62,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             catch (Exception ex)
             {
                 // 應該記錄錯誤，而不是每次都彈出 MessageBox
-                _messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
+                _Messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
                 // 可以考慮在這裡停止 Timer 或嘗試重新連接
                 // _monitorTimer.Stop();
                 // IsConnected = false; // 觸發狀態更新
@@ -68,7 +71,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
         private AcsControllerService _AcsControllerService;
         private AxisData _AxisData;
-        private readonly IMessenger _messenger;
+        private readonly IMessenger _Messenger;
         private DispatcherTimer _monitorTimer;
         private MotorStates m_nMotorState { get; set; }
         private object m_objReadVar = null;
