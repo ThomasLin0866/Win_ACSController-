@@ -23,6 +23,20 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             AxisDatas = axisDatas;
         }
 
+        public MotionDashboardVM(IMessenger messenger)
+        {
+            if (null == messenger)
+                _Messenger = WeakReferenceMessenger.Default;
+            else
+                _Messenger = messenger;
+            _Messenger.Register<AxisData>(this);
+            _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
+            AxisDatas = new ObservableCollection<AxisData>();
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
+        }
+
         protected new void Dispose(bool disposing)
         {
             if (disposing)

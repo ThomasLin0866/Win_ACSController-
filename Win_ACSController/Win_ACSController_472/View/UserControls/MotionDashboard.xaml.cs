@@ -35,10 +35,7 @@ namespace Win_ACSController_472.View.UserControls
             _Messenger = messenger;
             ctrlJog.SetMessenger(_Messenger);
             ctrlStep.SetMessenger(_Messenger);
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
-            this.DataContext = new MotionDashboardVM(_Messenger, AxisDatas);
+            this.DataContext = new MotionDashboardVM(_Messenger);
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
         }
 
