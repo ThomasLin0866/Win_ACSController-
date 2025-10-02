@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows.Threading;
 using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Interface;
@@ -37,8 +38,56 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             _Messenger.Register<AxisData>(this);
             _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
 
+            _monitorTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(50)
+            };
+            _monitorTimer.Tick += MonitorTimer_Tick;
+
             AcsControllerService = new AcsControllerService(_Messenger);
+            AcsControllerService.ConnectionStatusChanged += (s, e) =>
+            {
+                OnPropertyChanged(nameof(IsConnected));
+                if (IsConnected)
+                {
+                    _monitorTimer.Start();
+                    foreach (var axis in AxisDatas)
+                    {
+                        AcsControllerService.EnableAxis(axis.AxisNo);
+                    }
+                }
+                else
+                {
+                    _monitorTimer.Stop();
+                }
+            };
             Initialize();
+            AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
+        }
+
+        private DispatcherTimer _monitorTimer;
+        private void MonitorTimer_Tick(object sender, EventArgs e)
+        {
+            if (!IsConnected) return;
+
+            try
+            {
+                StagePosX = _AcsControllerService.GetAxisFeedbackPosition(AxisX);
+                StagePosY = _AcsControllerService.GetAxisFeedbackPosition(AxisY);
+                StagePosZ = _AcsControllerService.GetAxisFeedbackPosition(AxisZ);
+                //if (MotionSingleTextIsExpanded)
+                //{
+                //    ProgramBuffer currentBuffer = (ProgramBuffer)SelectedBufferNumber;
+                //    // 獲取程式狀態
+                //    m_nProgramState = _acsControllerService.GetBufferProgramState(currentBuffer);
+                //    IsProgramRunning = (m_nProgramState & ProgramStates.ACSC_PST_RUN) != 0;
+                //    ProgramStatusText = IsProgramRunning ? "Running" : "Stop";
+                //}
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
+            }
         }
 
         public void Initialize()
