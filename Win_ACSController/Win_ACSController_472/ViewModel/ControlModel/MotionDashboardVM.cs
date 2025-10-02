@@ -63,7 +63,10 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 }
             };
             Initialize();
-            AcsControllerService.OpenSimulatorConnection();//.OpenTcpIpConnection(IPAddress, Port);
+            if(IsSimulator)
+                AcsControllerService.OpenSimulatorConnection();
+            else
+                AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
         }
 
         private DispatcherTimer _monitorTimer;
@@ -74,7 +77,8 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             try
             {
                 StagePosX = _AcsControllerService.GetAxisFeedbackPosition(AxisX);
-                StagePosY = _AcsControllerService.GetAxisFeedbackPosition(AxisY);
+                //StagePosY = _AcsControllerService.GetAxisFeedbackPosition(AxisY);
+                StagePosY = _AcsControllerService.GetAxisReferencePosition(AxisY);
                 StagePosZ = _AcsControllerService.GetAxisFeedbackPosition(AxisZ);
                 //if (MotionSingleTextIsExpanded)
                 //{
@@ -143,6 +147,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 });
             }
 
+            IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "IsSimulator", "0")) > 0;
             IPAddress = MotionStatusFile.GetKeyValue("STAGECONTROL", "IPAddress", "10.0.0.100");
             Port = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Port", "701"));
         }
@@ -231,6 +236,20 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     _IPAddress = value;
                     OnPropertyChanged(nameof(IPAddress));
+                }
+            }
+        }
+
+        private bool _IsSimulator = false;
+        public bool IsSimulator
+        {
+            get => _IsSimulator;
+            set
+            {
+                if (_IsSimulator != value)
+                {
+                    _IsSimulator = value;
+                    OnPropertyChanged(nameof(IsSimulator));
                 }
             }
         }
