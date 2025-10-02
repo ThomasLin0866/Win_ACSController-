@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.ViewModel;
+using Win_ACSController_472.ViewModel.ControlModel;
 
 namespace Win_ACSController_472
 {
@@ -24,6 +25,9 @@ namespace Win_ACSController_472
             _messenger = WeakReferenceMessenger.Default;
             _messenger.Register<string>(this);
             this.DataContext = new MainWindowViewModel(_messenger);
+            dashBoard.DataContext = (this.DataContext as MainWindowViewModel).MotionDashboardVM;
+            dashBoard.SetMessenger(_messenger);
+            dashBoard.SetAxisDatas((dashBoard.DataContext as MotionDashboardVM).AxisDatas);
         }
 
         public void Receive(string message)

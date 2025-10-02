@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Controls;
 using System.Windows.Input;
+using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
@@ -19,13 +20,10 @@ namespace Win_ACSController_472.View.UserControls
         public MotionDashboard()
         {
             InitializeComponent();
-            _Messenger = WeakReferenceMessenger.Default;
-            ctrlJog.SetMessenger(_Messenger);
-            ctrlStep.SetMessenger(_Messenger);
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
-            this.DataContext = new MotionDashboardVM(_Messenger, AxisDatas);
+            //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
+            //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
+            //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
+            //this.DataContext = new MotionDashboardVM(_Messenger, AxisDatas);
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
         }
 
@@ -35,9 +33,27 @@ namespace Win_ACSController_472.View.UserControls
             _Messenger = messenger;
             ctrlJog.SetMessenger(_Messenger);
             ctrlStep.SetMessenger(_Messenger);
-            this.DataContext = new MotionDashboardVM(_Messenger);
+            MotionDashboardViewModel = new MotionDashboardVM(_Messenger);
+            this.DataContext = MotionDashboardViewModel;
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
+            ctrlJog.SetAxisDatas(MotionDashboardViewModel.AxisDatas);
+            ctrlStep.SetAxisDatas(MotionDashboardViewModel.AxisDatas);
         }
+
+        public void SetMessenger(IMessenger messenger)
+        {
+            _Messenger = messenger;
+            ctrlJog.SetMessenger(_Messenger);
+            ctrlStep.SetMessenger(_Messenger);
+        }
+
+        public void SetAxisDatas(ObservableCollection<AxisData> axisDatas)
+        {
+            ctrlJog.SetAxisDatas(axisDatas);
+            ctrlStep.SetAxisDatas(axisDatas);
+        }
+
+        public MotionDashboardVM MotionDashboardViewModel { get; set; }
 
         public ObservableCollection<AxisData> AxisDatas { get; } = new ObservableCollection<AxisData>();
 
@@ -46,7 +62,7 @@ namespace Win_ACSController_472.View.UserControls
 
         private void Motion_PreviewKeyDown(object sender, KeyEventArgs e)
         {
-            if (e.IsRepeat || _activeKeyboardControlledAxis.MotionAxis != MotionAxis.None) return;
+            if (e.IsRepeat || _activeKeyboardControlledAxis?.MotionAxis != MotionAxis.None) return;
             if (e.Key == Key.Escape)
             {
             }
@@ -233,6 +249,8 @@ namespace Win_ACSController_472.View.UserControls
 
         private void Motion_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
+            MotionUserControl motionUserControl = sender as MotionUserControl;
+            if (motionUserControl == null) return;
             Button radio = sender as Button;
             if (radio == null) return;
             if (_activeKeyboardControlledAxis.MotionAxis != MotionAxis.None) return;

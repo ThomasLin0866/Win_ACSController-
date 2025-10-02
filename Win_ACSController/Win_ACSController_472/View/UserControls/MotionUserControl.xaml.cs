@@ -1,22 +1,48 @@
-﻿using System.Collections.ObjectModel;
+﻿using System;
+using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Model;
 
 namespace Win_ACSController_472.View.UserControls
 {
+    public class MotionTypeToPressPropertyConverter : IMultiValueConverter
+    {
+        public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+        {
+            if (values == null || values.Length < 2 || values[0] == null || values[1] == null || parameter == null)
+                return false;
+
+            var motionType = (MotionTypeEnum)values[0];
+            var vm = values[1];
+            var baseProp = parameter as string; // 例如 "IsFarPress"
+
+            var propName = baseProp + (motionType == MotionTypeEnum.Jog ? "_Jog" : "_Step");
+            var prop = vm.GetType().GetProperty(propName);
+            return prop?.GetValue(vm);
+        }
+
+        public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        {
+            throw new NotImplementedException();
+        }
+    }
+
     /// <summary>
     /// MotionUserControl.xaml 的互動邏輯
     /// </summary>
     public partial class MotionUserControl : UserControl
     {
-        private IMessenger _messenger;
+        private IMessenger _Messenger;
         public MotionUserControl()
         {
             InitializeComponent();
+            _Messenger = WeakReferenceMessenger.Default;
             AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
             AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
             AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
@@ -27,13 +53,18 @@ namespace Win_ACSController_472.View.UserControls
         public MotionUserControl(IMessenger messenger)
         {
             InitializeComponent();
-            _messenger = messenger;
+            _Messenger = messenger;
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
         }
 
         public void SetMessenger(IMessenger messenger)
         {
-            this._messenger = messenger;
+            _Messenger = messenger;
+        }
+
+        public void SetAxisDatas(ObservableCollection<AxisData> axisDatas)
+        {
+            AxisDatas = axisDatas;
         }
 
         #region DependencyProperty
@@ -61,7 +92,7 @@ namespace Win_ACSController_472.View.UserControls
 
         #endregion
 
-        public ObservableCollection<AxisData> AxisDatas { get; } = new ObservableCollection<AxisData>();
+        public ObservableCollection<AxisData> AxisDatas { get; set; } = new ObservableCollection<AxisData>();
         private AxisData _activeKeyboardControlledAxis;
 
         private void Motion_PreviewMouseDown(object sender, MouseButtonEventArgs e)
@@ -73,12 +104,12 @@ namespace Win_ACSController_472.View.UserControls
 
             AxisEventData axisEventData = new AxisEventData() { _msg = "Motion" };
             axisEventData._AxisData = new AxisData() { MotionType = MotionType };
-            if (toolTipContent == "ZUp")
+            if (toolTipContent == "Up")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
                 axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
-            else if (toolTipContent == "ZDn")
+            else if (toolTipContent == "Dn")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
@@ -93,12 +124,12 @@ namespace Win_ACSController_472.View.UserControls
                 axisEventData._AxisData.MotionAxis = MotionAxis.R;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
-            else if (toolTipContent == "Up")
+            else if (toolTipContent == "Far")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
                 axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
-            else if (toolTipContent == "Dn")
+            else if (toolTipContent == "Near")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
@@ -121,7 +152,7 @@ namespace Win_ACSController_472.View.UserControls
                 {
                     tmp.MotionForward = axisEventData._AxisData.MotionForward;
                     _activeKeyboardControlledAxis = axisEventData._AxisData;
-                    _messenger?.Send(axisEventData._AxisData);
+                    _Messenger?.Send(axisEventData._AxisData);
                 }
             }
         }
@@ -136,12 +167,12 @@ namespace Win_ACSController_472.View.UserControls
 
             AxisEventData axisEventData = new AxisEventData() { _msg = "Motion" };
             axisEventData._AxisData = new AxisData() { MotionType = MotionType };
-            if (toolTipContent == "ZUp")
+            if (toolTipContent == "Up")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
                 axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
-            else if (toolTipContent == "ZDn")
+            else if (toolTipContent == "Dn")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
@@ -156,12 +187,12 @@ namespace Win_ACSController_472.View.UserControls
                 axisEventData._AxisData.MotionAxis = MotionAxis.R;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
-            else if (toolTipContent == "Up")
+            else if (toolTipContent == "Far")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
                 axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
-            else if (toolTipContent == "Dn")
+            else if (toolTipContent == "Near")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
@@ -187,7 +218,7 @@ namespace Win_ACSController_472.View.UserControls
                         tmp.MotionForward = axisEventData._AxisData.MotionForward = MotionForward.Halt;
                         _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
                         _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
-                        _messenger?.Send(axisEventData._AxisData);
+                        _Messenger?.Send(axisEventData._AxisData);
                     }
                 }
             }

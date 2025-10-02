@@ -6,7 +6,6 @@
              xmlns:local="clr-namespace:Win_ACSController_472"
              xmlns:controls="clr-namespace:Win_ACSController_472.View.UserControls"
              PreviewKeyDown="Motion_PreviewKeyDown" PreviewKeyUp="Motion_PreviewKeyUp"
-             PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp"
              Width="432">
     <UserControl.Resources>
         <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
@@ -90,7 +89,7 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos X :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosX,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
         </Grid>
         <Grid Grid.Row ="5" HorizontalAlignment="Center">

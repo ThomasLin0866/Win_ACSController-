@@ -76,7 +76,7 @@
                             </StackPanel>
                         </Grid>
                     </Border>
-                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource BoolToVisibility}}" ClipToBounds="True">
+                    <Border Grid.Column="0" Grid.Row="2" Visibility="{Binding IsWriteable, Converter={StaticResource BoolToVisibility},FallbackValue=Collapsed}" ClipToBounds="True">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>

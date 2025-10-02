@@ -374,7 +374,7 @@ namespace Win_ACSController_472.Model
 
         public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
         {
-            if (!_isConnected) return;
+            if (!_isConnected || Axis.ACSC_NONE == axis) return;
             _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
         }
 
@@ -398,7 +398,7 @@ namespace Win_ACSController_472.Model
 
         public void JogAxis(Axis axis, double velocityOrDirection, bool useVelocityFlag = false)
         {
-            if (!_isConnected) return;
+            if (!_isConnected || Axis.ACSC_NONE == axis) return;
             if (useVelocityFlag)
             {
                 _acs.Jog(MotionFlags.ACSC_AMF_VELOCITY, axis, velocityOrDirection);

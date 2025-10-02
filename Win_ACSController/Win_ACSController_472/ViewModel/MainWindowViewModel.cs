@@ -12,6 +12,8 @@ using Win_ACSController_472.ViewModel.ControlModel;
 using System;
 using System.Linq;
 using Win_ACSController_472.View.UserControls;
+using System.IO;
+using Win_ACSController_472.Interface;
 
 /*職責： 作為主視窗的 ViewModel，協調各個子 ViewModel (如果有的話) 和服務。
 內容：
@@ -56,7 +58,7 @@ namespace Win_ACSController_472.ViewModel
                 Interval = TimeSpan.FromMilliseconds(50) // 與 Form1.cs 的 tmrMonitor.Interval 一致
             };
             _monitorTimer.Tick += MonitorTimer_Tick;
-
+            ACSConnectCommand.Execute(null);
             IsConnected = _acsControllerService.IsConnected;
             if (IsConnected)
             {
@@ -64,12 +66,17 @@ namespace Win_ACSController_472.ViewModel
                 CanDisconnect = true;
                 InitializePostConnection();
             }
+
+            _MotionDashboardVM = new MotionDashboardVM(_messenger, _acsControllerService);
         }
+
+        private MotionDashboardVM _MotionDashboardVM;
+        public MotionDashboardVM MotionDashboardVM { get => _MotionDashboardVM; set { _MotionDashboardVM = value; OnPropertyChanged(nameof(MotionDashboardVM)); } }
 
         public void Initialize()
         { 
             _configDev = new ConfigDevFile(@"Files\superbcon.dev");
-
+            if (!File.Exists(_configDev.FilePath)) return;
             //dev_parameter = "C:\Program Files (x86)\ACS Motion Control\SPiiPlus ADK Suite v2.40\User Mode Driver;10.0.0.100:701;X,Y,,,Z,R"
             string[] ACSCSRV_parameters = _configDev.STAGECONTROL.dev_parameter.Split(';');
             string executePath = ACSCSRV_parameters[0];
@@ -137,7 +144,7 @@ namespace Win_ACSController_472.ViewModel
 
         private readonly IMessenger _messenger;
 
-        private bool _IsTCP = true;
+        private bool _IsTCP = false;
 
         public AcsControllerService _acsControllerService;
         public ConfigDevFile _configDev = new ConfigDevFile();
@@ -507,12 +514,16 @@ namespace Win_ACSController_472.ViewModel
                     {
                         CanDisconnect = true;
                         CanConnect = false;
-
-                        _acsControllerService?.EnableAxis(AxisX.AxisNo);
-                        _acsControllerService?.EnableAxis(AxisY0.AxisNo);
-                        _acsControllerService?.EnableAxis(AxisY1.AxisNo);
-                        _acsControllerService?.EnableAxis(AxisZ.AxisNo);
-                        _acsControllerService?.EnableAxis(AxisR.AxisNo);
+                        if (Axis.ACSC_NONE != AxisX.AxisNo)
+                            _acsControllerService?.EnableAxis(AxisX.AxisNo);
+                        if (Axis.ACSC_NONE != AxisY0.AxisNo)
+                            _acsControllerService?.EnableAxis(AxisY0.AxisNo);
+                        if (Axis.ACSC_NONE != AxisY1.AxisNo)
+                            _acsControllerService?.EnableAxis(AxisY1.AxisNo);
+                        if (Axis.ACSC_NONE != AxisZ.AxisNo)
+                            _acsControllerService?.EnableAxis(AxisZ.AxisNo);
+                        if (Axis.ACSC_NONE != AxisR.AxisNo)
+                            _acsControllerService?.EnableAxis(AxisR.AxisNo);
                     }
                 }, o => true));
             }
@@ -899,7 +910,8 @@ namespace Win_ACSController_472.ViewModel
         public void Receive(AxisData axisData)
         {
             _messenger?.Send($"{axisData.MotionAxis},{axisData.MotionForward}");
-
+            if (Axis.ACSC_NONE == axisData.AxisNo)
+                return;
             double lfVelocity = JogVel;
             if (axisData.MotionForward == MotionForward.Positive)
             {

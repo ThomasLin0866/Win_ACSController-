@@ -47,6 +47,7 @@ namespace Win_ACSController_472.Model
         public double Kill_Deceleration { get; set; } = 0.0;
         public double Jerk { get; set; } = 0.0;
         public double Position_Distance { get; set; } = 0.0;
+        public double Step_Distance { get; set; } = 0.0;
 
         public int GroupNo { get; set; } = -1;
 

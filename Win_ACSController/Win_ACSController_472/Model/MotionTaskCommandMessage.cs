@@ -10,14 +10,16 @@ namespace Win_ACSController_472.Model
     public enum MotionTaskCommand
     {
         Halt,
-        Forward_Positive,
-        Forward_Negative
+        Jog,
+        Relative_Move,
+        MoveTo_Position,
+        MoveTo_Position_Axes
     }
 
     public class MotionTaskCommandMessage : BaseDeviceTaskCommandMessage
     {
-        public MotionTaskCommand Instruction { get; }
-        public Dictionary<string, string> Parameters { get; } = new Dictionary<string, string>();
+        public MotionTaskCommand Instruction { get; set; }
+        public Dictionary<string, string> Parameters { get; set; } = new Dictionary<string, string>();
         public override string CommandType => "Motion Command";
 
         // 子類別只需要將 SourceModule 傳遞給 Base 即可
