@@ -37,6 +37,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 _Messenger = messenger;
             _Messenger.Register<AxisData>(this);
             _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
+            _Messenger.Register<AxisEventData>(this, HandleAxisEventData);
 
             _monitorTimer = new DispatcherTimer
             {
@@ -62,7 +63,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 }
             };
             Initialize();
-            AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
+            AcsControllerService.OpenSimulatorConnection();//.OpenTcpIpConnection(IPAddress, Port);
         }
 
         private DispatcherTimer _monitorTimer;
