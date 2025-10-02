@@ -147,7 +147,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 });
             }
 
-            IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "IsSimulator", "0")) > 0;
+            IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Simulator", "0")) > 0;
             IPAddress = MotionStatusFile.GetKeyValue("STAGECONTROL", "IPAddress", "10.0.0.100");
             Port = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Port", "701"));
         }
