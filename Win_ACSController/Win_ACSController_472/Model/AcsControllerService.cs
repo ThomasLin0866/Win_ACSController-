@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Diagnostics;
+using System.Security.Cryptography;
 using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Interface;
@@ -375,13 +376,27 @@ namespace Win_ACSController_472.Model
         public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
         {
             if (!_isConnected || Axis.ACSC_NONE == axis) return;
-            _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
+            try
+            {
+                _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"MoveToPoint Exception: {ex.Message}");
+            }
         }
 
         public void MoveAxesToPoint(Axis[] axes, double[] targetPositions, bool isRelative = false)
         {
             if (!_isConnected) return;
-            _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
+            try
+            {
+                _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"MoveToPoint Exception: {ex.Message}");
+            }
         }
 
         public void HaltAxis(Axis axis) { if (_isConnected) _acs.Halt(axis); }
@@ -392,33 +407,54 @@ namespace Win_ACSController_472.Model
         {
             if (_isConnected && _allAxesList != null)
             {
-                _acs.HaltM(_allAxesList);
+                try
+                {
+                    _acs.HaltM(_allAxesList);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"HaltAllSystemAxes Exception: {ex.Message}");
+                }
             }
         }
 
         public void JogAxis(Axis axis, double velocityOrDirection, bool useVelocityFlag = false)
         {
             if (!_isConnected || Axis.ACSC_NONE == axis) return;
-            if (useVelocityFlag)
+            try
             {
-                _acs.Jog(MotionFlags.ACSC_AMF_VELOCITY, axis, velocityOrDirection);
+                if (useVelocityFlag)
+                {
+                    _acs.Jog(MotionFlags.ACSC_AMF_VELOCITY, axis, velocityOrDirection);
+                }
+                else
+                {
+                    _acs.Jog(MotionFlags.ACSC_NONE, axis, velocityOrDirection);
+                }
             }
-            else
+            catch (Exception ex)
             {
-                _acs.Jog(MotionFlags.ACSC_NONE, axis, velocityOrDirection);
+                Console.WriteLine($"JogAxis Exception: {ex.Message}");
             }
         }
 
         public void JogAxes(Axis[] axes, GlobalDirection[] globalDirections, double velocity, bool useVelocityFlag = false)
         {
             if (!_isConnected) return;
-            if (useVelocityFlag)
+            try
             {
-                _acs.JogM(MotionFlags.ACSC_AMF_VELOCITY, axes, globalDirections, velocity);
+                if (useVelocityFlag)
+                {
+                    _acs.JogM(MotionFlags.ACSC_AMF_VELOCITY, axes, globalDirections, velocity);
+                }
+                else
+                {
+                    _acs.JogM(MotionFlags.ACSC_NONE, axes, globalDirections, velocity);
+                }
             }
-            else
+            catch (Exception ex)
             {
-                _acs.JogM(MotionFlags.ACSC_NONE, axes, globalDirections, velocity);
+                Console.WriteLine($"JogAxis Exception: {ex.Message}");
             }
         }
 

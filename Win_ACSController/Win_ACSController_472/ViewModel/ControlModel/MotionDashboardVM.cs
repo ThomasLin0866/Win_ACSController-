@@ -26,7 +26,35 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
             _Messenger.Register<AxisEventData>(this, HandleAxisEventData);
             AcsControllerService = acsControllerService;
+            AcsControllerService.ConnectionStatusChanged += (s, e) =>
+            {
+                OnPropertyChanged(nameof(IsConnected));
+                if (IsConnected)
+                {
+                    _monitorTimer.Start();
+                    foreach (var axis in AxisDatas)
+                    {
+                        AcsControllerService.EnableAxis(axis.AxisNo);
+                    }
+                }
+                else
+                {
+                    _monitorTimer.Stop();
+                }
+            };
             Initialize();
+            if (IsConnected)
+            {
+                _monitorTimer.Start();
+                foreach (var axis in AxisDatas)
+                {
+                    AcsControllerService.EnableAxis(axis.AxisNo);
+                }
+            }
+            else
+            {
+                _monitorTimer.Stop();
+            }
         }
 
         public MotionDashboardVM(IMessenger messenger)
@@ -38,12 +66,6 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             _Messenger.Register<AxisData>(this);
             _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
             _Messenger.Register<AxisEventData>(this, HandleAxisEventData);
-
-            _monitorTimer = new DispatcherTimer
-            {
-                Interval = TimeSpan.FromMilliseconds(50)
-            };
-            _monitorTimer.Tick += MonitorTimer_Tick;
 
             AcsControllerService = new AcsControllerService(_Messenger);
             AcsControllerService.ConnectionStatusChanged += (s, e) =>
@@ -76,10 +98,20 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
             try
             {
-                StagePosX = _AcsControllerService.GetAxisFeedbackPosition(AxisX);
+                OnPropertyChanged(nameof(StagePosX));
+                OnPropertyChanged(nameof(StagePosY));
+                OnPropertyChanged(nameof(StagePosZ));
+                //StagePosX = _AcsControllerService.GetAxisFeedbackPosition(AxisX);
                 //StagePosY = _AcsControllerService.GetAxisFeedbackPosition(AxisY);
-                StagePosY = _AcsControllerService.GetAxisReferencePosition(AxisY);
-                StagePosZ = _AcsControllerService.GetAxisFeedbackPosition(AxisZ);
+                //StagePosY = _AcsControllerService.GetAxisReferencePosition(AxisY);
+                //StagePosZ = _AcsControllerService.GetAxisFeedbackPosition(AxisZ);
+
+
+                //m_lfRPos = _ACS.GetRPosition((Axis)iAxisNo);
+
+                // Feedback position (Encoder value)
+                // ACSPL+ Variable : FPO (real)
+                //m_lfFPos = _ACS.GetFPosition((Axis)iAxisNo);
                 //if (MotionSingleTextIsExpanded)
                 //{
                 //    ProgramBuffer currentBuffer = (ProgramBuffer)SelectedBufferNumber;
@@ -150,6 +182,12 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Simulator", "0")) > 0;
             IPAddress = MotionStatusFile.GetKeyValue("STAGECONTROL", "IPAddress", "10.0.0.100");
             Port = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Port", "701"));
+
+            _monitorTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(50)
+            };
+            _monitorTimer.Tick += MonitorTimer_Tick;
         }
 
         public void Connect()
@@ -597,7 +635,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
                 if (null != axis)
-                    return axis.FeedbackPosition;
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 3);
                 else
                     return 0.0;
             }
@@ -615,7 +653,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Y);
                 if (null != axis)
-                    return axis.FeedbackPosition;
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 3);
                 else
                     return 0.0;
             }
@@ -633,7 +671,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
                 if (null != axis)
-                    return axis.FeedbackPosition;
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 3);
                 else
                     return 0.0;
             }
