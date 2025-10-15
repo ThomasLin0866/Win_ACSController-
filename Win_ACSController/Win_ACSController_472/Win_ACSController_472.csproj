@@ -102,7 +102,6 @@
     <Compile Include="Model\PortStatusData.cs" />
     <Compile Include="Model\TerminalLogEntry.cs" />
     <Compile Include="ViewModel\ControlModel\MotionDashboardVM.cs" />
-    <Compile Include="ViewModel\MotionPositionViewModel.cs" />
     <Compile Include="View\UserControls\MotionDashboard.xaml.cs">
       <DependentUpon>MotionDashboard.xaml</DependentUpon>
     </Compile>
