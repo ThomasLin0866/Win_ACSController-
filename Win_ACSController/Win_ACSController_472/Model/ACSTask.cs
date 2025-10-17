@@ -58,6 +58,7 @@ namespace Win_ACSController_472.Model
             }
         }
     }
+
     public class AcsMultiAxisMoveTask : DeviceTask
     {
         private readonly IAcsControllerService _acs;
