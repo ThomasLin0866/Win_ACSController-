@@ -7,23 +7,16 @@ using Win_SuperBBase_DLL.DeviceTask;
 
 namespace Win_ACSController_472.Model
 {
-    public enum AcsTaskAction
-    {
-        Move,
-        Halt,
-        // 其他動作...
-    }
-
     public class AcsMoveTask : IDeviceTask
     {
-        public AcsTaskAction Action { get; }
+        public MotionTaskCommand Action { get; }
         private readonly IAcsControllerService _acs;
         private readonly Axis _axis;
         private readonly double _position;
         public DeviceTaskType TaskType => DeviceTaskType.Motion;
         public string Description { get; private set; }
 
-        public AcsMoveTask(IAcsControllerService acs, Axis axis, AcsTaskAction acsTaskAction , double position, string description = "")
+        public AcsMoveTask(IAcsControllerService acs, Axis axis, MotionTaskCommand acsTaskAction , double position, string description = "")
         {
             _acs = acs;
             _axis = axis;
@@ -36,7 +29,7 @@ namespace Win_ACSController_472.Model
         {
             switch (Action)
             {
-                case AcsTaskAction.Move:
+                case MotionTaskCommand.MoveTo_Position:
                     {
                         _acs.MoveToPoint(_axis, _position);
                         while (_acs.GetAxisMotorState(_axis) == MotorStates.ACSC_MST_MOVE)
@@ -50,7 +43,7 @@ namespace Win_ACSController_472.Model
                         }
                         break;
                     }
-                case AcsTaskAction.Halt:
+                case MotionTaskCommand.Halt:
                     {
                         _acs.HaltAxis(_axis);
                         break;
