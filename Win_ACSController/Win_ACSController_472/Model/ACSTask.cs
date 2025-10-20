@@ -73,7 +73,7 @@ namespace Win_ACSController_472.Model
             Description = $"Move axes [{string.Join(",", _axes)}] to [{string.Join(",", _positions)}]";
         }
 
-        public override async Task ExecuteAsync()
+        public override async Task ExecuteAsync(CancellationToken token)
         {
             _acs.MoveAxesToPoint(_axes, _positions);
             // 等待所有軸都停止
@@ -90,7 +90,17 @@ namespace Win_ACSController_472.Model
                     }
                 }
                 if (anyMoving)
+                {
+                    if (token.IsCancellationRequested)
+                    {
+                        foreach (var axis in _axes)
+                        {
+                            _acs.HaltAxis(axis);
+                        }
+                        return;
+                    }
                     await Task.Delay(20);
+                }
             } while (anyMoving);
         }
     }
