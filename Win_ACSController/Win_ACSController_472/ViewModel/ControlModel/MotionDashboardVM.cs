@@ -1,9 +1,10 @@
-﻿using System;
+﻿using ACS.SPiiPlusNET;
+using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Threading;
-using ACS.SPiiPlusNET;
-using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.Model;
@@ -92,15 +93,24 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         }
 
         private DispatcherTimer _monitorTimer;
-        private void MonitorTimer_Tick(object sender, EventArgs e)
+        private async void MonitorTimer_Tick(object sender, EventArgs e)
         {
             if (!IsConnected) return;
 
             try
             {
-                OnPropertyChanged(nameof(StagePosX));
-                OnPropertyChanged(nameof(StagePosY));
-                OnPropertyChanged(nameof(StagePosZ));
+                var posX = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(AxisX));
+                var posY = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(AxisY));
+                var posZ = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(AxisZ));
+
+                StagePosX = Math.Round(posX, 3);
+                StagePosY = Math.Round(posY, 3);
+                StagePosZ = Math.Round(posZ, 3);
+
+                //OnPropertyChanged(nameof(StagePosX));
+                //OnPropertyChanged(nameof(StagePosY));
+                //OnPropertyChanged(nameof(StagePosZ));
+
                 //StagePosX = _AcsControllerService.GetAxisFeedbackPosition(AxisX);
                 //StagePosY = _AcsControllerService.GetAxisFeedbackPosition(AxisY);
                 //StagePosY = _AcsControllerService.GetAxisReferencePosition(AxisY);
@@ -629,6 +639,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        private double _StagePosX = 0.0;
+        private double _StagePosY = 0.0;
+        private double _StagePosZ = 0.0;
         public double StagePosX
         {
             get
@@ -641,9 +654,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
-                if (null != axis)
-                    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
+                _StagePosX = value;
+                OnPropertyChanged(nameof(StagePosX));
+                //var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
+                //if (null != axis)
+                //    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
             }
         }
 
@@ -659,9 +674,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Y);
-                if (null != axis)
-                    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
+                _StagePosY = value;
+                OnPropertyChanged(nameof(StagePosY));
+                //var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Y);
+                //if (null != axis)
+                //    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
             }
         }
 
@@ -677,9 +694,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
-                if (null != axis)
-                    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
+                _StagePosZ = value;
+                OnPropertyChanged(nameof(StagePosZ));
+                //var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
+                //if (null != axis)
+                //    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
             }
         }
     }

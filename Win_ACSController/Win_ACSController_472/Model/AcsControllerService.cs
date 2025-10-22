@@ -198,7 +198,22 @@ namespace Win_ACSController_472.Model
         // --- Axis Status and Parameters ---
         public MotorStates GetAxisMotorState(Axis axis) => _isConnected ? _acs.GetMotorState(axis) : MotorStates.ACSC_NONE;
         public double GetAxisReferencePosition(Axis axis) => _isConnected ? _acs.GetRPosition(axis) : 0.0;
-        public double GetAxisFeedbackPosition(Axis axis) => _isConnected ? _acs.GetFPosition(axis) : 0.0;
+        public double GetAxisFeedbackPosition(Axis axis) 
+        {
+            double rtn = 0.0;
+            if (_isConnected)
+            {
+                try
+                {
+                    rtn = _acs.GetFPosition(axis);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceError($"讀取軸 {axis} FPOS 失敗: {ex.Message}");
+                }
+            }
+            return rtn;
+        }
 
         public double GetAxisPositionError(Axis axis)
         {
@@ -399,7 +414,20 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        public void HaltAxis(Axis axis) { if (_isConnected) _acs.Halt(axis); }
+        public void HaltAxis(Axis axis) 
+        {
+            if (_isConnected)
+            {
+                try
+                {
+                    _acs.Halt(axis);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceError($"HaltAxis Exception: {ex.Message}");
+                }
+            }
+        }
 
         public void HaltAxes(Axis[] axes) { if (_isConnected) _acs.HaltM(axes); } // 使用者提供的 Form1.cs 中 HaltAll 是呼叫 HaltM(_allAxesList)
 
