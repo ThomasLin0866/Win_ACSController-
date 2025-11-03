@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Diagnostics;
-using System.Security.Cryptography;
 using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Interface;
@@ -31,6 +30,11 @@ namespace Win_ACSController_472.Model
         public event Action<BufferMasks> BufferProgramEnded;
 
         private bool _IsTCP = true;
+
+        private bool[] _IsMovingList = null;
+        private bool[] _IsInPosList = null;
+        private bool[] _IsAccList = null;
+        private bool[] _IsEnableList = null;
 
         #endregion
 
@@ -196,18 +200,29 @@ namespace Win_ACSController_472.Model
         }
 
         // --- Axis Status and Parameters ---
-        public MotorStates GetAxisMotorStateText(Axis axis, out string StateText)
+        public MotorStates GetAxisMotorState(Axis axis)
         {
-            MotorStates rtnState = MotorStates.ACSC_NONE;
-            if (_isConnected)
+            try
             {
-                rtnState = _acs.GetMotorState(axis);
+                if (_isConnected)
+                {
+                    var m_nMotorState = _acs.GetMotorState(axis);
+                    if ((m_nMotorState & MotorStates.ACSC_MST_MOVE) != 0) Console.WriteLine($"ACSC_MST_MOVE");
+                    if ((m_nMotorState & MotorStates.ACSC_MST_INPOS) != 0) Console.WriteLine($"ACSC_MST_INPOS");
+                    if ((m_nMotorState & MotorStates.ACSC_MST_ACC) != 0) Console.WriteLine($"ACSC_MST_ACC");
+                    if ((m_nMotorState & MotorStates.ACSC_MST_ENABLE) != 0) Console.WriteLine($"ACSC_MST_ENABLE");
+                    if ((m_nMotorState & MotorStates.ACSC_MST_MOVE) != 0) return MotorStates.ACSC_MST_MOVE;
+                    if ((m_nMotorState & MotorStates.ACSC_MST_INPOS) != 0) return MotorStates.ACSC_MST_INPOS;
+                    if ((m_nMotorState & MotorStates.ACSC_MST_ACC) != 0) return MotorStates.ACSC_MST_ACC;
+                    if ((m_nMotorState & MotorStates.ACSC_MST_ENABLE) != 0) return MotorStates.ACSC_MST_ENABLE;
+                }
             }
-            StateText = rtnState.ToString();
-            return rtnState;
+            catch (Exception ex)
+            {
+                Console.WriteLine($"UpdateAxisMotorState Exception: {ex.Message}");
+            }
+            return MotorStates.ACSC_NONE;
         }
-
-        public MotorStates GetAxisMotorState(Axis axis) => _isConnected ? _acs.GetMotorState(axis) : MotorStates.ACSC_NONE;
 
         public double GetAxisReferencePosition(Axis axis) => _isConnected ? _acs.GetRPosition(axis) : 0.0;
         public double GetAxisFeedbackPosition(Axis axis) 
