@@ -13,7 +13,8 @@ namespace Win_ACSController_472.Model
         Jog,
         Relative_Move,
         MoveTo_Position,
-        MoveTo_Position_Axes
+        MoveTo_Position_Axes,
+        Wait_Until_Stop,
     }
 
     public class MotionTaskCommandMessage : BaseDeviceTaskCommandMessage

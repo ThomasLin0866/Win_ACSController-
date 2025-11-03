@@ -16,8 +16,9 @@ namespace Win_ACSController_472.Model
         private readonly double _position;
         public DeviceTaskType TaskType => DeviceTaskType.Motion;
         public string Description { get; private set; }
+        private readonly bool _waitUntilAxisStop;
 
-        public AcsMoveTask(IAcsControllerService acs, Axis axis, Axis depecencyAxis, MotionTaskCommand acsTaskAction , double position, string description = "")
+        public AcsMoveTask(IAcsControllerService acs, Axis axis, Axis depecencyAxis, MotionTaskCommand acsTaskAction , double position, bool waitUntilAxisStop = false, string description = "")
         {
             _acs = acs;
             _axis = axis;
@@ -25,6 +26,7 @@ namespace Win_ACSController_472.Model
             Action = acsTaskAction;
             _position = position;
             Description = $"Move {_axis} to {_position}";
+            _waitUntilAxisStop = waitUntilAxisStop;
         }
 
         public async Task ExecuteAsync(CancellationToken token)
@@ -86,6 +88,10 @@ namespace Win_ACSController_472.Model
                             var axisData = _acs.GetAllAxisStatus(_axis);
                             if (!axisData.IsMoving)
                                 break;
+                            else if (!_waitUntilAxisStop)
+                            {
+                                break;
+                            }
 
                             if (token.IsCancellationRequested)
                             {
@@ -99,8 +105,54 @@ namespace Win_ACSController_472.Model
                         }
                         var waitMoveTakeTime = DateTime.Now - waitMoveStart;
 
-                        // 最後再次確認兩軸都停止
-                        DateTime finalWaitStart = DateTime.Now;
+                        if (_waitUntilAxisStop)
+                        {
+                            // 最後再次確認兩軸都停止
+                            DateTime finalWaitStart = DateTime.Now;
+                            if (_depedencyAxis == Axis.ACSC_NONE)
+                            {
+                                while (true)
+                                {
+                                    var axisData = _acs.GetAllAxisStatus(_axis);
+                                    if (!axisData.IsMoving)
+                                        break;
+
+                                    if (token.IsCancellationRequested)
+                                    {
+                                        _acs.HaltAxis(_axis);
+                                        return;
+                                    }
+                                    await Task.Delay(10, token);
+                                }
+                            }
+                            else
+                            {
+                                while (true)
+                                {
+                                    var axisData = _acs.GetAllAxisStatus(_axis);
+                                    var axisDepedency = _acs.GetAllAxisStatus(_depedencyAxis);
+                                    if (!axisData.IsMoving && !axisDepedency.IsMoving)
+                                        break;
+                                    if (token.IsCancellationRequested)
+                                    {
+                                        _acs.HaltAxis(_axis);
+                                        _acs.HaltAxis(_depedencyAxis);
+                                        return;
+                                    }
+                                    await Task.Delay(10, token);
+                                }
+                            }
+                            var finalWaitTakeTime = DateTime.Now - finalWaitStart;
+                        }
+                        break;
+                    }
+                case MotionTaskCommand.Halt:
+                    {
+                        _acs.HaltAxis(_axis);
+                        break;
+                    }
+                case MotionTaskCommand.Wait_Until_Stop:
+                    {
                         if (_depedencyAxis == Axis.ACSC_NONE)
                         {
                             while (true)
@@ -125,6 +177,7 @@ namespace Win_ACSController_472.Model
                                 var axisDepedency = _acs.GetAllAxisStatus(_depedencyAxis);
                                 if (!axisData.IsMoving && !axisDepedency.IsMoving)
                                     break;
+
                                 if (token.IsCancellationRequested)
                                 {
                                     _acs.HaltAxis(_axis);
@@ -134,12 +187,6 @@ namespace Win_ACSController_472.Model
                                 await Task.Delay(10, token);
                             }
                         }
-                        var finalWaitTakeTime = DateTime.Now - finalWaitStart;
-                        break;
-                    }
-                case MotionTaskCommand.Halt:
-                    {
-                        _acs.HaltAxis(_axis);
                         break;
                     }
             }
