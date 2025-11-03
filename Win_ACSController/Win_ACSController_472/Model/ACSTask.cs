@@ -31,16 +31,41 @@ namespace Win_ACSController_472.Model
             {
                 case MotionTaskCommand.MoveTo_Position:
                     {
+                        int waitCount = 0;
+                        var state = _acs.GetAxisMotorState(_axis);
+                        while (state == MotorStates.ACSC_MST_MOVE && waitCount < 10)
+                        {
+                            if (state != MotorStates.ACSC_MST_MOVE)
+                            {
+                                break;
+                            }
+                            state = _acs.GetAxisMotorState(_axis);
+                            await Task.Delay(10, token);
+                            waitCount++;
+                        }
                         _acs.MoveToPoint(_axis, _position);
-                        while (_acs.GetAxisMotorState(_axis) == MotorStates.ACSC_MST_MOVE)
+                        waitCount = 0;
+                        while (state != MotorStates.ACSC_MST_MOVE && waitCount < 10)
+                        {
+                            if (state == MotorStates.ACSC_MST_MOVE)
+                            {
+                                break;
+                            }
+                            state = _acs.GetAxisMotorState(_axis);
+                            await Task.Delay(10, token);
+                            waitCount++;
+                        }
+                        while (state == MotorStates.ACSC_MST_MOVE)
                         {
                             if (token.IsCancellationRequested)
                             {
                                 _acs.HaltAxis(_axis); // 立即停止馬達
                                 return;
                             }
-                            await Task.Delay(20);
+                            state = _acs.GetAxisMotorState(_axis);
+                            await Task.Delay(10, token);
                         }
+                        state = _acs.GetAxisMotorState(_axis);
                         break;
                     }
                 case MotionTaskCommand.Halt:
@@ -69,6 +94,12 @@ namespace Win_ACSController_472.Model
         public override async Task ExecuteAsync(CancellationToken token)
         {
             _acs.MoveAxesToPoint(_axes, _positions);
+            int waitCount = 0;
+            while ((_acs.GetAxisMotorState(_axes[0]) != MotorStates.ACSC_MST_MOVE || _acs.GetAxisMotorState(_axes[1]) != MotorStates.ACSC_MST_MOVE) && waitCount < 100)
+            {
+                await Task.Delay(10, token);
+                waitCount++;
+            }
             // 等待所有軸都停止
             bool anyMoving;
             do
@@ -92,7 +123,7 @@ namespace Win_ACSController_472.Model
                         }
                         return;
                     }
-                    await Task.Delay(20);
+                    await Task.Delay(10, token);
                 }
             } while (anyMoving);
         }

@@ -196,7 +196,19 @@ namespace Win_ACSController_472.Model
         }
 
         // --- Axis Status and Parameters ---
+        public MotorStates GetAxisMotorStateText(Axis axis, out string StateText)
+        {
+            MotorStates rtnState = MotorStates.ACSC_NONE;
+            if (_isConnected)
+            {
+                rtnState = _acs.GetMotorState(axis);
+            }
+            StateText = rtnState.ToString();
+            return rtnState;
+        }
+
         public MotorStates GetAxisMotorState(Axis axis) => _isConnected ? _acs.GetMotorState(axis) : MotorStates.ACSC_NONE;
+
         public double GetAxisReferencePosition(Axis axis) => _isConnected ? _acs.GetRPosition(axis) : 0.0;
         public double GetAxisFeedbackPosition(Axis axis) 
         {

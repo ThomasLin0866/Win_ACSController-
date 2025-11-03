@@ -70,6 +70,7 @@ namespace Win_ACSController_472.Interface
             /// 獲取指定軸的馬達狀態。
             /// </summary>
             MotorStates GetAxisMotorState(Axis axis);
+            MotorStates GetAxisMotorStateText(Axis axis, out string StateText);
 
             /// <summary>
             /// 獲取指定軸的參考位置 (RPOS)。
