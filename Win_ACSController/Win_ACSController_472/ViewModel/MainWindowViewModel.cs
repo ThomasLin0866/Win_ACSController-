@@ -14,6 +14,7 @@ using System.Linq;
 using Win_ACSController_472.View.UserControls;
 using System.IO;
 using Win_ACSController_472.Interface;
+using System.Collections.Generic;
 
 /*職責： 作為主視窗的 ViewModel，協調各個子 ViewModel (如果有的話) 和服務。
 內容：
@@ -742,6 +743,23 @@ namespace Win_ACSController_472.ViewModel
             }
             _MotionShortcutInstance = null; // 允許下次重新建立
             Console.WriteLine("MotionShortCutWindow closed and instance reset.");
+        }
+
+        private RelayCommand _TestCommand;
+        public RelayCommand TestCommand
+        {
+            get
+            {
+                return _TestCommand ?? (_TestCommand = new RelayCommand(o =>
+                {
+                    int dIdx = (int)_acsControllerService.GetDBufferIndex();
+                    List<double> _Delta_X_Array = new List<double>();
+                    _Delta_X_Array.Add(0.01);
+                    _Delta_X_Array.Add(0.02);
+                    _Delta_X_Array.Add(0.03);
+                    _acsControllerService.WriteVariable("MapZone0_CorrectionTable_", _Delta_X_Array.ToArray(), dIdx);
+                }, o => true));
+            }
         }
 
         #endregion

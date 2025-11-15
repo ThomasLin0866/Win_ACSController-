@@ -678,6 +678,23 @@ namespace Win_ACSController_472.Model
             }
         }
 
+        public double GetDBufferIndex()
+        {
+            return _isConnected ? _acs.GetDBufferIndex() : -1;
+        }
+
+        public void WriteVariable(string varName, object varObject, int NBuf)
+        {
+            if (!_isConnected) return;
+            try
+            {
+                _acs.WriteVariable(varObject, varName, (ProgramBuffer)NBuf);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"寫入變數 {varName} 失敗: {ex.Message}");
+            }
+        }
 
         // IDisposable Implementation
         private bool disposedValue = false;

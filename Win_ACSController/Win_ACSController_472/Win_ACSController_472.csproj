@@ -98,6 +98,7 @@
     <Compile Include="Model\AxisData.cs" />
     <Compile Include="Model\BufferProgramData.cs" />
     <Compile Include="Model\IOBitStatus.cs" />
+    <Compile Include="Model\MappingModel.cs" />
     <Compile Include="Model\MotionTaskCommandMessage.cs" />
     <Compile Include="Model\PortStatusData.cs" />
     <Compile Include="Model\TerminalLogEntry.cs" />

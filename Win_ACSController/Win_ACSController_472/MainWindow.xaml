@@ -268,6 +268,7 @@
                             <Button Content="Stop All" Margin="8 4" Command="{Binding HaltAllCommand}" CommandParameter="All"/>
                         </StackPanel>
                     </GroupBox>
+                    <Button Grid.Column="1" Content="55688" Command="{Binding TestCommand}" Margin="8 4" HorizontalAlignment="Right"/>
                 </Grid>
                 <StackPanel Grid.Row="0" Grid.Column="2" Grid.RowSpan="2">
                     <GroupBox Header="Point to Point (PTP)">
