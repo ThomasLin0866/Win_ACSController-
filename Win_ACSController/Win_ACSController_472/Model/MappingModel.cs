@@ -19,6 +19,8 @@ namespace Win_ACSController_472.Model
         {
             _Ref_1D_X_PointArray.Clear();
             _Ref_1D_Y_PointArray.Clear();
+            _Delta_X_Array.Clear();
+            _Delta_Y_Array.Clear();
             _StartX = startX;
             _StartY = startY;
             _PitchX = pitchX;
@@ -31,6 +33,8 @@ namespace Win_ACSController_472.Model
                 {
                     _Ref_1D_X_PointArray.Add(StartX + c * PitchX);
                     _Ref_1D_Y_PointArray.Add(StartY + r * PitchY);
+                    _Delta_X_Array.Add(0);
+                    _Delta_Y_Array.Add(0);
                 }
             }
         }
