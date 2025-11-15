@@ -1,4 +1,5 @@
-﻿using System;
+﻿using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -6,9 +7,12 @@ namespace Win_ACSController_472.Model
 {
     public class MappingModel
     {
-        public MappingModel(AcsControllerService acsControllerService)
+        private readonly IMessenger _messenger;
+
+        public MappingModel(AcsControllerService acsControllerService, IMessenger messenger)
         {
             _acsControllerService = acsControllerService;
+            _messenger = messenger;
         }
 
         public void InitialRefferencePointArray(double startX, double startY, double pitchX, double pitchY, int countX, int countY)
@@ -153,6 +157,8 @@ namespace Win_ACSController_472.Model
 
         #region Properties
 
+        public List<double> Ref_1D_X_PointArray { get => _Ref_1D_X_PointArray; }
+        public List<double> Ref_1D_Y_PointArray { get => _Ref_1D_Y_PointArray; }
         public List<double> Ref_X_PointArray { get => _Ref_X_PointArray; }
         public List<double> Ref_Y_PointArray { get => _Ref_Y_PointArray; }
         public List<double> Real_X_PointArray { get => _Real_X_PointArray; }
