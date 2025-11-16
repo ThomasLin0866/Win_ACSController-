@@ -1,7 +1,8 @@
-﻿using System;
-using System.Diagnostics;
-using ACS.SPiiPlusNET;
+﻿using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
+using System;
+using System.Diagnostics;
+using System.Security.Cryptography;
 using Win_ACSController_472.Interface;
 
 namespace Win_ACSController_472.Model
@@ -693,6 +694,57 @@ namespace Win_ACSController_472.Model
             catch (Exception ex)
             {
                 Trace.TraceError($"寫入變數 {varName} 失敗: {ex.Message}");
+            }
+        }
+
+        public void WriteRunBuffer(string BufferText, int NBuf)
+        {
+            if (!_isConnected) return;
+            try
+            {
+                ProgramBuffer buffer = (ProgramBuffer)NBuf;
+
+                _acs.ClearBuffer(buffer, 0, 200);
+                Console.WriteLine("Clear Buffer: Done");
+
+                _acs.AppendBuffer(buffer, BufferText);
+                Console.WriteLine("Append Buffer: Done");
+
+                _acs.CompileBuffer(buffer);
+                Console.WriteLine("Compile Buffer: Done");
+
+                _acs.RunBuffer(buffer, null);
+                Console.WriteLine("Run Buffer: Done");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("WriteRunBuffer Exception: " + ex.Message);
+            }
+        }
+
+        public void Command(string outBuf)
+        {
+            if (!_isConnected) return;
+            try
+            {
+                _acs.Command(outBuf);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Command Exception: " + ex.Message);
+            }
+        }
+
+        public void CommandAsync(string outBuf)
+        {
+            if (!_isConnected) return;
+            try
+            {
+                _acs.CommandAsync(outBuf);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("CommandAsync Exception: " + ex.Message);
             }
         }
 

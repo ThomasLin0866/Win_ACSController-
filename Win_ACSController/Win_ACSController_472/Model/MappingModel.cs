@@ -123,10 +123,12 @@ namespace Win_ACSController_472.Model
                 int dBufferIndex = (int)_acsControllerService.GetDBufferIndex();
                 if (dBufferIndex >= 0)
                 {
-                    _acsControllerService.WriteVariable("MapZone0_CorrectionTable_", _Delta_X_Array.ToArray(), dBufferIndex);
-                    _acsControllerService.WriteVariable("MapZone1_CorrectionTable_", _Delta_Y_Array.ToArray(), dBufferIndex);
-                    _acsControllerService.WriteVariable("MapZone0_RefAx0_Poses_", _Ref_1D_X_PointArray.ToArray(), dBufferIndex);
-                    _acsControllerService.WriteVariable("MapZone0_RefAx1_Poses_", _Ref_1D_Y_PointArray.ToArray(), dBufferIndex);
+                    _acsControllerService.WriteVariable("MAPZONE0_CORRECTIONTABLE_SPC", _Delta_X_Array.ToArray(), dBufferIndex);
+                    _acsControllerService.WriteVariable("MAPZONE1_CORRECTIONTABLE_SPC", _Delta_Y_Array.ToArray(), dBufferIndex);
+                    _acsControllerService.WriteVariable("MAPZONE0_REFAX0_POSES_SPC", _Ref_1D_X_PointArray.ToArray(), dBufferIndex);
+                    _acsControllerService.WriteVariable("MAPZONE0_REFAX1_POSES_SPC", _Ref_1D_Y_PointArray.ToArray(), dBufferIndex);
+                    _acsControllerService.WriteVariable("MAPZONE1_REFAX0_POSES_SPC", _Ref_1D_X_PointArray.ToArray(), dBufferIndex);
+                    _acsControllerService.WriteVariable("MAPZONE1_REFAX1_POSES_SPC", _Ref_1D_Y_PointArray.ToArray(), dBufferIndex);
                 }
             }
             catch (Exception ex)
