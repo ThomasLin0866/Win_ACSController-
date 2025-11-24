@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Win_ACSController_472.View.UserControls"
+             xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
              Width="150" Height="80">
     <UserControl.Resources>
         <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
@@ -42,108 +43,162 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
         </Style>
+
+        <ControlTemplate x:Key="RectArrowButtonTemplate" TargetType="{x:Type Button}">
+            <Grid Width="25" Height="15">
+                <!-- 矩形背景，圓角2像素 -->
+                <Border x:Name="ButtonRect"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="2"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+                    <Image Source="{StaticResource ArrowRightIconDrawingImage}" Margin="2"/>
+                </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="ButtonRect" Property="Background" Value="Black"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- 新增：矩形箭頭按鈕 Style -->
+        <Style x:Key="RectArrowButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource RectArrowButtonTemplate}" />
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="Background" Value="{StaticResource BrushBlue-3}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        </Style>
+
         <local:MotionTypeToPressPropertyConverter x:Key="PressConverter"/>
+        <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
     </UserControl.Resources>
     <Grid>
-        <StackPanel Orientation="Horizontal">
-            <Canvas Width="60" Height="60" Margin="10 25 2 2">
-                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Far" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.IsCancel>
-                        <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsFarPress">
-                            <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
-                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                    </Button.IsCancel>
-                </Button>
-                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Near" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.RenderTransform>
-                        <RotateTransform Angle="180"/>
-                    </Button.RenderTransform>
-                    <Button.IsCancel>
-                        <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsNearPress">
-                            <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
-                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                    </Button.IsCancel>
-                </Button>
-                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Lt" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.IsCancel>
-                        <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsLtPress">
-                            <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
-                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                    </Button.IsCancel>
-                    <Button.RenderTransform>
-                        <RotateTransform Angle="-90"/>
-                    </Button.RenderTransform>
-                </Button>
-                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Rt" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.IsCancel>
-                        <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsRtPress">
-                            <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
-                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                    </Button.IsCancel>
-                    <Button.RenderTransform>
-                        <RotateTransform Angle="90"/>
-                    </Button.RenderTransform>
-                </Button>
-                <TextBlock Text="Far" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Canvas Width="60" Height="60" Margin="10 25 2 2" Grid.Column="0">
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Far" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsFarPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+            </Button>
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Near" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.RenderTransform>
+                    <RotateTransform Angle="180"/>
+                </Button.RenderTransform>
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsNearPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+            </Button>
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Lt" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsLtPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+                <Button.RenderTransform>
+                    <RotateTransform Angle="-90"/>
+                </Button.RenderTransform>
+            </Button>
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Rt" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsRtPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+                <Button.RenderTransform>
+                    <RotateTransform Angle="90"/>
+                </Button.RenderTransform>
+            </Button>
+            <TextBlock Text="{Binding TextFar,FallbackValue=Far}" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
                                          TextAlignment="Center" FontSize="10"
                                          Canvas.Left="3" Canvas.Top="-13"/>
-                <TextBlock Text="Near" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+            <TextBlock Text="{Binding TextNear,FallbackValue=Near}" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
                                          TextAlignment="Center" FontSize="10"
                                          Canvas.Left="3" Canvas.Top="22"/>
-                <TextBlock Text="R" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+            <TextBlock Text="{Binding TextR,FallbackValue=R}" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
                                          TextAlignment="Center" FontSize="10"
                                          Canvas.Left="23" Canvas.Top="5"/>
-                <TextBlock Text="L" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+            <TextBlock Text="{Binding TextL,FallbackValue=L}" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
                                          TextAlignment="Center" FontSize="10"
                                          Canvas.Left="-17" Canvas.Top="5"/>
-            </Canvas>
-            <Canvas Width="60" Height="60" Margin="10 25 2 2">
-                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Up" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.IsCancel>
-                        <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsUpPress">
-                            <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
-                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                    </Button.IsCancel>
-                </Button>
-                <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Dn" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.IsCancel>
-                        <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsDnPress">
-                            <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
-                            <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
-                        </MultiBinding>
-                    </Button.IsCancel>
-                    <Button.RenderTransform>
-                        <RotateTransform Angle="180"/>
-                    </Button.RenderTransform>
-                </Button>
-                <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RNeg" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.RenderTransform>
-                        <RotateTransform Angle="-90"/>
-                    </Button.RenderTransform>
-                </Button>
-                <Button Visibility="Collapsed" Style="{StaticResource QuarterRingButtonStyle}" ToolTip="RPos" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
-                    <Button.RenderTransform>
-                        <RotateTransform Angle="90"/>
-                    </Button.RenderTransform>
-                </Button>
-                <TextBlock Text="Up" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+        </Canvas>
+        <Canvas Width="54" Height="60" Margin="10 25 2 2" Grid.Column="1">
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Up" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsUpPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+            </Button>
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Dn" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsDnPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+                <Button.RenderTransform>
+                    <RotateTransform Angle="180"/>
+                </Button.RenderTransform>
+            </Button>
+            <Button Style="{StaticResource RectArrowButtonStyle}" ToolTip="RNeg" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp" Visibility="{Binding IsUseAxisR,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsDnPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+                <Button.RenderTransform>
+                    <RotateTransform Angle="180"/>
+                </Button.RenderTransform>
+            </Button>
+            <Button Style="{StaticResource RectArrowButtonStyle}" ToolTip="RPos" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp" Visibility="{Binding IsUseAxisR,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}"
+                        Canvas.Left="30">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsDnPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+                <Button.RenderTransform>
+                    <RotateTransform Angle="0"/>
+                </Button.RenderTransform>
+            </Button>
+            <TextBlock Text="{Binding TextUp,FallbackValue=Up}" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
                                          TextAlignment="Center" FontSize="10"
                                          Canvas.Left="3" Canvas.Top="-13"/>
-                <TextBlock Text="Down" Width="50" IsHitTestVisible="False" Style="{x:Null}"
+            <TextBlock Text="{Binding TextDown,FallbackValue=Down}" Width="50" IsHitTestVisible="False" Style="{x:Null}"
                                          Background="Transparent" Foreground="White"
                                          TextAlignment="Center" FontSize="10"
                                          Canvas.Left="3" Canvas.Top="22"/>
-            </Canvas>
-        </StackPanel>
+        </Canvas>
     </Grid>
 </UserControl>

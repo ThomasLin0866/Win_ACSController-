@@ -79,6 +79,7 @@ namespace Win_ACSController_472.Model
                         var waitStopTakeTime = DateTime.Now - waitStopStart;
 
                         // 執行移動
+                        _acs.EnableAxis(_axis);
                         _acs.MoveToPoint(_axis, _position);
 
                         // 等待目標軸移動完成

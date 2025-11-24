@@ -3,10 +3,12 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
+using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.ViewModel;
 
@@ -36,6 +38,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     foreach (var axis in AxisDatas)
                     {
                         AcsControllerService.EnableAxis(axis.AxisNo);
+                        AcsControllerService.GetAllAxisStatus(axis.AxisNo);
                     }
                 }
                 else
@@ -49,7 +52,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 _monitorTimer.Start();
                 foreach (var axis in AxisDatas)
                 {
-                    AcsControllerService.EnableAxis(axis.AxisNo);
+                    if (Axis.ACSC_NONE != axis.AxisNo)
+                    {
+                        AcsControllerService.EnableAxis(axis.AxisNo);
+                        AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                    }
                 }
             }
             else
@@ -77,7 +84,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     _monitorTimer.Start();
                     foreach (var axis in AxisDatas)
                     {
-                        AcsControllerService.EnableAxis(axis.AxisNo);
+                        if (Axis.ACSC_NONE != axis.AxisNo)
+                        {
+                            AcsControllerService.EnableAxis(axis.AxisNo);
+                            AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                        }
                     }
                 }
                 else
@@ -86,10 +97,39 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 }
             };
             Initialize();
-            if(IsSimulator)
+            if (IsSimulator)
                 AcsControllerService.OpenSimulatorConnection();
             else
                 AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
+
+            AxisEnabledCommand = new RelayCommand(_ =>
+            {
+                if (_ is string axis)
+                {
+                    Axis ptrAxis = Axis.ACSC_NONE;
+                    switch (axis)
+                    {
+                        case "X": case "AxisX": ptrAxis = AxisX; break;
+                        case "Y": case "AxisY": ptrAxis = AxisY; break;
+                        case "Z": case "AxisZ": ptrAxis = AxisZ; break;
+                        case "R": case "AxisR": ptrAxis = AxisR; break;
+                        case "T1": case "AxisT1": ptrAxis = AxisT1; break;
+                        case "T2": case "AxisT2": ptrAxis = AxistT2; break;
+                    }
+                    if (ptrAxis != Axis.ACSC_NONE)
+                    {
+                        bool ptrEnable = AcsControllerService.GetAxisEnabled(ptrAxis);
+                        if (ptrEnable)
+                        {
+                            AcsControllerService.DisableAxis(ptrAxis);
+                        }
+                        else
+                        {
+                            AcsControllerService.EnableAxis(ptrAxis);
+                        }
+                    }
+                }
+            });
         }
 
         private DispatcherTimer _monitorTimer;
@@ -99,37 +139,59 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
             try
             {
-                var posX = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(AxisX));
-                var posY = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(AxisY));
-                var posZ = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(AxisZ));
-
-                StagePosX = Math.Round(posX, 3);
-                StagePosY = Math.Round(posY, 3);
-                StagePosZ = Math.Round(posZ, 3);
-
-                //OnPropertyChanged(nameof(StagePosX));
-                //OnPropertyChanged(nameof(StagePosY));
-                //OnPropertyChanged(nameof(StagePosZ));
-
-                //StagePosX = _AcsControllerService.GetAxisFeedbackPosition(AxisX);
-                //StagePosY = _AcsControllerService.GetAxisFeedbackPosition(AxisY);
-                //StagePosY = _AcsControllerService.GetAxisReferencePosition(AxisY);
-                //StagePosZ = _AcsControllerService.GetAxisFeedbackPosition(AxisZ);
-
-
-                //m_lfRPos = _ACS.GetRPosition((Axis)iAxisNo);
-
-                // Feedback position (Encoder value)
-                // ACSPL+ Variable : FPO (real)
-                //m_lfFPos = _ACS.GetFPosition((Axis)iAxisNo);
-                //if (MotionSingleTextIsExpanded)
-                //{
-                //    ProgramBuffer currentBuffer = (ProgramBuffer)SelectedBufferNumber;
-                //    // 獲取程式狀態
-                //    m_nProgramState = _acsControllerService.GetBufferProgramState(currentBuffer);
-                //    IsProgramRunning = (m_nProgramState & ProgramStates.ACSC_PST_RUN) != 0;
-                //    ProgramStatusText = IsProgramRunning ? "Running" : "Stop";
-                //}
+                for (int i = 0; i < 6; i++)
+                {
+                    var axis = Axis.ACSC_NONE;
+                    switch (i)
+                    {
+                        case 0: axis = AxisX; break;
+                        case 1: axis = AxisY; break;
+                        case 2: axis = AxisZ; break;
+                        case 3: axis = AxisR; break;
+                        case 4: axis = AxisT1; break;
+                        case 5: axis = AxistT2; break;
+                    }
+                }
+                foreach (var axis in AxisDatas)
+                {
+                    if (Axis.ACSC_NONE != axis.AxisNo)
+                    {
+                        var fPos = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo));
+                        var isMove = await Task.Run(() => AcsControllerService.GetAxisIsMove(axis.AxisNo));
+                        var isInPos = await Task.Run(() => AcsControllerService.GetAxisInPos(axis.AxisNo));
+                        var isAcc = await Task.Run(() => AcsControllerService.GetAxisACC(axis.AxisNo));
+                        var isEnabled = await Task.Run(() => AcsControllerService.GetAxisEnabled(axis.AxisNo));
+                        if (axis.AxisNo == AxisX)
+                        {
+                            IsMotorEnabledAxisX = isEnabled;
+                            StagePosX = Math.Round(fPos, 4);
+                        }
+                        else if (axis.AxisNo == AxisY)
+                        {
+                            IsMotorEnabledAxisY = isEnabled;
+                            StagePosY = Math.Round(fPos, 4);
+                        }
+                        else if (axis.AxisNo == AxisZ)
+                        {
+                            IsMotorEnabledAxisZ = isEnabled;
+                            StagePosZ = Math.Round(fPos, 4);
+                        }
+                        else if (axis.AxisNo == AxisR)
+                        {
+                            IsMotorEnabledAxisR = isEnabled;
+                            StagePosR = Math.Round(fPos, 4);
+                        }
+                        else if (axis.AxisNo == AxisT1)
+                        {
+                            IsMotorEnabledAxisT1 = isEnabled;
+                            StagePosT1 = Math.Round(fPos, 4);
+                        }
+                        else if (axis.AxisNo == AxistT2)
+                        {
+                            StagePosT2 = Math.Round(fPos, 4);
+                        }
+                    }
+                }
             }
             catch (Exception ex)
             {
@@ -140,54 +202,37 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         public void Initialize()
         {
             CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
-            var AxisXNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue("AxisDataX", "No", "-1"));
-            var AxisYNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue("AxisDataY", "No", "-1"));
-            var AxisZNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue("AxisDataZ", "No", "-1"));
 
             AxisDatas = new ObservableCollection<AxisData>();
-            if (Axis.ACSC_NONE != AxisXNo)
+            for (int i = 0; i < 6; i++)
             {
+                string sectionName = string.Empty;
+                MotionAxis motionAxis = MotionAxis.None;
+                switch (i)
+                {
+                    case 0: sectionName = "AxisDataX"; motionAxis = MotionAxis.X; break;
+                    case 1: sectionName = "AxisDataY"; motionAxis = MotionAxis.Y; break;
+                    case 2: sectionName = "AxisDataZ"; motionAxis = MotionAxis.Z; break;
+                    case 3: sectionName = "AxisDataR"; motionAxis = MotionAxis.R; break;
+                    case 4: sectionName = "AxisDataT1"; motionAxis = MotionAxis.T1; break;
+                    case 5: sectionName = "AxisDataT2"; motionAxis = MotionAxis.T2; break;
+                }
+                if (string.IsNullOrEmpty(sectionName)) continue;
                 AxisDatas.Add(new AxisData()
                 {
-                    AxisNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue("AxisDataX", "No", "-1")),
-                    Velocity = double.Parse(MotionStatusFile.GetKeyValue("AxisDataX", "Velocity", "1")),
-                    Acceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataX", "Acceleration", "1")),
-                    Deceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataX", "Deceleration", "1")),
-                    Kill_Deceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataX", "Kill_Deceleration", "1000")),
-                    Jerk = double.Parse(MotionStatusFile.GetKeyValue("AxisDataX", "Jerk", "1")),
-                    MotionAxis = MotionAxis.X,
-                    MotionForward = MotionForward.Halt,
-                    Step_Distance = double.Parse(MotionStatusFile.GetKeyValue("AxisDataX", "Step_Distance", "1")),
-                });
-            }
-            if (Axis.ACSC_NONE != AxisYNo)
-            {
-                AxisDatas.Add(new AxisData()
-                {
-                    AxisNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue("AxisDataY", "No", "-1")),
-                    Velocity = double.Parse(MotionStatusFile.GetKeyValue("AxisDataY", "Velocity", "1")),
-                    Acceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataY", "Acceleration", "1")),
-                    Deceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataY", "Deceleration", "1")),
-                    Kill_Deceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataY", "Kill_Deceleration", "1000")),
-                    Jerk = double.Parse(MotionStatusFile.GetKeyValue("AxisDataY", "Jerk", "1")),
-                    MotionAxis = MotionAxis.Y,
+                    AxisNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue(sectionName, "No", "-1")),
+                    Velocity = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "Velocity", "1")),
+                    Acceleration = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "Acceleration", "1")),
+                    Deceleration = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "Deceleration", "1")),
+                    Kill_Deceleration = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "Kill_Deceleration", "1000")),
+                    Jerk = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "Jerk", "1")),
+                    MotionAxis = motionAxis,
                     MotionForward = MotionForward.Halt
                 });
             }
-            if (Axis.ACSC_NONE != AxisZNo)
-            {
-                AxisDatas.Add(new AxisData()
-                {
-                    AxisNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue("AxisDataZ", "No", "-1")),
-                    Velocity = double.Parse(MotionStatusFile.GetKeyValue("AxisDataZ", "Velocity", "1")),
-                    Acceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataZ", "Acceleration", "1")),
-                    Deceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataZ", "Deceleration", "1")),
-                    Kill_Deceleration = double.Parse(MotionStatusFile.GetKeyValue("AxisDataZ", "Kill_Deceleration", "1000")),
-                    Jerk = double.Parse(MotionStatusFile.GetKeyValue("AxisDataZ", "Jerk", "1")),
-                    MotionAxis = MotionAxis.Z,
-                    MotionForward = MotionForward.Halt
-                });
-            }
+            IsUseAxisR = AxisR != Axis.ACSC_NONE;
+            IsUseAxisT1 = AxisT1 != Axis.ACSC_NONE;
+            IsUseAxisT2 = AxistT2 != Axis.ACSC_NONE;
 
             IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Simulator", "0")) > 0;
             IPAddress = MotionStatusFile.GetKeyValue("STAGECONTROL", "IPAddress", "10.0.0.100");
@@ -253,7 +298,27 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
-        private int _AxisCount => _AxisDatas.Count;
+        public int AxisCount { get => _AxisDatas.Count; }
+
+        private bool _IsUseAxisR = false;
+        public bool IsUseAxisR
+        {
+            get { return _IsUseAxisR; }
+            set { if (_IsUseAxisR != value) { _IsUseAxisR = value; OnPropertyChanged(nameof(IsUseAxisR)); } }
+        }
+
+        private bool _IsUseAxisT1 = false;
+        private bool _IsUseAxisT2 = false;
+        public bool IsUseAxisT1
+        {
+            get { return _IsUseAxisT1; }
+            set { if (_IsUseAxisT1 != value) { _IsUseAxisT1 = value; OnPropertyChanged(nameof(IsUseAxisT1)); } }
+        }
+        public bool IsUseAxisT2
+        {
+            get { return _IsUseAxisT2; }
+            set { if (_IsUseAxisT2 != value) { _IsUseAxisT2 = value; OnPropertyChanged(nameof(IsUseAxisT2)); } }
+        }
 
         public bool IsConnected
         {
@@ -338,6 +403,42 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        public Axis AxisR
+        {
+            get
+            {
+                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.R);
+                if (null != axis)
+                    return axis.AxisNo;
+                else
+                    return Axis.ACSC_NONE;
+            }
+        }
+
+        public Axis AxisT1
+        {
+            get
+            {
+                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.T1);
+                if (null != axis)
+                    return axis.AxisNo;
+                else
+                    return Axis.ACSC_NONE;
+            }
+        }
+
+        public Axis AxistT2
+        {
+            get
+            {
+                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.T2);
+                if (null != axis)
+                    return axis.AxisNo;
+                else
+                    return Axis.ACSC_NONE;
+            }
+        }
+
         private bool[] _isPressed = new bool[16];
         public bool IsFar_Jog { get => _isPressed[0]; set { _isPressed[0] = value; OnPropertyChanged(nameof(IsFar_Jog)); } }
         public bool IsFar_Step { get => _isPressed[1]; set { _isPressed[1] = value; OnPropertyChanged(nameof(IsFar_Step)); } }
@@ -360,135 +461,81 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 case MotionAxis.X:
                     {
                         CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisX);
-                        if (axisData.MotionForward == MotionForward.Positive)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsRt_Step = true;
-                                AcsControllerService.MoveToPoint(CurAxisData.AxisNo, CurAxisData.Step_Distance, true);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsRt_Jog = true;
-                                AcsControllerService.JogAxis(CurAxisData.AxisNo, CurAxisData.Velocity, true);
-                            }
-                        }
-                        else if (axisData.MotionForward == MotionForward.Negative)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsLt_Step = true;
-                                AcsControllerService.MoveToPoint(CurAxisData.AxisNo, -CurAxisData.Step_Distance, true);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsLt_Jog = true;
-                                AcsControllerService.JogAxis(CurAxisData.AxisNo, -CurAxisData.Velocity, true);
-                            }
-                        }
-                        else if (axisData.MotionForward == MotionForward.Halt)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsRt_Step = IsLt_Step = false;
-                                AcsControllerService.HaltAxis(CurAxisData.AxisNo);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsRt_Jog = IsLt_Jog = false;
-                                AcsControllerService.HaltAxis(CurAxisData.AxisNo);
-                            }
-                        }
                         break;
                     }
                 case MotionAxis.Y:
                     {
                         CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisY);
-                        if (axisData.MotionForward == MotionForward.Positive)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsFar_Step = true;
-                                AcsControllerService.MoveToPoint(CurAxisData.AxisNo, CurAxisData.Step_Distance, true);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsFar_Jog = true;
-                                AcsControllerService.JogAxis(CurAxisData.AxisNo, CurAxisData.Velocity, true);
-                            }
-                        }
-                        else if (axisData.MotionForward == MotionForward.Negative)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsNear_Step = true;
-                                AcsControllerService.MoveToPoint(CurAxisData.AxisNo, -CurAxisData.Step_Distance, true);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsNear_Jog = true;
-                                AcsControllerService.JogAxis(CurAxisData.AxisNo, -CurAxisData.Velocity, true);
-                            }
-                        }
-                        else if (axisData.MotionForward == MotionForward.Halt)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsFar_Step = IsNear_Step = false;
-                                AcsControllerService.HaltAxis(CurAxisData.AxisNo);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsFar_Jog = IsNear_Jog = false;
-                                AcsControllerService.HaltAxis(CurAxisData.AxisNo);
-                            }
-                        }
                         break;
                     }
                 case MotionAxis.Z:
                     {
                         CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisZ);
-                        if (axisData.MotionForward == MotionForward.Positive)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsUp_Step = true;
-                                AcsControllerService.MoveToPoint(CurAxisData.AxisNo, CurAxisData.Step_Distance, true);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsUp_Jog = true;
-                                AcsControllerService.JogAxis(CurAxisData.AxisNo, CurAxisData.Velocity, true);
-                            }
-                        }
-                        else if (axisData.MotionForward == MotionForward.Negative)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsDn_Step = true;
-                                AcsControllerService.MoveToPoint(CurAxisData.AxisNo, -CurAxisData.Step_Distance, true);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsDn_Jog = true;
-                                AcsControllerService.JogAxis(CurAxisData.AxisNo, -CurAxisData.Velocity, true);
-                            }
-                        }
-                        else if (axisData.MotionForward == MotionForward.Halt)
-                        {
-                            if (axisData.MotionType == MotionTypeEnum.Step)
-                            {
-                                IsUp_Step = IsDn_Step = false;
-                                AcsControllerService.HaltAxis(CurAxisData.AxisNo);
-                            }
-                            else if (axisData.MotionType == MotionTypeEnum.Jog)
-                            {
-                                IsUp_Jog = IsDn_Jog = false;
-                                AcsControllerService.HaltAxis(CurAxisData.AxisNo);
-                            }
-                        }
                         break;
                     }
+                case MotionAxis.R:
+                    {
+                        CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisR);
+                        break;
+                    }
+                case MotionAxis.T1:
+                    {
+                        CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisT1);
+                        break;
+                    }
+                case MotionAxis.T2:
+                    {
+                        CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxistT2);
+                        break;
+                    }
+            }
+            if (null != CurAxisData)
+            {
+                if (axisData.MotionForward == MotionForward.Positive)
+                {
+                    if (axisData.MotionType == MotionTypeEnum.Step)
+                    {
+                        IsUp_Step = true;
+                        //AcsControllerService.MoveToPoint(CurAxisData.AxisNo, CurAxisData.Step_Distance, true);
+                        if (!CurAxisData.IsEnable) AcsControllerService.EnableAxis(CurAxisData.AxisNo);
+                        AcsControllerService.MoveToPoint(CurAxisData.AxisNo, StageStep, true);
+                    }
+                    else if (axisData.MotionType == MotionTypeEnum.Jog)
+                    {
+                        IsUp_Jog = true;
+                        if (!CurAxisData.IsEnable) AcsControllerService.EnableAxis(CurAxisData.AxisNo);
+                        AcsControllerService.JogAxis(CurAxisData.AxisNo, CurAxisData.Velocity, true);
+                    }
+                }
+                else if (axisData.MotionForward == MotionForward.Negative)
+                {
+                    if (axisData.MotionType == MotionTypeEnum.Step)
+                    {
+                        IsDn_Step = true;
+                        //AcsControllerService.MoveToPoint(CurAxisData.AxisNo, -CurAxisData.Step_Distance, true);
+                        if (!CurAxisData.IsEnable) AcsControllerService.EnableAxis(CurAxisData.AxisNo);
+                        AcsControllerService.MoveToPoint(CurAxisData.AxisNo, -StageStep, true);
+                    }
+                    else if (axisData.MotionType == MotionTypeEnum.Jog)
+                    {
+                        IsDn_Jog = true;
+                        if (!CurAxisData.IsEnable) AcsControllerService.EnableAxis(CurAxisData.AxisNo);
+                        AcsControllerService.JogAxis(CurAxisData.AxisNo, -CurAxisData.Velocity, true);
+                    }
+                }
+                else if (axisData.MotionForward == MotionForward.Halt)
+                {
+                    if (axisData.MotionType == MotionTypeEnum.Step)
+                    {
+                        //IsUp_Step = IsDn_Step = false;
+                        //AcsControllerService.HaltAxis(CurAxisData.AxisNo);
+                    }
+                    else if (axisData.MotionType == MotionTypeEnum.Jog)
+                    {
+                        IsUp_Jog = IsDn_Jog = false;
+                        AcsControllerService.HaltAxis(CurAxisData.AxisNo);
+                    }
+                }
             }
         }
 
@@ -498,15 +545,12 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             Axis ptrAxis = Axis.ACSC_NONE;
             switch (axis)
             {
-                case "X": case "AxisX":
-                    ptrAxis = AxisX;
-                    break;
-                case "Y": case "AxisY":
-                    ptrAxis = AxisY;
-                    break;
-                case "Z": case "AxisZ":
-                    ptrAxis = AxisZ;
-                    break;
+                case "X": case "AxisX": ptrAxis = AxisX; break;
+                case "Y": case "AxisY": ptrAxis = AxisY; break;
+                case "Z": case "AxisZ": ptrAxis = AxisZ; break;
+                case "R": case "AxisR": ptrAxis = AxisR; break;
+                case "T1": case "AxisT1": ptrAxis = AxisT1; break;
+                case "T2": case "AxisT2": ptrAxis = AxistT2; break;
             }
             AxisData axisData = null;
             double targetPosition = message.Parameters.ContainsKey("Position") ? double.Parse(message.Parameters["Position"]) : 0.0;
@@ -514,6 +558,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             bool isRelative = message.Parameters.ContainsKey("IsRelative") ? bool.Parse(message.Parameters["IsRelative"]) : false;
 
             #region Axes Data
+
             ObservableCollection<Axis> targetAxes = new ObservableCollection<Axis>();
             ObservableCollection<double> targetPositions = new ObservableCollection<double>();
             if (message.Parameters.ContainsKey("PositionX"))
@@ -531,6 +576,21 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 targetAxes.Add(AxisZ);
                 targetPositions.Add(double.Parse(message.Parameters["PositionZ"]));
             }
+            if (message.Parameters.ContainsKey("PositionR"))
+            {
+                targetAxes.Add(AxisR);
+                targetPositions.Add(double.Parse(message.Parameters["PositionR"]));
+            }
+            if (message.Parameters.ContainsKey("PositionT1"))
+            {
+                targetAxes.Add(AxisT1);
+                targetPositions.Add(double.Parse(message.Parameters["PositionT1"]));
+            }
+            if (message.Parameters.ContainsKey("PositionT2"))
+            {
+                targetAxes.Add(AxistT2);
+                targetPositions.Add(double.Parse(message.Parameters["PositionT2"]));
+            }
             #endregion
 
             switch (message.Instruction)
@@ -547,7 +607,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     }
                     else if (motionForward == MotionForward.Negative)
                     {
-                        AcsControllerService.JogAxis(ptrAxis, - axisData.Velocity, true);
+                        AcsControllerService.JogAxis(ptrAxis, -axisData.Velocity, true);
                     }
                     break;
                 case MotionTaskCommand.Relative_Move:
@@ -555,11 +615,13 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     var direct = message.Parameters.ContainsKey("Direction") ? message.Parameters["Direction"] : "Positive";
                     if (motionForward == MotionForward.Positive)
                     {
-                        AcsControllerService.MoveToPoint(ptrAxis, axisData.Step_Distance, true);
+                        //AcsControllerService.MoveToPoint(ptrAxis, axisData.Step_Distance, true);
+                        AcsControllerService.MoveToPoint(ptrAxis, StageStep, true);
                     }
                     else if (motionForward == MotionForward.Negative)
                     {
-                        AcsControllerService.MoveToPoint(ptrAxis, - axisData.Step_Distance, true);
+                        //AcsControllerService.MoveToPoint(ptrAxis, -axisData.Step_Distance, true);
+                        AcsControllerService.MoveToPoint(ptrAxis, -StageStep, true);
                     }
                     break;
                 case MotionTaskCommand.MoveTo_Position:
@@ -583,6 +645,21 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         targetAxes.Add(AxisZ);
                         targetPositions.Add(double.Parse(message.Parameters["PositionZ"]));
                     }
+                    if (message.Parameters.ContainsKey("PositionR"))
+                    {
+                        targetAxes.Add(AxisR);
+                        targetPositions.Add(double.Parse(message.Parameters["PositionR"]));
+                    }
+                    if (message.Parameters.ContainsKey("PositionT1"))
+                    {
+                        targetAxes.Add(AxisT1);
+                        targetPositions.Add(double.Parse(message.Parameters["PositionT1"]));
+                    }
+                    if (message.Parameters.ContainsKey("PositionT2"))
+                    {
+                        targetAxes.Add(AxistT2);
+                        targetPositions.Add(double.Parse(message.Parameters["PositionT2"]));
+                    }
                     AcsControllerService.MoveAxesToPoint(targetAxes.ToArray(), targetPositions.ToArray(), isRelative);
                     break;
             }
@@ -604,6 +681,15 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 case MotionAxis.Z:
                     ptrAxis = AxisZ;
                     break;
+                case MotionAxis.R:
+                    ptrAxis = AxisR;
+                    break;
+                case MotionAxis.T1:
+                    ptrAxis = AxisT1;
+                    break;
+                case MotionAxis.T2:
+                    ptrAxis = AxistT2;
+                    break;
             }
             var motionType = axisData.MotionType;
             MotionForward motionForward = axisData.MotionForward;
@@ -615,6 +701,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         axisData = AxisDatas.FirstOrDefault(a => a.AxisNo == ptrAxis);
                         if (motionForward == MotionForward.Positive)
                         {
+                            if(!axisData.IsEnable) AcsControllerService.EnableAxis(ptrAxis);
                             AcsControllerService.JogAxis(ptrAxis, axisData.Velocity, true);
                         }
                         else if (motionForward == MotionForward.Negative)
@@ -628,27 +715,62 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         axisData = AxisDatas.FirstOrDefault(a => a.AxisNo == ptrAxis);
                         if (motionForward == MotionForward.Positive)
                         {
-                            AcsControllerService.MoveToPoint(ptrAxis, axisData.Step_Distance, true);
+                            if (!axisData.IsEnable) AcsControllerService.EnableAxis(ptrAxis);
+                            //AcsControllerService.MoveToPoint(ptrAxis, axisData.Step_Distance, true);
+                            AcsControllerService.MoveToPoint(ptrAxis, StageStep, true);
                         }
                         else if (motionForward == MotionForward.Negative)
                         {
-                            AcsControllerService.MoveToPoint(ptrAxis, -axisData.Step_Distance, true);
+                            if (!axisData.IsEnable) AcsControllerService.EnableAxis(ptrAxis);
+                            //AcsControllerService.MoveToPoint(ptrAxis, -axisData.Step_Distance, true);
+                            AcsControllerService.MoveToPoint(ptrAxis, -StageStep, true);
                         }
                         break;
                     }
             }
         }
 
+        private double _StageSpeed = 10.0;
+        public double StageSpeed
+        {
+            get { return _StageSpeed; }
+            set
+            {
+                if (_StageSpeed != value)
+                {
+                    _StageSpeed = value;
+                    OnPropertyChanged(nameof(StageSpeed));
+                }
+            }
+        }
+
+        private double _StageStep = 1.0;
+        public double StageStep
+        {
+            get { return _StageStep; }
+            set
+            {
+                if (_StageStep != value)
+                {
+                    _StageStep = value;
+                    OnPropertyChanged(nameof(StageStep));
+                }
+            }
+        }
+
         private double _StagePosX = 0.0;
         private double _StagePosY = 0.0;
         private double _StagePosZ = 0.0;
+        private double _StagePosR = 0.0;
+        private double _StagePosT1 = 0.0;
+        private double _StagePosT2 = 0.0;
         public double StagePosX
         {
             get
             {
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
                 if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 3);
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
                 else
                     return 0.0;
             }
@@ -656,9 +778,6 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 _StagePosX = value;
                 OnPropertyChanged(nameof(StagePosX));
-                //var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
-                //if (null != axis)
-                //    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
             }
         }
 
@@ -668,7 +787,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Y);
                 if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 3);
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
                 else
                     return 0.0;
             }
@@ -676,9 +795,6 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 _StagePosY = value;
                 OnPropertyChanged(nameof(StagePosY));
-                //var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Y);
-                //if (null != axis)
-                //    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
             }
         }
 
@@ -688,7 +804,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
                 if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 3);
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
                 else
                     return 0.0;
             }
@@ -696,10 +812,134 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 _StagePosZ = value;
                 OnPropertyChanged(nameof(StagePosZ));
-                //var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
-                //if (null != axis)
-                //    AcsControllerService.MoveToPoint(axis.AxisNo, value, false);
             }
         }
+
+        public double StagePosR
+        {
+            get
+            {
+                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.R);
+                if (null != axis)
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
+                else
+                    return 0.0;
+            }
+            set
+            {
+                _StagePosR = value;
+                OnPropertyChanged(nameof(StagePosR));
+            }
+        }
+
+        public double StagePosT1
+        {
+            get
+            {
+                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.T1);
+                if (null != axis)
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
+                else
+                    return 0.0;
+            }
+            set
+            {
+                _StagePosT1 = value;
+                OnPropertyChanged(nameof(StagePosT1));
+            }
+        }
+
+        public double StagePosT2
+        {
+            get
+            {
+                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.T2);
+                if (null != axis)
+                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
+                else
+                    return 0.0;
+            }
+            set
+            {
+                _StagePosT2 = value;
+                OnPropertyChanged(nameof(StagePosT2));
+            }
+        }
+
+        private bool _IsMotorEnabledAxisX = false;
+        private bool _IsMotorEnabledAxisY = false;
+        private bool _IsMotorEnabledAxisZ = false;
+        private bool _IsMotorEnabledAxisR = false;
+        private bool _IsMotorEnabledAxisT1 = false;
+        public bool IsMotorEnabledAxisX
+        {
+            get => _IsMotorEnabledAxisX;
+            //{
+            //    var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
+            //    if (null != axis)
+            //        return axis.IsEnable;
+            //    else
+            //        return false;
+            //}
+            set
+            {
+                if (_IsMotorEnabledAxisX != value)
+                {
+                    _IsMotorEnabledAxisX = value;
+                    OnPropertyChanged(nameof(IsMotorEnabledAxisX));
+                }
+            }
+        }
+        public bool IsMotorEnabledAxisY
+        {
+            get => _IsMotorEnabledAxisY;
+            set
+            {
+                if (_IsMotorEnabledAxisY != value)
+                {
+                    _IsMotorEnabledAxisY = value;
+                    OnPropertyChanged(nameof(IsMotorEnabledAxisY));
+                }
+            }
+        }
+        public bool IsMotorEnabledAxisZ
+        {
+            get => _IsMotorEnabledAxisZ;
+            set
+            {
+                if (_IsMotorEnabledAxisZ != value)
+                {
+                    _IsMotorEnabledAxisZ = value;
+                    OnPropertyChanged(nameof(IsMotorEnabledAxisZ));
+                }
+            }
+        }
+        public bool IsMotorEnabledAxisR
+        {
+            get => _IsMotorEnabledAxisR;
+            set
+            {
+                if (_IsMotorEnabledAxisR != value)
+                {
+                    _IsMotorEnabledAxisR = value;
+                    OnPropertyChanged(nameof(IsMotorEnabledAxisR));
+                }
+            }
+        }
+        public bool IsMotorEnabledAxisT1
+        {
+            get => _IsMotorEnabledAxisT1;
+            set
+            {
+                if (_IsMotorEnabledAxisT1 != value)
+                {
+                    _IsMotorEnabledAxisT1 = value;
+                    OnPropertyChanged(nameof(IsMotorEnabledAxisT1));
+                }
+            }
+        }
+
+        public RelayCommand AxisEnabledCommand { get; private set; }
+        
     }
 }

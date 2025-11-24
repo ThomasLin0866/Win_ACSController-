@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Model;
+using Win_ACSController_472.ViewModel.ControlModel;
 
 namespace Win_ACSController_472.View.UserControls
 {
@@ -39,14 +40,20 @@ namespace Win_ACSController_472.View.UserControls
     public partial class MotionUserControl : UserControl
     {
         private IMessenger _Messenger;
+        private MotionUserControlModel _ViewModel;
+
         public MotionUserControl()
         {
             InitializeComponent();
             _Messenger = WeakReferenceMessenger.Default;
+            _ViewModel = new MotionUserControlModel(_Messenger);
+            this.DataContext = _ViewModel;
             AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
             AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
             AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
             AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.R, MotionForward = MotionForward.Halt });
+            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.T1, MotionForward = MotionForward.Halt });
+            //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.T2, MotionForward = MotionForward.Halt });
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
         }
 
@@ -54,6 +61,8 @@ namespace Win_ACSController_472.View.UserControls
         {
             InitializeComponent();
             _Messenger = messenger;
+            _ViewModel = new MotionUserControlModel(_Messenger);
+            this.DataContext = _ViewModel;
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
         }
 
@@ -144,6 +153,26 @@ namespace Win_ACSController_472.View.UserControls
                 axisEventData._AxisData.MotionAxis = MotionAxis.X;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
+            else if (toolTipContent == "T1Pos")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T1;
+                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "T1Neg")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T1;
+                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "T2Pos")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T2;
+                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "T2Neg")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T2;
+                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+            }
 
             if (axisEventData._AxisData.MotionAxis != MotionAxis.None && axisEventData._AxisData.MotionForward != MotionForward.Halt)
             {
@@ -205,6 +234,26 @@ namespace Win_ACSController_472.View.UserControls
             else if (toolTipContent == "Lt")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.X;
+                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "T1Pos")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T1;
+                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "T1Neg")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T1;
+                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+            }
+            else if (toolTipContent == "T2Pos")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T2;
+                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+            }
+            else if (toolTipContent == "T2Neg")
+            {
+                axisEventData._AxisData.MotionAxis = MotionAxis.T2;
                 axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
 

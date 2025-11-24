@@ -8,6 +8,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/Win_SuperBBase_DLL;component/Theme/Colors.xaml"/>
                 <ResourceDictionary Source="/Win_SuperBBase_DLL;component/Theme/Images.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/Win_SuperBBase_DLL;component/Framework/FrameworkStyle.xaml"/>
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

@@ -4,6 +4,8 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:local="clr-namespace:Win_ACSController_472"
+             xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
+             xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
              xmlns:controls="clr-namespace:Win_ACSController_472.View.UserControls"
              PreviewKeyDown="Motion_PreviewKeyDown" PreviewKeyUp="Motion_PreviewKeyUp"
              Width="432">
@@ -45,9 +47,82 @@
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
             <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
         </Style>
+        
+        <ControlTemplate x:Key="MainCheckBoxTemplate" TargetType="{x:Type CheckBox}">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="BorderBox"
+                        Width="24" Height="24"
+                        CornerRadius="4"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="2"
+                        Background="{TemplateBinding Background}"
+                        VerticalAlignment="Center"
+                        HorizontalAlignment="Center">
+                    <Image x:Name="PART_Check"
+                           Source="{StaticResource CheckIconDrawingImageForPressed}"
+                           Width="18" Height="18"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Visibility="Collapsed"/>
+                </Border>
+                <TextBlock Text="{TemplateBinding Content}"
+                           Margin="8,0,0,0"
+                           VerticalAlignment="Center"
+                           Foreground="{TemplateBinding Foreground}"/>
+            </StackPanel>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="PART_Check" Property="Visibility" Value="Visible"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="BorderBox" Property="Background" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                    <Setter TargetName="BorderBox" Property="BorderBrush" Value="{StaticResource BrushButton-Pressed-Back}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="MainCheckBoxStyle" TargetType="{x:Type CheckBox}">
+            <Setter Property="Template" Value="{StaticResource MainCheckBoxTemplate}"/>
+            <Setter Property="Foreground" Value="{StaticResource BrushWhite}"/>
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource MainCheckBoxStyle}"/>
+
+        <Style x:Key="CheckBoxCircleStyle" TargetType="CheckBox">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Ellipse x:Name="LightEllipse" Width="22" Height="22"
+								 Stroke="{StaticResource BrushBlue-3}" StrokeThickness="5"
+								 Fill="{StaticResource BrushWhite}"/>
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushBlue-1}"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushWhite}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="LightEllipse" Property="Opacity" Value="0.5"/>
+                                <Setter TargetName="LightEllipse" Property="Fill" Value="{StaticResource BrushBlue-1}"/>
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        
+        <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -72,47 +147,94 @@
         <Viewbox Stretch="Uniform" Grid.Row="2">
             <controls:MotionUserControl MotionType="Step" x:Name="ctrlStep"/>
         </Viewbox>
-        <Grid Grid.Row ="3" HorizontalAlignment="Center">
+        <Grid Grid.Row ="3">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="80"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="110"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Step :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=1.000}" Foreground="{StaticResource BrushBlack}" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushWhite}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageStep,FallbackValue=1.000}" Foreground="{StaticResource BrushBlack}" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushWhite}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
         </Grid>
-        <Grid Grid.Row ="4" HorizontalAlignment="Center">
+        <Grid Grid.Row ="4">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="80"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos X :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosX,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+            <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="X" IsChecked="{Binding IsMotorEnabledAxisX,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
         </Grid>
-        <Grid Grid.Row ="5" HorizontalAlignment="Center">
+        <Grid Grid.Row ="5">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="80"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Y :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosY,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+            <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="Y" IsChecked="{Binding IsMotorEnabledAxisY,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
         </Grid>
-        <Grid Grid.Row ="6" HorizontalAlignment="Center">
+        <Grid Grid.Row ="6">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="80"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Z :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosZ,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+            <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="Z" IsChecked="{Binding IsMotorEnabledAxisZ,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
         </Grid>
-        <Grid Grid.Row="7" HorizontalAlignment="Center">
+        <Grid Grid.Row ="7" Visibility="{Binding IsUseAxisR,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="40"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos R :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosR,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Column="2" Margin="2" Text="deg" Foreground="White" VerticalAlignment="Center"/>
+            <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="R" IsChecked="{Binding IsMotorEnabledAxisR,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
+        </Grid>
+        <Grid Grid.Row ="8" Visibility="{Binding IsUseAxisT1,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="40"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos T1 :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosT1,FallbackValue=0}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Column="2" Margin="2" Text="Pulse" Foreground="White" VerticalAlignment="Center"/>
+            <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="T1" IsChecked="{Binding IsMotorEnabledAxisT1,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
+        </Grid>
+        <Grid Grid.Row ="9" Visibility="{Binding IsUseAxisT2,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="90"/>
+                <ColumnDefinition Width="110"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos T2 :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosT2,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+        </Grid>
+        <Grid Grid.Row="10" HorizontalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="80"/>
                 <ColumnDefinition Width="100"/>
@@ -120,7 +242,7 @@
             </Grid.ColumnDefinitions>
             <Button Grid.Column="1" Command="{Binding ReutrnCommand}" Content="Reutrn" Margin="2"/>
         </Grid>
-        <Grid Grid.Row="8" HorizontalAlignment="Center">
+        <Grid Grid.Row="11" HorizontalAlignment="Center">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="80"/>
                 <ColumnDefinition Width="100"/>

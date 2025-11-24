@@ -208,10 +208,6 @@ namespace Win_ACSController_472.Model
                 if (_isConnected)
                 {
                     var m_nMotorState = _acs.GetMotorState(axis);
-                    if ((m_nMotorState & MotorStates.ACSC_MST_MOVE) != 0) Console.WriteLine($"ACSC_MST_MOVE");
-                    if ((m_nMotorState & MotorStates.ACSC_MST_INPOS) != 0) Console.WriteLine($"ACSC_MST_INPOS");
-                    if ((m_nMotorState & MotorStates.ACSC_MST_ACC) != 0) Console.WriteLine($"ACSC_MST_ACC");
-                    if ((m_nMotorState & MotorStates.ACSC_MST_ENABLE) != 0) Console.WriteLine($"ACSC_MST_ENABLE");
                     if ((m_nMotorState & MotorStates.ACSC_MST_MOVE) != 0) return MotorStates.ACSC_MST_MOVE;
                     if ((m_nMotorState & MotorStates.ACSC_MST_INPOS) != 0) return MotorStates.ACSC_MST_INPOS;
                     if ((m_nMotorState & MotorStates.ACSC_MST_ACC) != 0) return MotorStates.ACSC_MST_ACC;
@@ -223,6 +219,50 @@ namespace Win_ACSController_472.Model
                 Console.WriteLine($"UpdateAxisMotorState Exception: {ex.Message}");
             }
             return MotorStates.ACSC_NONE;
+        }
+
+        public bool GetAxisEnabled(Axis axis)
+        {
+            if (!_isConnected) return false;
+            try
+            {
+                var m_nMotorState = _acs.GetMotorState(axis);
+                return (m_nMotorState & MotorStates.ACSC_MST_ENABLE) == MotorStates.ACSC_MST_ENABLE;
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} Enabled 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool GetAxisIsMove(Axis axis)
+        {
+            if (!_isConnected) return false;
+            try
+            {
+                var m_nMotorState = _acs.GetMotorState(axis);
+                return (m_nMotorState & MotorStates.ACSC_MST_MOVE) == MotorStates.ACSC_MST_MOVE;
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} IsMove 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool GetAxisACC(Axis axis)
+        {
+            if (!_isConnected) return false;
+            try
+            {
+                var m_nMotorState = _acs.GetMotorState(axis);
+                return (m_nMotorState & MotorStates.ACSC_MST_ACC) == MotorStates.ACSC_MST_ACC;
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} ACC 失敗: {ex.Message}"); return false; }
+        }
+
+        public bool GetAxisInPos(Axis axis)
+        {
+            if (!_isConnected) return false;
+            try
+            {
+                var m_nMotorState = _acs.GetMotorState(axis);
+                return (m_nMotorState & MotorStates.ACSC_MST_INPOS) == MotorStates.ACSC_MST_INPOS;
+            }
+            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} InPos 失敗: {ex.Message}"); return false; }
         }
 
         public double GetAxisReferencePosition(Axis axis) => _isConnected ? _acs.GetRPosition(axis) : 0.0;

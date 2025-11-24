@@ -92,7 +92,9 @@ namespace Win_ACSController_472.Model
         Y = 2,
         Z = 3,
         R = 4,
-        Total = 5
+        T1 = 5,
+        T2 = 6,
+        Total = 7
     }
 
     public enum MotionForward
