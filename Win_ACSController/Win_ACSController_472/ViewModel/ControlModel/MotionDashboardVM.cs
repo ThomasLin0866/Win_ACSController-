@@ -130,6 +130,18 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     }
                 }
             });
+
+            AxisHomeCommand = new RelayCommand(_ =>
+            {
+                if (_ is string axis)
+                {
+                    switch (axis)
+                    {
+                        case "X": case "AxisX": AcsControllerService.RunBufferProgram((ProgramBuffer)0); break;
+                        case "Y": case "AxisY": AcsControllerService.RunBufferProgram((ProgramBuffer)1); break;
+                    }
+                }
+            });
         }
 
         private DispatcherTimer _monitorTimer;
@@ -233,6 +245,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             IsUseAxisR = AxisR != Axis.ACSC_NONE;
             IsUseAxisT1 = AxisT1 != Axis.ACSC_NONE;
             IsUseAxisT2 = AxistT2 != Axis.ACSC_NONE;
+
+            _MotorHomeAxisXBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataX", "Home_BufferIndex", "-1"));
+            _MotorHomeAxisYBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataY", "Home_BufferIndex", "-1"));
 
             IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Simulator", "0")) > 0;
             IPAddress = MotionStatusFile.GetKeyValue("STAGECONTROL", "IPAddress", "10.0.0.100");
@@ -939,7 +954,41 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        private ProgramBuffer _MotorHomeAxisXBuffer = ProgramBuffer.ACSC_NONE;
+        private ProgramBuffer _MotorHomeAxisYBuffer = ProgramBuffer.ACSC_NONE;
+        public bool IsMotorHomingAxisX
+        {
+            get
+            {
+                if (AxisX != Axis.ACSC_NONE && _MotorHomeAxisXBuffer != ProgramBuffer.ACSC_NONE)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+        }
+        public bool IsMotorHomingAxisY
+        {
+            get
+            {
+                if (AxisY != Axis.ACSC_NONE && _MotorHomeAxisYBuffer != ProgramBuffer.ACSC_NONE)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+        }
+
+
         public RelayCommand AxisEnabledCommand { get; private set; }
-        
+
+        public RelayCommand AxisHomeCommand { get; private set; }
+    
     }
 }

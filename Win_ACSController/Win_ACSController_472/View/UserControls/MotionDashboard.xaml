@@ -164,12 +164,19 @@
                 <ColumnDefinition Width="110"/>
                 <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos X :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosX,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="X" IsChecked="{Binding IsMotorEnabledAxisX,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
+            <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="X" Width="20" Visibility="{Binding IsMotorHomingAxisX,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
+                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource HomeIconDrawingImageForPressed}"
+                         Margin="2" Style="{StaticResource ImageOnlyRadioButtonStyle}">
+            </RadioButton>
         </Grid>
         <Grid Grid.Row ="5">
             <Grid.ColumnDefinitions>
@@ -177,12 +184,18 @@
                 <ColumnDefinition Width="110"/>
                 <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Y :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosY,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="Y" IsChecked="{Binding IsMotorEnabledAxisY,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
+            <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="Y" Width="20" Visibility="{Binding IsMotorHomingAxisY,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
+                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource HomeIconDrawingImageForPressed}"
+                         Margin="2" Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
         </Grid>
         <Grid Grid.Row ="6">
             <Grid.ColumnDefinitions>
@@ -190,12 +203,18 @@
                 <ColumnDefinition Width="110"/>
                 <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Z :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosZ,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="Z" IsChecked="{Binding IsMotorEnabledAxisZ,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
+            <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="Z" Width="20" Visibility="{Binding IsMotorHomingAxisZ,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
+                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource HomeIconDrawingImageForPressed}"
+                         Margin="2" Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
         </Grid>
         <Grid Grid.Row ="7" Visibility="{Binding IsUseAxisR,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
             <Grid.ColumnDefinitions>
@@ -203,12 +222,18 @@
                 <ColumnDefinition Width="110"/>
                 <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos R :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosR,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="deg" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="R" IsChecked="{Binding IsMotorEnabledAxisR,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
+            <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="R" Width="20" Visibility="{Binding IsMotorHomingAxisR,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
+                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource HomeIconDrawingImageForPressed}"
+                         Margin="2" Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
         </Grid>
         <Grid Grid.Row ="8" Visibility="{Binding IsUseAxisT1,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
             <Grid.ColumnDefinitions>
@@ -216,12 +241,18 @@
                 <ColumnDefinition Width="110"/>
                 <ColumnDefinition Width="40"/>
                 <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos T1 :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
             <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosT1,FallbackValue=0}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
             <TextBlock Grid.Column="2" Margin="2" Text="Pulse" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="T1" IsChecked="{Binding IsMotorEnabledAxisT1,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
+            <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="T1" Width="20" Visibility="{Binding IsMotorHomingAxisT1,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
+                         framework:RadioButtonImageExtension.DisabledImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OffImageSource="{StaticResource HomeIconDrawingImageForDisabled}"
+                         framework:RadioButtonImageExtension.OnImageSource="{StaticResource HomeIconDrawingImageForPressed}"
+                         Margin="2" Style="{StaticResource ImageOnlyRadioButtonStyle}"/>
         </Grid>
         <Grid Grid.Row ="9" Visibility="{Binding IsUseAxisT2,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}">
             <Grid.ColumnDefinitions>
