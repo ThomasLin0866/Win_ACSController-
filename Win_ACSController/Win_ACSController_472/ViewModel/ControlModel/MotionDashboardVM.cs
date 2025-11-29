@@ -63,6 +63,8 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 _monitorTimer.Stop();
             }
+
+            InitialCommands();
         }
 
         public MotionDashboardVM(IMessenger messenger)
@@ -102,46 +104,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             else
                 AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
 
-            AxisEnabledCommand = new RelayCommand(_ =>
-            {
-                if (_ is string axis)
-                {
-                    Axis ptrAxis = Axis.ACSC_NONE;
-                    switch (axis)
-                    {
-                        case "X": case "AxisX": ptrAxis = AxisX; break;
-                        case "Y": case "AxisY": ptrAxis = AxisY; break;
-                        case "Z": case "AxisZ": ptrAxis = AxisZ; break;
-                        case "R": case "AxisR": ptrAxis = AxisR; break;
-                        case "T1": case "AxisT1": ptrAxis = AxisT1; break;
-                        case "T2": case "AxisT2": ptrAxis = AxistT2; break;
-                    }
-                    if (ptrAxis != Axis.ACSC_NONE)
-                    {
-                        bool ptrEnable = AcsControllerService.GetAxisEnabled(ptrAxis);
-                        if (ptrEnable)
-                        {
-                            AcsControllerService.DisableAxis(ptrAxis);
-                        }
-                        else
-                        {
-                            AcsControllerService.EnableAxis(ptrAxis);
-                        }
-                    }
-                }
-            });
-
-            AxisHomeCommand = new RelayCommand(_ =>
-            {
-                if (_ is string axis)
-                {
-                    switch (axis)
-                    {
-                        case "X": case "AxisX": AcsControllerService.RunBufferProgram((ProgramBuffer)0); break;
-                        case "Y": case "AxisY": AcsControllerService.RunBufferProgram((ProgramBuffer)1); break;
-                    }
-                }
-            });
+            InitialCommands();
         }
 
         private DispatcherTimer _monitorTimer;
@@ -197,6 +160,8 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         {
                             IsMotorEnabledAxisT1 = isEnabled;
                             StagePosT1 = Math.Round(fPos, 4);
+                            AxisFunT1Position_P0 = Math.Abs(StagePosT1 - axis.TargetPosition_0) <= 0.001;
+                            AxisFunT1Position_P1 = Math.Abs(StagePosT1 - axis.TargetPosition_1) <= 0.001;
                         }
                         else if (axis.AxisNo == AxistT2)
                         {
@@ -239,7 +204,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     Kill_Deceleration = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "Kill_Deceleration", "1000")),
                     Jerk = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "Jerk", "1")),
                     MotionAxis = motionAxis,
-                    MotionForward = MotionForward.Halt
+                    MotionForward = MotionForward.Halt,
+                    TargetPosition_0 = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "P0", "0.0")),
+                    TargetPosition_1 = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "P1", "0.0"))
                 });
             }
             IsUseAxisR = AxisR != Axis.ACSC_NONE;
@@ -258,6 +225,78 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 Interval = TimeSpan.FromMilliseconds(50)
             };
             _monitorTimer.Tick += MonitorTimer_Tick;
+        }
+
+        public void InitialCommands()
+        {
+
+            AxisEnabledCommand = new RelayCommand(_ =>
+            {
+                if (_ is string axis)
+                {
+                    Axis ptrAxis = Axis.ACSC_NONE;
+                    switch (axis)
+                    {
+                        case "X": case "AxisX": ptrAxis = AxisX; break;
+                        case "Y": case "AxisY": ptrAxis = AxisY; break;
+                        case "Z": case "AxisZ": ptrAxis = AxisZ; break;
+                        case "R": case "AxisR": ptrAxis = AxisR; break;
+                        case "T1": case "AxisT1": ptrAxis = AxisT1; break;
+                        case "T2": case "AxisT2": ptrAxis = AxistT2; break;
+                    }
+                    if (ptrAxis != Axis.ACSC_NONE)
+                    {
+                        bool ptrEnable = AcsControllerService.GetAxisEnabled(ptrAxis);
+                        if (ptrEnable)
+                        {
+                            AcsControllerService.DisableAxis(ptrAxis);
+                        }
+                        else
+                        {
+                            AcsControllerService.EnableAxis(ptrAxis);
+                        }
+                    }
+                }
+            });
+
+            AxisHomeCommand = new RelayCommand(_ =>
+            {
+                if (_ is string axis)
+                {
+                    switch (axis)
+                    {
+                        case "X": case "AxisX": AcsControllerService.RunBufferProgram((ProgramBuffer)0); break;
+                        case "Y": case "AxisY": AcsControllerService.RunBufferProgram((ProgramBuffer)1); break;
+                    }
+                }
+            });
+
+            AxisFunMove = new RelayCommand(_ =>
+            {
+                if (_ is string commParas)
+                {
+                    string[] paras = commParas.Split(',');
+                    if (paras.Length == 2)
+                    {
+                        AxisData axisData = null;
+                        switch (paras[0])
+                        {
+                            case "X": case "AxisX": axisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisX); break;
+                            case "Y": case "AxisY": axisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisY); break;
+                            case "Z": case "AxisZ": axisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisZ); break;
+                            case "R": case "AxisR": axisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisR); break;
+                            case "T1": case "AxisT1": axisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisT1); break;
+                        }
+                        if (null != axisData && axisData.AxisNo != Axis.ACSC_NONE)
+                        {
+                            if (paras[1] == "P0")
+                                AcsControllerService.MoveToPoint(axisData.AxisNo, axisData.TargetPosition_0, false);
+                            else if (paras[1] == "P1")
+                                AcsControllerService.MoveToPoint(axisData.AxisNo, axisData.TargetPosition_1, false);
+                        }
+                    }
+                }
+            });
         }
 
         public void Connect()
@@ -852,10 +891,12 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             get
             {
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.T1);
+                var stagePos = 0.0;
                 if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
-                else
-                    return 0.0;
+                {
+                    stagePos = Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
+                }
+                return stagePos;
             }
             set
             {
@@ -985,10 +1026,39 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        private bool _AxisFunT1Position_P0 = false;
+        public bool AxisFunT1Position_P0
+        {
+            get => _AxisFunT1Position_P0;
+            set
+            {
+                if (value != _AxisFunT1Position_P0) 
+                {
+                    _AxisFunT1Position_P0 = value;
+                    OnPropertyChanged(nameof(AxisFunT1Position_P0));
+                }
+            }
+        }
+
+        private bool _AxisFunT1Position_P1 = false;
+        public bool AxisFunT1Position_P1
+        {
+            get => _AxisFunT1Position_P1;
+            set
+            {
+                if (value != _AxisFunT1Position_P1)
+                {
+                    _AxisFunT1Position_P1 = value;
+                    OnPropertyChanged(nameof(AxisFunT1Position_P1));
+                }
+            }
+        }
 
         public RelayCommand AxisEnabledCommand { get; private set; }
 
         public RelayCommand AxisHomeCommand { get; private set; }
-    
+
+        public RelayCommand AxisFunMove { get; private set; }
+
     }
 }

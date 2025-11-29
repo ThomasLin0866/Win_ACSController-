@@ -63,6 +63,9 @@ namespace Win_ACSController_472.Model
 
         public GlobalDirection GlobalDirection { get => MotionForward == MotionForward.Negative ? GlobalDirection.ACSC_NEGATIVE_DIRECTION : GlobalDirection.ACSC_POSITIVE_DIRECTION; }
 
+        public double TargetPosition_0 { get; set; } = 0.0;
+        public double TargetPosition_1 { get; set; } = 0.0;
+
         private string _ModelName = "AxisData";
         public override string ModelName
         {
