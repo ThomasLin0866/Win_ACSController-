@@ -7,8 +7,7 @@
              xmlns:framework="clr-namespace:Win_SuperBBase_DLL.Framework;assembly=Win_SuperBBase_DLL" 
              xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
              xmlns:controls="clr-namespace:Win_ACSController_472.View.UserControls"
-             PreviewKeyDown="Motion_PreviewKeyDown" PreviewKeyUp="Motion_PreviewKeyUp"
-             Width="432">
+             Width="432" DataContextChanged="UserControl_DataContextChanged">
     <UserControl.Resources>
         <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
             <Grid Width="40" Height="20" ClipToBounds="False">
@@ -117,6 +116,7 @@
         </Style>
         
         <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+        <conv:InverseBoolConverter x:Key="InverseBoolConverter"/>
     </UserControl.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -140,23 +140,39 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Margin="2" Text="Speed (mm/s):" Foreground="White" VerticalAlignment="Center"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=30,Mode=TwoWay}" Foreground="White" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="80" HorizontalAlignment="Left"/>
+            <RadioButton Grid.Column="0" Margin="2" Content="Speed (mm/s):" Foreground="White" VerticalAlignment="Center" GroupName="MotionType" IsChecked="{Binding FocusOnVelocity,Mode=TwoWay}"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=30,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="80" HorizontalAlignment="Left"/>
+            <Grid Grid.Column="2" Margin="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Command="{Binding StepChangedCommand}" CommandParameter="Vel,+" Content="X10" Width="60" Height="26" Margin="2"/>
+                <Button Grid.Column="1" Command="{Binding StepChangedCommand}" CommandParameter="Vel,-" Content="/10" Width="60" Height="26" Margin="2"/>
+            </Grid>
         </Grid>
         <Viewbox Stretch="Uniform" Grid.Row="2">
             <controls:MotionUserControl MotionType="Step" x:Name="ctrlStep"/>
         </Viewbox>
         <Grid Grid.Row ="3" HorizontalAlignment="Center">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="80"/>
+                <ColumnDefinition Width="Auto"/>
                 <ColumnDefinition Width="110"/>
                 <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Grid.Column="0" Margin="2" Text="Step :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageStep,FallbackValue=1.000,Mode=TwoWay}" Foreground="{StaticResource BrushWhite}" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
-            <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
+            <RadioButton Grid.Column="0" Margin="2" Content="Step (mm):" Foreground="White" VerticalAlignment="Center" GroupName="MotionType" IsChecked="{Binding FocusOnVelocity,Mode=TwoWay,Converter={StaticResource InverseBoolConverter}}"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageStep,FallbackValue=1.000,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Foreground="{StaticResource BrushWhite}" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <Grid Grid.Column="2" Margin="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Button Grid.Column="0" Command="{Binding StepChangedCommand}" CommandParameter="Dist,+" Content="X10" Width="60" Height="26" Margin="2"/>
+                <Button Grid.Column="1" Command="{Binding StepChangedCommand}" CommandParameter="Dist,-" Content="/10" Width="60" Height="26" Margin="2"/>
+            </Grid>
         </Grid>
         <Grid Grid.Row ="4">
             <Grid.ColumnDefinitions>
@@ -168,7 +184,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos X :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosX,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosX,FallbackValue=0.0000,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left" GotFocus="TextBox_GotFocus" Tag="X" LostFocus="TextBox_LostFocus" KeyDown="TextBox_KeyDown"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="X" IsChecked="{Binding IsMotorEnabledAxisX,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
             <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="X" Width="20" Visibility="{Binding IsMotorHomingAxisX,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}"
@@ -188,7 +204,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Y :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosY,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosY,FallbackValue=0.0000,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left" GotFocus="TextBox_GotFocus" Tag="Y" LostFocus="TextBox_LostFocus" KeyDown="TextBox_KeyDown"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="Y" IsChecked="{Binding IsMotorEnabledAxisY,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
             <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="Y" Width="20" Visibility="{Binding IsMotorHomingAxisY,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Visible}"
@@ -207,7 +223,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos Z :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosZ,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosZ,FallbackValue=0.0000,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left" GotFocus="TextBox_GotFocus" Tag="Z" LostFocus="TextBox_LostFocus" KeyDown="TextBox_KeyDown"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="Z" IsChecked="{Binding IsMotorEnabledAxisZ,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
             <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="Z" Width="20" Visibility="{Binding IsMotorHomingAxisZ,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
@@ -226,7 +242,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos R :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosR,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosR,FallbackValue=0.0000,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left" GotFocus="TextBox_GotFocus" Tag="R" LostFocus="TextBox_LostFocus" KeyDown="TextBox_KeyDown"/>
             <TextBlock Grid.Column="2" Margin="2" Text="deg" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="R" IsChecked="{Binding IsMotorEnabledAxisR,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
             <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="R" Width="20" Visibility="{Binding IsMotorHomingAxisR,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
@@ -247,7 +263,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos T1 :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosT1,FallbackValue=0}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosT1,FallbackValue=0,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left" GotFocus="TextBox_GotFocus" Tag="T1" LostFocus="TextBox_LostFocus" KeyDown="TextBox_KeyDown"/>
             <TextBlock Grid.Column="2" Margin="2" Text="Pulse" Foreground="White" VerticalAlignment="Center"/>
             <CheckBox Grid.Column="3" Command="{Binding AxisEnabledCommand}" CommandParameter="T1" IsChecked="{Binding IsMotorEnabledAxisT1,Mode=TwoWay}" Margin="2" HorizontalAlignment="Left" Style="{StaticResource CheckBoxCircleStyle}"/>
             <RadioButton Grid.Column="4" Command="{Binding AxisHomeCommand}" CommandParameter="T1" Width="20" Visibility="{Binding IsMotorHomingAxisT1,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}"
@@ -268,7 +284,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <TextBlock Grid.Column="0" Margin="2" Text="Stage Pos T2 :" Foreground="White" VerticalAlignment="Center" HorizontalAlignment="Right"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosT2,FallbackValue=0.0000}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StagePosT2,FallbackValue=0.0000,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Right" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="100" HorizontalAlignment="Left" GotFocus="TextBox_GotFocus" Tag="T2" LostFocus="TextBox_LostFocus" KeyDown="TextBox_KeyDown"/>
             <TextBlock Grid.Column="2" Margin="2" Text="mm" Foreground="White" VerticalAlignment="Center"/>
         </Grid>
         <Grid Grid.Row="10" HorizontalAlignment="Center">
@@ -277,9 +293,9 @@
                 <ColumnDefinition Width="100"/>
                 <ColumnDefinition Width="26"/>
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="1" Command="{Binding ReutrnCommand}" Content="Reutrn" Margin="2"/>
+            <Button Grid.Column="1" Command="{Binding AxisHaltCommand}" Content="Halt" Margin="2" x:Name="btnHalt"/>
         </Grid>
-        <Grid Grid.Row="11" HorizontalAlignment="Center">
+        <Grid Grid.Row="11" HorizontalAlignment="Center" Visibility="Collapsed">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="80"/>
                 <ColumnDefinition Width="100"/>

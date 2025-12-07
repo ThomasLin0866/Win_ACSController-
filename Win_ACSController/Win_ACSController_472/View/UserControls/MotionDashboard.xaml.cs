@@ -1,11 +1,12 @@
-﻿using System;
+﻿using ACS.SPiiPlusNET;
+using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using ACS.SPiiPlusNET;
-using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
 
@@ -20,24 +21,33 @@ namespace Win_ACSController_472.View.UserControls
         public MotionDashboard()
         {
             InitializeComponent();
+            _Messenger = WeakReferenceMessenger.Default;
             //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
             //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
             //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
             //this.DataContext = new MotionDashboardVM(_Messenger, AxisDatas);
-            _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
+            Initialize();
         }
 
         public MotionDashboard(IMessenger messenger)
         {
             InitializeComponent();
             _Messenger = messenger;
-            ctrlJog.SetMessenger(_Messenger);
-            ctrlStep.SetMessenger(_Messenger);
             MotionDashboardViewModel = new MotionDashboardVM(_Messenger);
             this.DataContext = MotionDashboardViewModel;
+            Initialize();
+        }
+
+        private void Initialize()
+        {
+            ctrlJog.SetMessenger(_Messenger);
+            ctrlStep.SetMessenger(_Messenger);
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
-            ctrlJog.SetAxisDatas(MotionDashboardViewModel.AxisDatas);
-            ctrlStep.SetAxisDatas(MotionDashboardViewModel.AxisDatas);
+            if (null != MotionDashboardViewModel)
+            {
+                ctrlJog.SetAxisDatas(MotionDashboardViewModel.AxisDatas);
+                ctrlStep.SetAxisDatas(MotionDashboardViewModel.AxisDatas);
+            }
         }
 
         public void SetMessenger(IMessenger messenger)
@@ -55,7 +65,20 @@ namespace Win_ACSController_472.View.UserControls
 
         public MotionDashboardVM MotionDashboardViewModel { get; set; }
 
-        public ObservableCollection<AxisData> AxisDatas { get; } = new ObservableCollection<AxisData>();
+        public ObservableCollection<AxisData> AxisDatas
+        {
+            get
+            {
+                if (null != MotionDashboardViewModel)
+                {
+                    return MotionDashboardViewModel.AxisDatas;
+                }
+                else
+                {
+                    return new ObservableCollection<AxisData>();
+                }
+            }
+        }
 
         private bool _wasCtrlPressedForActiveAxis = false;
         private AxisData _activeKeyboardControlledAxis;
@@ -66,22 +89,14 @@ namespace Win_ACSController_472.View.UserControls
             if (e.Key == Key.Escape)
             {
             }
+            if (Keyboard.FocusedElement is TextBox)
+                return;
             bool ctrlPressed = Keyboard.IsKeyDown(Key.LeftCtrl) || Keyboard.IsKeyDown(Key.RightCtrl);
 
             AxisData axisData = new AxisData() { MotionType = MotionTypeEnum.Jog };
             if (ctrlPressed)
             {
-                if (e.Key == Key.Up)
-                {
-                    axisData.MotionAxis = MotionAxis.Z;
-                    axisData.MotionForward = MotionForward.Positive;
-                }
-                else if (e.Key == Key.Down)
-                {
-                    axisData.MotionAxis = MotionAxis.Z;
-                    axisData.MotionForward = MotionForward.Negative;
-                }
-                else if (e.Key == Key.Right)
+                if (e.Key == Key.Right)
                 {
                     axisData.MotionAxis = MotionAxis.R;
                     axisData.MotionForward = MotionForward.Positive;
@@ -94,7 +109,17 @@ namespace Win_ACSController_472.View.UserControls
             }
             else
             {
-                if (e.Key == Key.Up)
+                if (e.Key == Key.PageUp)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.PageDown)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+                else if (e.Key == Key.Up)
                 {
                     axisData.MotionAxis = MotionAxis.Y;
                     axisData.MotionForward = MotionForward.Positive;
@@ -137,17 +162,7 @@ namespace Win_ACSController_472.View.UserControls
             AxisData axisData = new AxisData() { MotionType = MotionTypeEnum.Jog };
             if (ctrlPressed)
             {
-                if (e.Key == Key.Up)
-                {
-                    axisData.MotionAxis = MotionAxis.Z;
-                    axisData.MotionForward = MotionForward.Positive;
-                }
-                else if (e.Key == Key.Down)
-                {
-                    axisData.MotionAxis = MotionAxis.Z;
-                    axisData.MotionForward = MotionForward.Negative;
-                }
-                else if (e.Key == Key.Right)
+                if (e.Key == Key.Right)
                 {
                     axisData.MotionAxis = MotionAxis.R;
                     axisData.MotionForward = MotionForward.Positive;
@@ -160,7 +175,17 @@ namespace Win_ACSController_472.View.UserControls
             }
             else
             {
-                if (e.Key == Key.Up)
+                if (e.Key == Key.PageUp)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Positive;
+                }
+                else if (e.Key == Key.PageDown)
+                {
+                    axisData.MotionAxis = MotionAxis.Z;
+                    axisData.MotionForward = MotionForward.Negative;
+                }
+                else if (e.Key == Key.Up)
                 {
                     axisData.MotionAxis = MotionAxis.Y;
                     axisData.MotionForward = MotionForward.Positive;
@@ -372,6 +397,48 @@ namespace Win_ACSController_472.View.UserControls
                         _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
                         _Messenger?.Send(axisData);
                     }
+                }
+            }
+        }
+
+        private void TextBox_GotFocus(object sender, System.Windows.RoutedEventArgs e)
+        {
+            TextBox obj = (TextBox)sender;
+            var vm = this.DataContext as MotionDashboardVM;
+            if (null != vm)
+            {
+                string tag = obj.Tag as string;
+                vm.EnableFocus(tag);
+            }
+        }
+
+        private void TextBox_LostFocus(object sender, System.Windows.RoutedEventArgs e)
+        {
+            TextBox obj = (TextBox)sender;
+            var vm = this.DataContext as MotionDashboardVM;
+            if (null != vm)
+            {
+                string tag = obj.Tag as string;
+                vm.DisableFocus(tag);
+            }
+        }
+
+        private void UserControl_DataContextChanged(object sender, System.Windows.DependencyPropertyChangedEventArgs e)
+        {
+            MotionDashboardViewModel = this.DataContext as MotionDashboardVM;
+        }
+
+        private void TextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.Key == Key.Enter)
+            {
+                TextBox obj = (TextBox)sender;
+                var vm = this.DataContext as MotionDashboardVM;
+                if (null != vm)
+                {
+                    string tag = obj.Tag as string;
+                    vm.AxisFunction_MoveToPosition(tag, vm.StagePos(tag));
+                    btnHalt.Focus();
                 }
             }
         }

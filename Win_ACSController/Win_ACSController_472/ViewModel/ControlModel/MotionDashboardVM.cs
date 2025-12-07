@@ -136,34 +136,34 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         var isInPos = await Task.Run(() => AcsControllerService.GetAxisInPos(axis.AxisNo));
                         var isAcc = await Task.Run(() => AcsControllerService.GetAxisACC(axis.AxisNo));
                         var isEnabled = await Task.Run(() => AcsControllerService.GetAxisEnabled(axis.AxisNo));
-                        if (axis.AxisNo == AxisX)
+                        if (axis.AxisNo == AxisX && !IsFocused_X)
                         {
                             IsMotorEnabledAxisX = isEnabled;
                             StagePosX = Math.Round(fPos, 4);
                         }
-                        else if (axis.AxisNo == AxisY)
+                        else if (axis.AxisNo == AxisY && !IsFocused_Y)
                         {
                             IsMotorEnabledAxisY = isEnabled;
                             StagePosY = Math.Round(fPos, 4);
                         }
-                        else if (axis.AxisNo == AxisZ)
+                        else if (axis.AxisNo == AxisZ && !IsFocused_Z)
                         {
                             IsMotorEnabledAxisZ = isEnabled;
                             StagePosZ = Math.Round(fPos, 4);
                         }
-                        else if (axis.AxisNo == AxisR)
+                        else if (axis.AxisNo == AxisR && !IsFocused_R)
                         {
                             IsMotorEnabledAxisR = isEnabled;
                             StagePosR = Math.Round(fPos, 4);
                         }
-                        else if (axis.AxisNo == AxisT1)
+                        else if (axis.AxisNo == AxisT1 && !IsFocused_T1)
                         {
                             IsMotorEnabledAxisT1 = isEnabled;
                             StagePosT1 = Math.Round(fPos, 4);
                             AxisFunT1Position_P0 = Math.Abs(StagePosT1 - axis.TargetPosition_0) <= 0.001;
                             AxisFunT1Position_P1 = Math.Abs(StagePosT1 - axis.TargetPosition_1) <= 0.001;
                         }
-                        else if (axis.AxisNo == AxistT2)
+                        else if (axis.AxisNo == AxistT2 && !IsFocused_T2)
                         {
                             StagePosT2 = Math.Round(fPos, 4);
                         }
@@ -290,13 +290,63 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         if (null != axisData && axisData.AxisNo != Axis.ACSC_NONE)
                         {
                             if (paras[1] == "P0")
-                                AcsControllerService.MoveToPoint(axisData.AxisNo, axisData.TargetPosition_0, false);
+                                AxisFunction_MoveToPosition(paras[0], axisData.TargetPosition_0);
                             else if (paras[1] == "P1")
-                                AcsControllerService.MoveToPoint(axisData.AxisNo, axisData.TargetPosition_1, false);
+                                AxisFunction_MoveToPosition(paras[0], axisData.TargetPosition_1);
                         }
                     }
                 }
             });
+            StepChangedCommand = new RelayCommand(_ =>
+            {
+                if (_ is string commandParameter)
+                {
+                    string[] sp = commandParameter.Split(',');
+                    double stepValue = 1;
+                    if (sp.Length == 2)
+                    {
+                        if (sp[1] == "+") stepValue = 10;
+                        else if (sp[1] == "-") stepValue = 0.1;
+                        switch (sp[0])
+                        {
+                            case "Vel":
+                                {
+                                    StageSpeed = Math.Round(StageSpeed * stepValue, 4);
+                                    break;
+                                }
+                            case "Dist":
+                                {
+                                    StageStep = Math.Round(StageStep * stepValue, 4);
+                                    break;
+                                }
+                        }
+                    }
+                }
+            });
+
+            AxisHaltCommand = new RelayCommand(_ =>
+            {
+                AcsControllerService.HaltAllSystemAxes();
+            });
+        }
+
+        public void AxisFunction_MoveToPosition(string axis, double position)
+        {
+            Axis ptrAxis = Axis.ACSC_NONE;
+            switch (axis)
+            {
+                case "X": case "AxisX": ptrAxis = AxisX; break;
+                case "Y": case "AxisY": ptrAxis = AxisY; break;
+                case "Z": case "AxisZ": ptrAxis = AxisZ; break;
+                case "R": case "AxisR": ptrAxis = AxisR; break;
+                case "T1": case "AxisT1": ptrAxis = AxisT1; break;
+                case "T2": case "AxisT2": ptrAxis = AxistT2; break;
+            }
+            if (ptrAxis != Axis.ACSC_NONE)
+            {
+                AcsControllerService.HaltAxis(ptrAxis);
+                AcsControllerService.MoveToPoint(ptrAxis, position, false);
+            }
         }
 
         public void Connect()
@@ -557,8 +607,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     else if (axisData.MotionType == MotionTypeEnum.Jog)
                     {
                         IsUp_Jog = true;
+                        //AcsControllerService.JogAxis(CurAxisData.AxisNo, CurAxisData.Velocity, true);
                         if (!CurAxisData.IsEnable) AcsControllerService.EnableAxis(CurAxisData.AxisNo);
-                        AcsControllerService.JogAxis(CurAxisData.AxisNo, CurAxisData.Velocity, true);
+                        AcsControllerService.JogAxis(CurAxisData.AxisNo, StageSpeed, true);
                     }
                 }
                 else if (axisData.MotionForward == MotionForward.Negative)
@@ -573,8 +624,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     else if (axisData.MotionType == MotionTypeEnum.Jog)
                     {
                         IsDn_Jog = true;
+                        //AcsControllerService.JogAxis(CurAxisData.AxisNo, -CurAxisData.Velocity, true);
                         if (!CurAxisData.IsEnable) AcsControllerService.EnableAxis(CurAxisData.AxisNo);
-                        AcsControllerService.JogAxis(CurAxisData.AxisNo, -CurAxisData.Velocity, true);
+                        AcsControllerService.JogAxis(CurAxisData.AxisNo, -StageSpeed, true);
                     }
                 }
                 else if (axisData.MotionForward == MotionForward.Halt)
@@ -812,6 +864,134 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        private bool _FocusOnVelocity = true;
+        public bool FocusOnVelocity
+        {
+            get { return _FocusOnVelocity; }
+            set
+            {
+                if (_FocusOnVelocity != value)
+                {
+                    _FocusOnVelocity = value;
+                    OnPropertyChanged(nameof(FocusOnVelocity));
+                }
+            }
+        }
+
+        private bool _IsFocused_X = false;
+        private bool _IsFocused_Y = false;
+        private bool _IsFocused_Z = false;
+        private bool _IsFocused_R = false;
+        private bool _IsFocused_T1 = false;
+        private bool _IsFocused_T2 = false;
+        public void DisableFocus()
+        {
+            IsFocused_X = false;
+            IsFocused_Y = false;
+            IsFocused_Z = false;
+            IsFocused_R = false;
+            IsFocused_T1 = false;
+            IsFocused_T2 = false;
+        }
+        public void DisableFocus(string axis)
+        {
+            switch (axis)
+            {
+                case "X": IsFocused_X = false; break;
+                case "Y": IsFocused_Y = false; break;
+                case "Z": IsFocused_Z = false; break;
+                case "R": IsFocused_R = false; break;
+                case "T1": IsFocused_T1 = false; break;
+                case "T2": IsFocused_T2 = false; break;
+            }
+        }
+        public void EnableFocus(string axis)
+        {
+            DisableFocus();
+            switch (axis)
+            {
+                case "X": IsFocused_X = true; break;
+                case "Y": IsFocused_Y = true; break;
+                case "Z": IsFocused_Z = true; break;
+                case "R": IsFocused_R = true; break;
+                case "T1": IsFocused_T1 = true; break;
+                case "T2": IsFocused_T2 = true; break;
+            }
+        }
+
+        public bool IsFocused_X
+        {
+            get => _IsFocused_X;
+            set
+            {
+                if (_IsFocused_X != value)
+                {
+                    _IsFocused_X = value;
+                    OnPropertyChanged(nameof(IsFocused_X));
+                }
+            }
+        }
+        public bool IsFocused_Y
+        {
+            get => _IsFocused_Y;
+            set
+            {
+                if (_IsFocused_Y != value)
+                {
+                    _IsFocused_Y = value;
+                    OnPropertyChanged(nameof(IsFocused_Y));
+                }
+            }
+        }
+        public bool IsFocused_Z
+        {
+            get => _IsFocused_Z;
+            set
+            {
+                if (_IsFocused_Z != value)
+                {
+                    _IsFocused_Z = value;
+                    OnPropertyChanged(nameof(IsFocused_Z));
+                }
+            }
+        }
+        public bool IsFocused_R
+        {
+            get => _IsFocused_R;
+            set
+            {
+                if (_IsFocused_R != value)
+                {
+                    _IsFocused_R = value;
+                    OnPropertyChanged(nameof(IsFocused_R));
+                }
+            }
+        }
+        public bool IsFocused_T1
+        {
+            get => _IsFocused_T1;
+            set
+            {
+                if (_IsFocused_T1 != value)
+                {
+                    _IsFocused_T1 = value;
+                    OnPropertyChanged(nameof(IsFocused_T1));
+                }
+            }
+        }
+        public bool IsFocused_T2
+        {
+            get => _IsFocused_T2;
+            set
+            {
+                if (_IsFocused_T2 != value)
+                {
+                    _IsFocused_T2 = value;
+                    OnPropertyChanged(nameof(IsFocused_T2));
+                }
+            }
+        }
+
         private double _StagePosX = 0.0;
         private double _StagePosY = 0.0;
         private double _StagePosZ = 0.0;
@@ -822,6 +1002,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         {
             get
             {
+                return _StagePosX;
                 var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
                 if (null != axis)
                     return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
@@ -830,8 +1011,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                _StagePosX = value;
-                OnPropertyChanged(nameof(StagePosX));
+                if (_StagePosX != value)
+                {
+                    _StagePosX = value;
+                    OnPropertyChanged(nameof(StagePosX));
+                }
             }
         }
 
@@ -847,8 +1031,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                _StagePosY = value;
-                OnPropertyChanged(nameof(StagePosY));
+                if (_StagePosY != value)
+                {
+                    _StagePosY = value;
+                    OnPropertyChanged(nameof(StagePosY));
+                }
             }
         }
 
@@ -864,8 +1051,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                _StagePosZ = value;
-                OnPropertyChanged(nameof(StagePosZ));
+                if (_StagePosZ != value)
+                {
+                    _StagePosZ = value;
+                    OnPropertyChanged(nameof(StagePosZ));
+                }
             }
         }
 
@@ -881,8 +1071,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                _StagePosR = value;
-                OnPropertyChanged(nameof(StagePosR));
+                if (_StagePosR != value)
+                {
+                    _StagePosR = value;
+                    OnPropertyChanged(nameof(StagePosR));
+                }
             }
         }
 
@@ -900,8 +1093,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                _StagePosT1 = value;
-                OnPropertyChanged(nameof(StagePosT1));
+                if (_StagePosT1 != value)
+                {
+                    _StagePosT1 = value;
+                    OnPropertyChanged(nameof(StagePosT1));
+                }
             }
         }
 
@@ -917,8 +1113,24 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             set
             {
-                _StagePosT2 = value;
-                OnPropertyChanged(nameof(StagePosT2));
+                if (_StagePosT2 != value)
+                {
+                    _StagePosT2 = value;
+                    OnPropertyChanged(nameof(StagePosT2));
+                }
+            }
+        }
+        public double StagePos(string axis)
+        {
+            switch (axis)
+            {
+                case "X": return StagePosX;
+                case "Y": return StagePosY;
+                case "Z": return StagePosZ;
+                case "R": return StagePosR;
+                case "T1": return StagePosT1;
+                case "T2": return StagePosT2;
+                default: return 0.0;
             }
         }
 
@@ -1060,5 +1272,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
         public RelayCommand AxisFunMove { get; private set; }
 
-    }
+        public RelayCommand AxisHaltCommand { get; private set; }
+
+        public RelayCommand StepChangedCommand { get; private set; }
+
+        }
 }

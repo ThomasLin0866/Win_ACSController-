@@ -796,6 +796,7 @@ namespace Win_ACSController_472.Model
             {
                 if (disposing)
                 {
+                    HaltAllSystemAxes();
                     // 釋放受控資源
                     _acs.PHYSICALMOTIONEND -= OnAcsPhysicalMotionEnd;
                     _acs.PROGRAMEND -= OnAcsProgramEnd;
