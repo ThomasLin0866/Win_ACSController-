@@ -246,4 +246,44 @@ namespace Win_ACSController_472.Model
         }
     }
 
+    public class AcsRunBufferTask : IDeviceTask
+    {
+        private readonly IAcsControllerService _acs;
+        private readonly Axis _axis;
+        private readonly ProgramBuffer programBuffer;
+        public DeviceTaskType TaskType => DeviceTaskType.Motion;
+        public string Description { get; private set; }
+        public AcsRunBufferTask(IAcsControllerService acs, Axis axis, int bufferIndex)
+        {
+            _acs = acs;
+            _axis = axis;
+            programBuffer = (ProgramBuffer)bufferIndex;
+            Description = $"Run Buffer on {_axis}";
+        }
+        public AcsRunBufferTask(IAcsControllerService acs, Axis axis, ProgramBuffer bufferIndex)
+        {
+            _acs = acs;
+            _axis = axis;
+            programBuffer = bufferIndex;
+            Description = $"Run Buffer on {_axis}";
+        }
+        public async Task ExecuteAsync(CancellationToken token)
+        {
+            _acs.EnableAxis(_axis);
+            _acs.RunBufferProgram(programBuffer);
+            while (true)
+            {
+                var axisData = _acs.GetAllAxisStatus(_axis);
+                if (!axisData.IsMoving)
+                    break;
+                if (token.IsCancellationRequested)
+                {
+                    _acs.HaltAxis(_axis);
+                    return;
+                }
+                await Task.Delay(10, token);
+            }
+        }
+    }
+
 }

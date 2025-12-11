@@ -213,8 +213,8 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             IsUseAxisT1 = AxisT1 != Axis.ACSC_NONE;
             IsUseAxisT2 = AxistT2 != Axis.ACSC_NONE;
 
-            _MotorHomeAxisXBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataX", "Home_BufferIndex", "-1"));
-            _MotorHomeAxisYBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataY", "Home_BufferIndex", "-1"));
+            MotorHomeAxisXBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataX", "Home_BufferIndex", "-1"));
+            MotorHomeAxisYBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataY", "Home_BufferIndex", "-1"));
 
             IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Simulator", "0")) > 0;
             IPAddress = MotionStatusFile.GetKeyValue("STAGECONTROL", "IPAddress", "10.0.0.100");
@@ -1209,6 +1209,33 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
         private ProgramBuffer _MotorHomeAxisXBuffer = ProgramBuffer.ACSC_NONE;
         private ProgramBuffer _MotorHomeAxisYBuffer = ProgramBuffer.ACSC_NONE;
+        public ProgramBuffer MotorHomeAxisXBuffer
+        {
+            get => _MotorHomeAxisXBuffer;
+            set
+            {
+                if (_MotorHomeAxisXBuffer != value)
+                {
+                    _MotorHomeAxisXBuffer = value;
+                    OnPropertyChanged(nameof(MotorHomeAxisXBuffer));
+                    OnPropertyChanged(nameof(IsMotorHomingAxisX));
+                }
+            }
+        }
+        public ProgramBuffer MotorHomeAxisYBuffer
+        {
+            get => _MotorHomeAxisYBuffer;
+            set
+            {
+                if (_MotorHomeAxisYBuffer != value)
+                {
+                    _MotorHomeAxisYBuffer = value;
+                    OnPropertyChanged(nameof(MotorHomeAxisYBuffer));
+                    OnPropertyChanged(nameof(IsMotorHomingAxisY));
+                }
+            }
+        }
+
         public bool IsMotorHomingAxisX
         {
             get
