@@ -274,7 +274,7 @@ namespace Win_ACSController_472.Model
             while (true)
             {
                 var axisData = _acs.GetAllAxisStatus(_axis);
-                if (!axisData.IsMoving)
+                if (null != axisData && !axisData.IsMoving)
                     break;
                 if (token.IsCancellationRequested)
                 {

@@ -124,7 +124,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         case 2: axis = AxisZ; break;
                         case 3: axis = AxisR; break;
                         case 4: axis = AxisT1; break;
-                        case 5: axis = AxistT2; break;
+                        case 5: axis = AxisT2; break;
                     }
                 }
                 foreach (var axis in AxisDatas)
@@ -160,10 +160,10 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         {
                             IsMotorEnabledAxisT1 = isEnabled;
                             StagePosT1 = Math.Round(fPos, 4);
-                            AxisFunT1Position_P0 = Math.Abs(StagePosT1 - axis.TargetPosition_0) <= 0.001;
-                            AxisFunT1Position_P1 = Math.Abs(StagePosT1 - axis.TargetPosition_1) <= 0.001;
+                            AxisFunT1Position_P0 = Math.Abs(StagePosT1 - axis.TargetPosition_0) <= 1;
+                            AxisFunT1Position_P1 = Math.Abs(StagePosT1 - axis.TargetPosition_1) <= 1;
                         }
-                        else if (axis.AxisNo == AxistT2 && !IsFocused_T2)
+                        else if (axis.AxisNo == AxisT2 && !IsFocused_T2)
                         {
                             StagePosT2 = Math.Round(fPos, 4);
                         }
@@ -211,7 +211,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             IsUseAxisR = AxisR != Axis.ACSC_NONE;
             IsUseAxisT1 = AxisT1 != Axis.ACSC_NONE;
-            IsUseAxisT2 = AxistT2 != Axis.ACSC_NONE;
+            IsUseAxisT2 = AxisT2 != Axis.ACSC_NONE;
 
             MotorHomeAxisXBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataX", "Home_BufferIndex", "-1"));
             MotorHomeAxisYBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataY", "Home_BufferIndex", "-1"));
@@ -242,7 +242,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         case "Z": case "AxisZ": ptrAxis = AxisZ; break;
                         case "R": case "AxisR": ptrAxis = AxisR; break;
                         case "T1": case "AxisT1": ptrAxis = AxisT1; break;
-                        case "T2": case "AxisT2": ptrAxis = AxistT2; break;
+                        case "T2": case "AxisT2": ptrAxis = AxisT2; break;
                     }
                     if (ptrAxis != Axis.ACSC_NONE)
                     {
@@ -340,7 +340,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 case "Z": case "AxisZ": ptrAxis = AxisZ; break;
                 case "R": case "AxisR": ptrAxis = AxisR; break;
                 case "T1": case "AxisT1": ptrAxis = AxisT1; break;
-                case "T2": case "AxisT2": ptrAxis = AxistT2; break;
+                case "T2": case "AxisT2": ptrAxis = AxisT2; break;
             }
             if (ptrAxis != Axis.ACSC_NONE)
             {
@@ -531,7 +531,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
-        public Axis AxistT2
+        public Axis AxisT2
         {
             get
             {
@@ -589,7 +589,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     }
                 case MotionAxis.T2:
                     {
-                        CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxistT2);
+                        CurAxisData = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisT2);
                         break;
                     }
             }
@@ -656,7 +656,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 case "Z": case "AxisZ": ptrAxis = AxisZ; break;
                 case "R": case "AxisR": ptrAxis = AxisR; break;
                 case "T1": case "AxisT1": ptrAxis = AxisT1; break;
-                case "T2": case "AxisT2": ptrAxis = AxistT2; break;
+                case "T2": case "AxisT2": ptrAxis = AxisT2; break;
             }
             AxisData axisData = null;
             double targetPosition = message.Parameters.ContainsKey("Position") ? double.Parse(message.Parameters["Position"]) : 0.0;
@@ -694,7 +694,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             if (message.Parameters.ContainsKey("PositionT2"))
             {
-                targetAxes.Add(AxistT2);
+                targetAxes.Add(AxisT2);
                 targetPositions.Add(double.Parse(message.Parameters["PositionT2"]));
             }
             #endregion
@@ -763,7 +763,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     }
                     if (message.Parameters.ContainsKey("PositionT2"))
                     {
-                        targetAxes.Add(AxistT2);
+                        targetAxes.Add(AxisT2);
                         targetPositions.Add(double.Parse(message.Parameters["PositionT2"]));
                     }
                     AcsControllerService.MoveAxesToPoint(targetAxes.ToArray(), targetPositions.ToArray(), isRelative);
@@ -794,7 +794,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     ptrAxis = AxisT1;
                     break;
                 case MotionAxis.T2:
-                    ptrAxis = AxistT2;
+                    ptrAxis = AxisT2;
                     break;
             }
             var motionType = axisData.MotionType;
