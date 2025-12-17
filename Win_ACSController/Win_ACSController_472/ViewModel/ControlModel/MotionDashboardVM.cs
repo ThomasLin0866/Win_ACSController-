@@ -4,6 +4,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Reflection.Emit;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using Win_ACSController_472.Interface;
@@ -265,8 +266,14 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     switch (axis)
                     {
-                        case "X": case "AxisX": AcsControllerService.RunBufferProgram((ProgramBuffer)0); break;
-                        case "Y": case "AxisY": AcsControllerService.RunBufferProgram((ProgramBuffer)1); break;
+                        case "X": case "AxisX": 
+                            AcsControllerService.RunBufferProgram((ProgramBuffer)0);
+                            AxisFunction_MoveToPosition("X", 0);
+                            break;
+                        case "Y": case "AxisY":
+                            AcsControllerService.RunBufferProgram((ProgramBuffer)1);
+                            AxisFunction_MoveToPosition("Y", 0);
+                            break;
                     }
                 }
             });
