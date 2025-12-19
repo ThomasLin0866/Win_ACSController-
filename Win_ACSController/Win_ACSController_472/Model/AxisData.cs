@@ -29,6 +29,7 @@ namespace Win_ACSController_472.Model
         public bool IsAccelerating { get; set; } = false;
         public bool IsEnable { get; set; } = false;
         public bool IsPrePos { get; set; } = false;
+        public bool IsInverse { get; set; } = false;
 
         public bool RightLimit { get; set; } = false;
         public bool LeftLimit { get; set; } = false;

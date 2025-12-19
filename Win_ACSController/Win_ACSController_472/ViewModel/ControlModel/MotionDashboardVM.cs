@@ -140,33 +140,33 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         if (axis.AxisNo == AxisX && !IsFocused_X)
                         {
                             IsMotorEnabledAxisX = isEnabled;
-                            StagePosX = Math.Round(fPos, 4);
+                            StagePosX = fPos.ToString("F4");
                         }
                         else if (axis.AxisNo == AxisY && !IsFocused_Y)
                         {
                             IsMotorEnabledAxisY = isEnabled;
-                            StagePosY = Math.Round(fPos, 4);
+                            StagePosY = fPos.ToString("F4");
                         }
                         else if (axis.AxisNo == AxisZ && !IsFocused_Z)
                         {
                             IsMotorEnabledAxisZ = isEnabled;
-                            StagePosZ = Math.Round(fPos, 4);
+                            StagePosZ = fPos.ToString("F4");
                         }
                         else if (axis.AxisNo == AxisR && !IsFocused_R)
                         {
                             IsMotorEnabledAxisR = isEnabled;
-                            StagePosR = Math.Round(fPos, 4);
+                            StagePosR = fPos.ToString("F2");
                         }
                         else if (axis.AxisNo == AxisT1 && !IsFocused_T1)
                         {
                             IsMotorEnabledAxisT1 = isEnabled;
-                            StagePosT1 = Math.Round(fPos, 4);
-                            AxisFunT1Position_P0 = Math.Abs(StagePosT1 - axis.TargetPosition_0) <= 1;
-                            AxisFunT1Position_P1 = Math.Abs(StagePosT1 - axis.TargetPosition_1) <= 1;
+                            StagePosT1 = fPos.ToString("F3");
+                            AxisFunT1Position_P0 = Math.Abs(StagePosT1Value - axis.TargetPosition_0) <= 1;
+                            AxisFunT1Position_P1 = Math.Abs(StagePosT1Value - axis.TargetPosition_1) <= 1;
                         }
                         else if (axis.AxisNo == AxisT2 && !IsFocused_T2)
                         {
-                            StagePosT2 = Math.Round(fPos, 4);
+                            StagePosT2 = fPos.ToString("F3");
                         }
                     }
                 }
@@ -207,7 +207,8 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     MotionAxis = motionAxis,
                     MotionForward = MotionForward.Halt,
                     TargetPosition_0 = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "P0", "0.0")),
-                    TargetPosition_1 = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "P1", "0.0"))
+                    TargetPosition_1 = double.Parse(MotionStatusFile.GetKeyValue(sectionName, "P1", "0.0")),
+                    IsInverse = int.Parse(MotionStatusFile.GetKeyValue(sectionName, "IsInverse", "0")) > 0
                 });
             }
             IsUseAxisR = AxisR != Axis.ACSC_NONE;
@@ -999,22 +1000,17 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
-        private double _StagePosX = 0.0;
-        private double _StagePosY = 0.0;
-        private double _StagePosZ = 0.0;
-        private double _StagePosR = 0.0;
-        private double _StagePosT1 = 0.0;
-        private double _StagePosT2 = 0.0;
-        public double StagePosX
+        private string _StagePosX = "0.0000";
+        private string _StagePosY = "0.0000";
+        private string _StagePosZ = "0.0000";
+        private string _StagePosR = "0.00";
+        private string _StagePosT1 = "0.000";
+        private string _StagePosT2 = "0.000";
+        public string StagePosX
         {
             get
             {
                 return _StagePosX;
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.X);
-                if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
-                else
-                    return 0.0;
             }
             set
             {
@@ -1022,19 +1018,19 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     _StagePosX = value;
                     OnPropertyChanged(nameof(StagePosX));
+                    if (double.TryParse(value, out var v))
+                    {
+                        _StagePosXValue = v;
+                    }
                 }
             }
         }
 
-        public double StagePosY
+        public string StagePosY
         {
             get
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Y);
-                if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
-                else
-                    return 0.0;
+                return _StagePosY;
             }
             set
             {
@@ -1042,19 +1038,19 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     _StagePosY = value;
                     OnPropertyChanged(nameof(StagePosY));
+                    if (double.TryParse(value, out var v))
+                    {
+                        _StagePosYValue = v;
+                    }
                 }
             }
         }
 
-        public double StagePosZ
+        public string StagePosZ
         {
             get
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
-                if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
-                else
-                    return 0.0;
+                return _StagePosZ;
             }
             set
             {
@@ -1062,19 +1058,19 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     _StagePosZ = value;
                     OnPropertyChanged(nameof(StagePosZ));
+                    if (double.TryParse(value, out var v))
+                    {
+                        _StagePosZValue = v;
+                    }
                 }
             }
         }
 
-        public double StagePosR
+        public string StagePosR
         {
             get
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.R);
-                if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
-                else
-                    return 0.0;
+                return _StagePosR;
             }
             set
             {
@@ -1082,21 +1078,19 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     _StagePosR = value;
                     OnPropertyChanged(nameof(StagePosR));
+                    if (double.TryParse(value, out var v))
+                    {
+                        _StagePosRValue = v;
+                    }
                 }
             }
         }
 
-        public double StagePosT1
+        public string StagePosT1
         {
             get
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.T1);
-                var stagePos = 0.0;
-                if (null != axis)
-                {
-                    stagePos = Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
-                }
-                return stagePos;
+                return _StagePosT1;
             }
             set
             {
@@ -1104,39 +1098,57 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     _StagePosT1 = value;
                     OnPropertyChanged(nameof(StagePosT1));
+                    if (double.TryParse(value, out var v))
+                    {
+                        _StagePosT1Value = v;
+                    }
                 }
             }
         }
 
-        public double StagePosT2
+        public string StagePosT2
         {
             get
             {
-                var axis = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.T2);
-                if (null != axis)
-                    return Math.Round(AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo), 4);
-                else
-                    return 0.0;
+                return _StagePosT2;
             }
             set
             {
                 if (_StagePosT2 != value)
                 {
                     _StagePosT2 = value;
-                    OnPropertyChanged(nameof(StagePosT2));
+                    OnPropertyChanged(nameof(StagePosT2)); 
+                    if (double.TryParse(value, out var v))
+                    {
+                        _StagePosT2Value = v;
+                    }
                 }
             }
         }
+
+        private double _StagePosXValue = 0.0000;
+        private double _StagePosYValue = 0.0000;
+        private double _StagePosZValue = 0.0000;
+        private double _StagePosRValue = 0.00;
+        private double _StagePosT1Value = 0.000;
+        private double _StagePosT2Value = 0.000;
+        public double StagePosXValue => _StagePosXValue;
+        public double StagePosYValue => _StagePosYValue;
+        public double StagePosZValue => _StagePosZValue;
+        public double StagePosRValue => _StagePosRValue;
+        public double StagePosT1Value => _StagePosT1Value;
+        public double StagePosT2Value => _StagePosT2Value;
+
         public double StagePos(string axis)
         {
             switch (axis)
             {
-                case "X": return StagePosX;
-                case "Y": return StagePosY;
-                case "Z": return StagePosZ;
-                case "R": return StagePosR;
-                case "T1": return StagePosT1;
-                case "T2": return StagePosT2;
+                case "X": return StagePosXValue;
+                case "Y": return StagePosYValue;
+                case "Z": return StagePosZValue;
+                case "R": return StagePosRValue;
+                case "T1": return StagePosT1Value;
+                case "T2": return StagePosT2Value;
                 default: return 0.0;
             }
         }

@@ -1,4 +1,6 @@
-﻿using System;
+﻿using ACS.SPiiPlusNET;
+using CommunityToolkit.Mvvm.Messaging;
+using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
@@ -6,7 +8,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.ViewModel.ControlModel;
 
@@ -101,6 +102,32 @@ namespace Win_ACSController_472.View.UserControls
 
         #endregion
 
+        //private bool _InverseDirection_X = false;
+        //private bool _InverseDirection_Y = false;
+        //private bool _InverseDirection_Z = false;
+        //private bool _InverseDirection_R = false;
+
+        //public bool InverseDirection_X
+        //{
+        //    get { return _InverseDirection_X; }
+        //    set { _InverseDirection_X = value; }
+        //}
+        //public bool InverseDirection_Y
+        //{
+        //    get { return _InverseDirection_Y; }
+        //    set { _InverseDirection_Y = value; }
+        //}
+        //public bool InverseDirection_Z
+        //{
+        //    get { return _InverseDirection_Z; }
+        //    set { _InverseDirection_Z = value; }
+        //}
+        //public bool InverseDirection_R
+        //{
+        //    get { return _InverseDirection_R; }
+        //    set { _InverseDirection_R = value; }
+        //}
+
         public ObservableCollection<AxisData> AxisDatas { get; set; } = new ObservableCollection<AxisData>();
         private AxisData _activeKeyboardControlledAxis;
 
@@ -113,45 +140,78 @@ namespace Win_ACSController_472.View.UserControls
 
             AxisEventData axisEventData = new AxisEventData() { _msg = "Motion" };
             axisEventData._AxisData = new AxisData() { MotionType = MotionType };
+            AxisData axisData = null;
             if (toolTipContent == "Up")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "Dn")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "RPos")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.R;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "RNeg")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.R;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "Far")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "Near")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "Rt")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.X;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "Lt")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.X;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "T1Pos")
             {
@@ -196,45 +256,78 @@ namespace Win_ACSController_472.View.UserControls
 
             AxisEventData axisEventData = new AxisEventData() { _msg = "Motion" };
             axisEventData._AxisData = new AxisData() { MotionType = MotionType };
+            AxisData axisData = null;
             if (toolTipContent == "Up")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "Dn")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Z;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "RPos")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.R;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "RNeg")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.R;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "Far")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "Near")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.Y;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "Rt")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.X;
-                axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
             }
             else if (toolTipContent == "Lt")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.X;
-                axisEventData._AxisData.MotionForward = MotionForward.Negative;
+                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
+                if (null != axisData && axisData.IsInverse)
+                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
+                else
+                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
             }
             else if (toolTipContent == "T1Pos")
             {
