@@ -1,4 +1,5 @@
 ﻿using ACS.SPiiPlusNET;
+using System.Windows.Media.Media3D;
 using Win_SuperBBase_DLL.ViewModel;
 
 /*
@@ -31,6 +32,8 @@ namespace Win_ACSController_472.Model
         public bool IsPrePos { get; set; } = false;
         public bool IsInverse { get; set; } = false;
 
+        public bool SoftwareRightLimit { get; set; } = false;
+        public bool SoftwareLeftLimit { get; set; } = false;
         public bool RightLimit { get; set; } = false;
         public bool LeftLimit { get; set; } = false;
 

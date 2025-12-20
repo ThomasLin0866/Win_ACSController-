@@ -321,7 +321,6 @@ namespace Win_ACSController_472.Model
             return 0;
         }
 
-
         public double GetAxisVelocity(Axis axis) => _isConnected ? _acs.GetVelocity(axis) : 0.0;
         public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
         {
@@ -372,6 +371,7 @@ namespace Win_ACSController_472.Model
                 // ACS 會返回一個多行的字串，每行是對應變數的值
                 int axisIndex = (int)axis;
                 string command = $"?MST({axisIndex}),RPOS({axisIndex}),FPOS({axisIndex}),PE({axisIndex}),FVEL({axisIndex}),FAULT({axisIndex})";
+                //?MST(0),RPOS(0),FPOS(0),PE(0),FVEL(0),FAULT(0)
                 string response = _acs.Transaction(command);
 
                 // 解析回應字串
@@ -389,12 +389,14 @@ namespace Win_ACSController_472.Model
                             case 2: axisData.IsInPosition = sFlag == "ON"; break;
                             case 3: axisData.IsMoving = sFlag == "ON"; break;
                             case 4: axisData.IsAccelerating = sFlag == "ON"; break;
+                            case 16: axisData.SoftwareRightLimit = sFlag == "ON"; break;
+                            case 17: axisData.SoftwareLeftLimit = sFlag == "ON"; break;
                             case 8: axisData.ReferencePosition = double.Parse(values[i].Trim()); break;
                             case 9: axisData.FeedbackPosition = double.Parse(values[i].Trim()); break;
                             case 10: axisData.ActualVelocity = double.Parse(values[i].Trim()); break;
                             case 11: axisData.PositionError = double.Parse(values[i].Trim()); break;
-                            //case 12: axisData.RightLimit = sFlag == "ON"; break;
-                            //case 13: axisData.LeftLimit = sFlag == "ON"; break;
+                            case 12: axisData.RightLimit = sFlag == "ON"; break;
+                            case 13: axisData.LeftLimit = sFlag == "ON"; break;
                         }
                         if (i >= 12 && i <= 30)
                         {
@@ -413,7 +415,6 @@ namespace Win_ACSController_472.Model
             }
             return null;
         }
-
 
         public AxisData GetAxisProfiles(Axis axis)
         {
@@ -449,9 +450,9 @@ namespace Win_ACSController_472.Model
         }
 
         // --- Axis Motion Control ---
-        public void EnableAxis(Axis axis) { if (_isConnected) _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "Connect")); }
+        public void EnableAxis(Axis axis) { if (_isConnected && axis != Axis.ACSC_NONE) _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "EnableAxis")); }
         public void EnableAxes(Axis[] axes) { if (_isConnected) _acs.EnableM(axes); }
-        public void DisableAxis(Axis axis) { if (_isConnected) _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "Disconnect")); }
+        public void DisableAxis(Axis axis) { if (_isConnected && axis != Axis.ACSC_NONE) _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "DisableAxis")); }
         public void DisableAxes(Axis[] axes) { if (_isConnected) _acs.DisableM(axes); }
         public void DisableAllAxes() { if (_isConnected) _acs.DisableAll(); }
         public void SetAxisFeedbackPosition(Axis axis, double position) { if (_isConnected) _acs.SetFPosition(axis, position); }

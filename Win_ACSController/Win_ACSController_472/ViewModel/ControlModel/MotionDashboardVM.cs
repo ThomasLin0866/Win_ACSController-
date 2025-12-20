@@ -133,10 +133,15 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     if (Axis.ACSC_NONE != axis.AxisNo)
                     {
                         var fPos = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo));
-                        var isMove = await Task.Run(() => AcsControllerService.GetAxisIsMove(axis.AxisNo));
-                        var isInPos = await Task.Run(() => AcsControllerService.GetAxisInPos(axis.AxisNo));
-                        var isAcc = await Task.Run(() => AcsControllerService.GetAxisACC(axis.AxisNo));
-                        var isEnabled = await Task.Run(() => AcsControllerService.GetAxisEnabled(axis.AxisNo));
+                        var tmpAxis = await Task.Run(() => AcsControllerService.GetAllAxisStatus(axis.AxisNo));
+                        axis.SoftwareRightLimit = tmpAxis.SoftwareRightLimit;
+                        axis.SoftwareLeftLimit = tmpAxis.SoftwareLeftLimit;
+                        axis.RightLimit = tmpAxis.RightLimit;
+                        axis.LeftLimit = tmpAxis.LeftLimit;
+                        axis.IsMoving = tmpAxis.IsMoving;
+                        axis.IsInPosition = tmpAxis.IsInPosition;
+                        axis.IsAccelerating = tmpAxis.IsAccelerating;
+                        var isEnabled = axis.IsEnable = tmpAxis.IsEnable;
                         if (axis.AxisNo == AxisX && !IsFocused_X)
                         {
                             IsMotorEnabledAxisX = isEnabled;
@@ -258,6 +263,14 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                             AcsControllerService.EnableAxis(ptrAxis);
                         }
                     }
+                }
+            });
+
+            AxesEnabledCommand = new RelayCommand(_ =>
+            {
+                foreach (var axis in AxisDatas)
+                {
+                    AcsControllerService.EnableAxis(axis.AxisNo);
                 }
             });
 
@@ -1313,6 +1326,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         }
 
         public RelayCommand AxisEnabledCommand { get; private set; }
+        public RelayCommand AxesEnabledCommand { get; private set; }
 
         public RelayCommand AxisHomeCommand { get; private set; }
 
