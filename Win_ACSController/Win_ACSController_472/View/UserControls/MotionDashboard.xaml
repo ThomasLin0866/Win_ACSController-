@@ -289,11 +289,11 @@
         </Grid>
         <Grid Grid.Row="10" HorizontalAlignment="Center">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="80"/>
-                <ColumnDefinition Width="100"/>
-                <ColumnDefinition Width="26"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="1" Command="{Binding AxisHaltCommand}" Content="Halt" Margin="2" x:Name="btnHalt"/>
+            <Button Grid.Column="0" Command="{Binding AxisHaltCommand}" Content="Halt" Margin="8 2" x:Name="btnHalt" Width="100"/>
+            <Button Grid.Column="1" Command="{Binding AxesEnabledCommand}" Content="Enables" Margin="8 2" x:Name="btnEnable" Width="100"/>
         </Grid>
         <Grid Grid.Row="11" HorizontalAlignment="Center" Visibility="Collapsed">
             <Grid.ColumnDefinitions>

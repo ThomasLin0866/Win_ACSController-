@@ -37,6 +37,7 @@ namespace Win_ACSController_472.Model
                     {
                         // 等待兩軸完全停止
                         DateTime waitStopStart = DateTime.Now;
+                        _acs.EnableAxis(_axis);
                         if (_depedencyAxis == Axis.ACSC_NONE)
                         {
                             // 只等待主軸停止
@@ -84,6 +85,7 @@ namespace Win_ACSController_472.Model
 
                         // 等待目標軸移動完成
                         DateTime waitMoveStart = DateTime.Now;
+                        _acs.EnableAxis(_axis);
                         while (true)
                         {
                             var axisData = _acs.GetAllAxisStatus(_axis);
