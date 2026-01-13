@@ -44,7 +44,7 @@ namespace Win_ACSController_472.Model
                             while (true)
                             {
                                 var axisData = _acs.GetAllAxisStatus(_axis);
-                                if (!axisData.IsMoving)
+                                if (null == axisData || !axisData.IsMoving)
                                     break;
 
                                 if (token.IsCancellationRequested)
@@ -63,7 +63,7 @@ namespace Win_ACSController_472.Model
                             {
                                 var axisData = _acs.GetAllAxisStatus(_axis);
                                 var axisDepedency = _acs.GetAllAxisStatus(_depedencyAxis);
-                                if (!axisData.IsMoving && !axisDepedency.IsMoving)
+                                if (null == axisData || !axisData.IsMoving && !axisDepedency.IsMoving)
                                     break;
 
                                 if (token.IsCancellationRequested)
@@ -89,7 +89,7 @@ namespace Win_ACSController_472.Model
                         while (true)
                         {
                             var axisData = _acs.GetAllAxisStatus(_axis);
-                            if (!axisData.IsMoving)
+                            if (null == axisData || !axisData.IsMoving)
                                 break;
                             else if (!_waitUntilAxisStop)
                             {
@@ -117,7 +117,7 @@ namespace Win_ACSController_472.Model
                                 while (true)
                                 {
                                     var axisData = _acs.GetAllAxisStatus(_axis);
-                                    if (!axisData.IsMoving)
+                                    if (null == axisData || !axisData.IsMoving)
                                         break;
 
                                     if (token.IsCancellationRequested)
@@ -134,7 +134,7 @@ namespace Win_ACSController_472.Model
                                 {
                                     var axisData = _acs.GetAllAxisStatus(_axis);
                                     var axisDepedency = _acs.GetAllAxisStatus(_depedencyAxis);
-                                    if (!axisData.IsMoving && !axisDepedency.IsMoving)
+                                    if (null == axisData || !axisData.IsMoving && !axisDepedency.IsMoving)
                                         break;
                                     if (token.IsCancellationRequested)
                                     {
@@ -161,7 +161,7 @@ namespace Win_ACSController_472.Model
                             while (true)
                             {
                                 var axisData = _acs.GetAllAxisStatus(_axis);
-                                if (!axisData.IsMoving)
+                                if (null == axisData || !axisData.IsMoving)
                                     break;
 
                                 if (token.IsCancellationRequested)
@@ -178,7 +178,7 @@ namespace Win_ACSController_472.Model
                             {
                                 var axisData = _acs.GetAllAxisStatus(_axis);
                                 var axisDepedency = _acs.GetAllAxisStatus(_depedencyAxis);
-                                if (!axisData.IsMoving && !axisDepedency.IsMoving)
+                                if (null == axisData || !axisData.IsMoving && !axisDepedency.IsMoving)
                                     break;
 
                                 if (token.IsCancellationRequested)
