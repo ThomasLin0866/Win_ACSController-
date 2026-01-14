@@ -1,9 +1,11 @@
-﻿using System;
+﻿using ACS.SPiiPlusNET;
+using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using ACS.SPiiPlusNET;
 using Win_ACSController_472.Interface;
 using Win_SuperBBase_DLL.DeviceTask;
+using Win_SuperBBase_DLL.Model;
 
 namespace Win_ACSController_472.Model
 {
@@ -17,15 +19,22 @@ namespace Win_ACSController_472.Model
         public DeviceTaskType TaskType => DeviceTaskType.Motion;
         public string Description { get; private set; }
         private readonly bool _waitUntilAxisStop;
+        public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
+        public double Position { get; private set; }
+        public Axis Axis { get; private set; }
+        public Axis DepedencyAxis { get; private set; }
 
-        public AcsMoveTask(IAcsControllerService acs, Axis axis, Axis depecencyAxis, MotionTaskCommand acsTaskAction , double position, bool waitUntilAxisStop = false, string description = "")
+        public AcsMoveTask(IAcsControllerService acs, Axis axis, Axis depecencyAxis, MotionTaskCommand acsTaskAction, double position, bool waitUntilAxisStop = false, string description = "")
         {
             _acs = acs;
             _axis = axis;
+            Axis = axis;
             _depedencyAxis = depecencyAxis;
+            DepedencyAxis = depecencyAxis;
             Action = acsTaskAction;
             _position = position;
             Description = $"Move {_axis} to {_position}";
+            Position = position;
             _waitUntilAxisStop = waitUntilAxisStop;
         }
 
@@ -147,6 +156,13 @@ namespace Win_ACSController_472.Model
                             }
                             var finalWaitTakeTime = DateTime.Now - finalWaitStart;
                         }
+
+                        switch (Action)
+                        {
+                            case MotionTaskCommand.MoveTo_Position:
+                                OnTaskCompleted(true, "Done");
+                                break;
+                        }
                         break;
                     }
                 case MotionTaskCommand.Halt:
@@ -193,6 +209,11 @@ namespace Win_ACSController_472.Model
                         break;
                     }
             }
+        }
+
+        protected virtual void OnTaskCompleted(bool isSuccess, string errorMessage)
+        {
+            TaskCompleted?.Invoke(this, new TaskCompletedEventArgs(isSuccess, errorMessage));
         }
     }
 
@@ -288,4 +309,15 @@ namespace Win_ACSController_472.Model
         }
     }
 
+    public class ACSTaskCommandMessage : BaseDeviceTaskCommandMessage
+    {
+        public ACSTaskCommandMessage(string sourceModule, MotionTaskCommand taskCommand, Dictionary<string, string> parameters = null) : base(sourceModule)
+        {
+            Instruction = taskCommand;
+            if (parameters != null) Parameters = parameters;
+        }
+        public MotionTaskCommand Instruction { get; }
+        public override string CommandType => "ACSTaskCommand";
+        public Dictionary<string, string> Parameters { get; set; } = new Dictionary<string, string>();
+    }
 }
