@@ -134,6 +134,10 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     {
                         var fPos = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo));
                         var tmpAxis = await Task.Run(() => AcsControllerService.GetAllAxisStatus(axis.AxisNo));
+                        if (null == tmpAxis)
+                        {
+                            return;
+                        }
                         axis.SoftwareRightLimit = tmpAxis.SoftwareRightLimit;
                         axis.SoftwareLeftLimit = tmpAxis.SoftwareLeftLimit;
                         axis.RightLimit = tmpAxis.RightLimit;

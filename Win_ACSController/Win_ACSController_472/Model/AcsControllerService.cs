@@ -450,11 +450,11 @@ namespace Win_ACSController_472.Model
         }
 
         // --- Axis Motion Control ---
-        public void EnableAxis(Axis axis) { if (_isConnected && axis != Axis.ACSC_NONE) _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "EnableAxis")); }
-        public void EnableAxes(Axis[] axes) { if (_isConnected) _acs.EnableM(axes); }
-        public void DisableAxis(Axis axis) { if (_isConnected && axis != Axis.ACSC_NONE) _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "DisableAxis")); }
-        public void DisableAxes(Axis[] axes) { if (_isConnected) _acs.DisableM(axes); }
-        public void DisableAllAxes() { if (_isConnected) _acs.DisableAll(); }
+        public void EnableAxis(Axis axis) { if (_isConnected && null != _acs && axis != Axis.ACSC_NONE) _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "EnableAxis")); }
+        public void EnableAxes(Axis[] axes) { if (_isConnected && null != _acs) _acs.EnableM(axes); }
+        public void DisableAxis(Axis axis) { if (_isConnected && null != _acs && axis != Axis.ACSC_NONE) _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "DisableAxis")); }
+        public void DisableAxes(Axis[] axes) { if (_isConnected && null != _acs) _acs.DisableM(axes); }
+        public void DisableAllAxes() { if (_isConnected && null != _acs) _acs.DisableAll(); }
         public void SetAxisFeedbackPosition(Axis axis, double position) { if (_isConnected) _acs.SetFPosition(axis, position); }
 
         public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
