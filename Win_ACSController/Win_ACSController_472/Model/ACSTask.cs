@@ -33,7 +33,19 @@ namespace Win_ACSController_472.Model
             DepedencyAxis = depecencyAxis;
             Action = acsTaskAction;
             _position = position;
-            Description = $"Move {_axis} to {_position}";
+            switch (acsTaskAction)
+            {
+                case MotionTaskCommand.MoveTo_Position:
+                case MotionTaskCommand.MoveTo_Position_Axes:
+                case MotionTaskCommand.Relative_Move:
+                    Description = $"{acsTaskAction.ToString()} {_axis} To {_position}";
+                    break;
+                default:
+                    {
+                        Description = $"{acsTaskAction.ToString()} {_axis} {_position} {waitUntilAxisStop}";
+                        break;
+                    }
+            };
             Position = position;
             _waitUntilAxisStop = waitUntilAxisStop;
         }

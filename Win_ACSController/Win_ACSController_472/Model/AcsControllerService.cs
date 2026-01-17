@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
 using System.Timers;
@@ -529,6 +530,127 @@ namespace Win_ACSController_472.Model
                 Trace.TraceError($"批次讀取軸 {axis} 狀態失敗: {ex.Message}");
             }
             return null;
+        }
+
+        public AxisData GetCombinedStatus(Axis axis)
+        {
+            if (!_isConnected) return null;
+
+            try
+            {
+                int mst = GetMotorStateSafe(axis);
+                double fpos = GetVariable("FPOS", ProgramBuffer.ACSC_NONE, axis);
+                double rpos = GetVariable("RPOS", ProgramBuffer.ACSC_NONE, axis);
+                double pe = GetVariable("PE", ProgramBuffer.ACSC_NONE, axis);
+                double fvel = GetVariable("FVEL", ProgramBuffer.ACSC_NONE, axis);
+                int fault = GetVariableAsInt("FAULT", ProgramBuffer.ACSC_NONE, axis);
+                
+                return new AxisData
+                {
+                    AxisNo = axis,
+                    IsEnable = IsBitSet(mst, 0),
+                    IsInPosition = IsBitSet(mst, 4),
+                    IsMoving = IsBitSet(mst, 5),
+                    IsAccelerating = IsBitSet(mst, 6),
+                    ReferencePosition = rpos,
+                    FeedbackPosition = fpos,
+                    PositionError = pe,
+                    ActualVelocity = fvel,
+                    RightLimit = IsBitSet(fault, 0),         // #RL
+                    LeftLimit = IsBitSet(fault, 1),          // #LL
+                    SoftwareRightLimit = IsBitSet(fault, 5), // #SRL
+                    SoftwareLeftLimit = IsBitSet(fault, 6),  // #SLL
+                };
+                /*?MST(0)
+                  0 ON  Enabled (#ENABLED)
+                  1 OFF Open Loop (#OPEN)
+                  4 ON  In Position (#INPOS)
+                  5 OFF Moving (#MOVE)
+                  6 OFF Accelerating (#ACC)
+                 25 OFF Settled In Radius 1 (#INTARGA)
+                 26 OFF Settled In Radius 2 (#INTARGB)
+                 27 OFF Settled In Radius 3 (#INTARGC)
+                ?FAULT(0)
+                  0 OFF Hardware Right Limit (#RL)
+                  1 OFF Hardware Left Limit (#LL)
+                  2 OFF Network Error (#NT)
+                  4 OFF Motor Overheat (#HOT)
+                  5 OFF Software Right Limit (#SRL)
+                  6 OFF Software Left Limit (#SLL)
+                  7 OFF Encoder 1 Not Connected (#ENCNC)
+                  8 OFF Encoder 2 Not Connected (#ENC2NC)
+                  9 OFF Drive Fault (#DRIVE)
+                 10 OFF Encoder 1 Error (#ENC)
+                 11 OFF Encoder 2 Error (#ENC2)
+                 12 OFF Non-Critical Pos. Error (#PE)
+                 13 OFF Critical Position Error (#CPE)
+                 14 OFF Velocity Limit (#VL)
+                 15 OFF Acceleration Limit (#AL)
+                 16 OFF Drive/Motor Overcurrent (#CL)
+                 17 OFF Servo Processor Alarm (#SP)
+                 18 OFF Safe Torque Off (#STO)
+                 20 OFF HSSI Not Connected (#HSSINC)
+                */
+            }
+            catch { return null; }
+        }
+
+        private bool IsBitSet(int value, int bit) => (value & (1 << bit)) != 0;
+
+        public int GetMotorStateSafe(Axis axis)
+        {
+            // 1. 雙重檢查連線狀態
+            if (!_isConnected || _acs == null) return 0;
+
+            try
+            {
+                int idx = (int)axis;
+                object val = _acs.ReadVariable("MST", ProgramBuffer.ACSC_NONE, idx, idx);
+                return Convert.ToInt32(val);
+            }
+            catch (COMException ex)
+            {
+                // 捕獲通訊錯誤（例如斷線造成的 RPC 伺服器不可用）
+                _messenger?.Send(new AxisEventData(axis, $"通訊中斷: {ex.Message}"));
+                return 0;
+            }
+            catch (Exception ex)
+            {
+                _messenger?.Send(new AxisEventData(axis, $"讀取失敗: {ex.Message}"));
+                return 0;
+            }
+        }
+
+        public double GetVariable(string varName, ProgramBuffer buffer, Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            try
+            {
+                int idx = (int)axis;
+                object val = _acs.ReadVariable(varName, buffer, idx, idx);
+                return Convert.ToDouble(val);
+            }
+            catch (Exception ex)
+            {
+                _messenger?.Send(new AxisEventData(axis, $"讀取變數 {varName} 失敗: {ex.Message}"));
+                return 0.0;
+            }
+        }
+
+        public int GetVariableAsInt(string varName, ProgramBuffer buffer, Axis axis)
+        {
+            if (!_isConnected) return 0;
+            try
+            {
+                int idx = (int)axis;
+                object val = _acs.ReadVariable(varName, buffer, idx, idx);
+                return Convert.ToInt32(val);
+            }
+            catch (Exception ex)
+            {
+                _messenger?.Send(new AxisEventData(axis, $"讀取變數 {varName} 失敗: {ex.Message}"));
+                return 0;
+            }
         }
 
         // --- Axis Motion Control ---

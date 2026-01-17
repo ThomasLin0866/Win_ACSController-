@@ -2,9 +2,11 @@
 using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection.Emit;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using Win_ACSController_472.Interface;
@@ -61,6 +63,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     if (Axis.ACSC_NONE != axis.AxisNo)
                     {
+                        AcsControllerService.SetAxisVelocity(axis.AxisNo, axis.Velocity, true);
+                        AcsControllerService.SetAxisAcceleration(axis.AxisNo, axis.Acceleration, true);
+                        AcsControllerService.SetAxisDeceleration(axis.AxisNo, axis.Deceleration, true);
+                        AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
+                        AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
                         AcsControllerService.EnableAxis(axis.AxisNo);
                         AcsControllerService.GetAllAxisStatus(axis.AxisNo);
                     }
@@ -95,6 +102,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     {
                         if (Axis.ACSC_NONE != axis.AxisNo)
                         {
+                            AcsControllerService.SetAxisVelocity(axis.AxisNo, axis.Velocity, true);
+                            AcsControllerService.SetAxisAcceleration(axis.AxisNo, axis.Acceleration, true);
+                            AcsControllerService.SetAxisDeceleration(axis.AxisNo, axis.Deceleration, true);
+                            AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
+                            AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
                             AcsControllerService.EnableAxis(axis.AxisNo);
                             AcsControllerService.GetAllAxisStatus(axis.AxisNo);
                         }
@@ -143,25 +155,41 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         }
 
         private DispatcherTimer _monitorTimer;
+        private bool _isPolling = false;
         private async void MonitorTimer_Tick(object sender, EventArgs e)
         {
-            if (!IsConnected) return;
+            if (_isPolling || !IsConnected || null == AcsControllerService) return;
+
+            _isPolling = true;
+            try
+            {
+                await Task.Run(() =>
+                {
+                    foreach (var axis in AxisDatas.Where(a => a.AxisNo != Axis.ACSC_NONE))
+                    {
+                        if (!IsConnected) break;
+                        var status = AcsControllerService.GetCombinedStatus(axis.AxisNo);
+                        if (status == null) continue;
+                        UpdateAxisInfo(axis, status);
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                _Messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
+            }
+            finally
+            {
+                _isPolling = false;
+            }
+        }
+
+        private async void MonitorTimer_Tick_(object sender, EventArgs e)
+        {
+            if (!IsConnected || null == AcsControllerService) return;
 
             try
             {
-                for (int i = 0; i < 6; i++)
-                {
-                    var axis = Axis.ACSC_NONE;
-                    switch (i)
-                    {
-                        case 0: axis = AxisX; break;
-                        case 1: axis = AxisY; break;
-                        case 2: axis = AxisZ; break;
-                        case 3: axis = AxisR; break;
-                        case 4: axis = AxisT1; break;
-                        case 5: axis = AxisT2; break;
-                    }
-                }
                 foreach (var axis in AxisDatas)
                 {
                     if (Axis.ACSC_NONE != axis.AxisNo)
@@ -220,9 +248,94 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        private void UpdateAxisInfo(AxisData axis, AxisData tmpAxis)
+        {
+            // 同步屬性
+            axis.SoftwareRightLimit = tmpAxis.SoftwareRightLimit;
+            axis.SoftwareLeftLimit = tmpAxis.SoftwareLeftLimit;
+            axis.RightLimit = tmpAxis.RightLimit;
+            axis.LeftLimit = tmpAxis.LeftLimit;
+            axis.IsMoving = tmpAxis.IsMoving;
+            axis.IsInPosition = tmpAxis.IsInPosition;
+            axis.IsAccelerating = tmpAxis.IsAccelerating;
+            axis.IsEnable = tmpAxis.IsEnable;
+
+            // 根據不同軸號處理特殊 UI 更新
+            // 檢查是否正在輸入 (Focused)，避免 UI 抖動
+            if (IsFocused(axis.AxisNo)) return;
+
+            string format = GetFormatForAxis(axis.AxisNo);
+            string posString = tmpAxis.FeedbackPosition.ToString(format);
+
+            // 統一更新對應的 ViewModel 屬性 (這裡建議用字典或陣列管理 StagePos 屬性)
+            UpdateViewModelPosition(axis.AxisNo, posString, tmpAxis.IsEnable);
+        }
+
+        private string GetFormatForAxis(Axis axisNo)
+        {
+            if (axisNo == AxisX || axisNo == AxisY || axisNo == AxisZ)
+            {
+                return "F4";
+            }
+            else if (axisNo == AxisR)
+            {
+                return "F2";
+            }
+            else if (axisNo == AxisT1 || axisNo == AxisT2)
+            {
+                return "F3";
+            }
+            return "F4"; // 預設格式
+        }
+
+        private void UpdateViewModelPosition(Axis axisNo, string posString, bool isEnabled)
+        {
+            if (axisNo == AxisX)
+            {
+                IsMotorEnabledAxisX = isEnabled;
+                StagePosX = posString;
+            }
+            else if (axisNo == AxisY)
+            {
+                IsMotorEnabledAxisY = isEnabled;
+                StagePosY = posString;
+            }
+            else if (axisNo == AxisZ)
+            {
+                IsMotorEnabledAxisZ = isEnabled;
+                StagePosZ = posString;
+            }
+            else if (axisNo == AxisR)
+            {
+                IsMotorEnabledAxisR = isEnabled;
+                StagePosR = posString;
+            }
+            else if (axisNo == AxisT1)
+            {
+                IsMotorEnabledAxisT1 = isEnabled;
+                StagePosT1 = posString;
+            }
+            else if (axisNo == AxisT2)
+            {
+                IsMotorEnabledAxisT2 = isEnabled;
+                StagePosT2 = posString;
+            }
+        }
+
+        private bool IsFocused(Axis axis)
+        {
+            if (axis == AxisX) return IsFocused_X;
+            else if (axis == AxisY) return IsFocused_Y;
+            else if (axis == AxisZ) return IsFocused_Z;
+            else if (axis == AxisR) return IsFocused_R;
+            else if (axis == AxisT1) return IsFocused_T1;
+            else if (axis == AxisT2) return IsFocused_T2;
+            return false;
+        }
+
         public void Initialize()
         {
-            CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
+            CIniFile MotionStatusFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"Files","MotionData.ini"));
 
             AxisDatas = new ObservableCollection<AxisData>();
             for (int i = 0; i < 6; i++)
@@ -239,6 +352,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     case 5: sectionName = "AxisDataT2"; motionAxis = MotionAxis.T2; break;
                 }
                 if (string.IsNullOrEmpty(sectionName)) continue;
+                if (MotionStatusFile.GetKeyValue(sectionName, "No", "-1") == "-1") continue;
                 AxisDatas.Add(new AxisData()
                 {
                     AxisNo = (Axis)Enum.Parse(typeof(Axis), MotionStatusFile.GetKeyValue(sectionName, "No", "-1")),
@@ -274,7 +388,6 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
         public void InitialCommands()
         {
-
             AxisEnabledCommand = new RelayCommand(_ =>
             {
                 if (_ is string axis)
@@ -356,6 +469,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     }
                 }
             });
+
             StepChangedCommand = new RelayCommand(_ =>
             {
                 if (_ is string commandParameter)
@@ -1209,6 +1323,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         private bool _IsMotorEnabledAxisZ = false;
         private bool _IsMotorEnabledAxisR = false;
         private bool _IsMotorEnabledAxisT1 = false;
+        private bool _IsMotorEnabledAxisT2 = false;
         public bool IsMotorEnabledAxisX
         {
             get => _IsMotorEnabledAxisX;
@@ -1273,6 +1388,18 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 {
                     _IsMotorEnabledAxisT1 = value;
                     OnPropertyChanged(nameof(IsMotorEnabledAxisT1));
+                }
+            }
+        }
+        public bool IsMotorEnabledAxisT2
+        {
+            get => _IsMotorEnabledAxisT2;
+            set
+            {
+                if (_IsMotorEnabledAxisT2 != value)
+                {
+                    _IsMotorEnabledAxisT2 = value;
+                    OnPropertyChanged(nameof(IsMotorEnabledAxisT2));
                 }
             }
         }
