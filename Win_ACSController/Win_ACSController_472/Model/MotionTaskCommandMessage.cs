@@ -15,6 +15,8 @@ namespace Win_ACSController_472.Model
         MoveTo_Position,
         MoveTo_Position_Axes,
         Wait_Until_Stop,
+        Set_Velocity,
+        Unknown
     }
 
     public class MotionTaskCommandMessage : BaseDeviceTaskCommandMessage

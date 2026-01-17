@@ -1,9 +1,10 @@
 ﻿using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
@@ -674,6 +675,19 @@ namespace Win_ACSController_472.Model
         public void DisableAllAxes() { if (_isConnected && null != _acs) _acs.DisableAll(); }
         public void SetAxisFeedbackPosition(Axis axis, double position) { if (_isConnected) _acs.SetFPosition(axis, position); }
 
+        public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
+        {
+            if (!_isConnected || Axis.ACSC_NONE == axis) return;
+            try
+            {
+                _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"{axis.ToString()} MoveToPoint {targetPosition} Exception : {ex.Message}");
+            }
+        }
+
         public async Task MoveToPointAndWaitAsync(Axis axis, double targetPosition, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
         {
             if (!_isConnected || Axis.ACSC_NONE == axis) return;
@@ -682,21 +696,19 @@ namespace Win_ACSController_472.Model
 
             try
             {
-                await WaitAxisStopAsync(axis, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
+                if (timeoutMs.TotalMilliseconds > 0)
+                    await WaitAxisStopAsync(axis, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
-                // 取消就直接拋或吃掉視你的上層流程
                 throw;
             }
             catch (Exception ex)
             {
-                // 可加上日誌
                 Console.WriteLine($"MoveToPointAndWaitAsync Exception: {ex.Message}");
                 throw;
             }
         }
-
 
         private Task WaitAxisStopAsync(Axis axis, int timeoutMs, CancellationToken token, bool logical = false)
         {
@@ -710,34 +722,6 @@ namespace Win_ACSController_472.Model
             }, token);
         }
 
-        private async Task WaitMainAndDepAsync(Axis main, Axis dep, int timeoutMs, CancellationToken token, bool logical = false)
-        {
-            if (dep == Axis.ACSC_NONE)
-            {
-                await WaitAxisStopAsync(main, timeoutMs, token, logical).ConfigureAwait(false);
-            }
-            else
-            {
-                await Task.WhenAll(
-                    WaitAxisStopAsync(main, timeoutMs, token, logical),
-                    WaitAxisStopAsync(dep, timeoutMs, token, logical)
-                ).ConfigureAwait(false);
-            }
-        }
-
-        public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
-        {
-            if (!_isConnected || Axis.ACSC_NONE == axis) return;
-            try
-            {
-                _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"MoveToPoint Exception: {ex.Message}");
-            }
-        }
-
         public void MoveAxesToPoint(Axis[] axes, double[] targetPositions, bool isRelative = false)
         {
             if (!_isConnected) return;
@@ -747,7 +731,123 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"MoveToPoint Exception: {ex.Message}");
+                if (axes.Length >=3 && targetPositions.Length >= 2)
+                    Console.WriteLine($"({axes[0].ToString()}, {axes[1].ToString()}) MoveAxesToPoint ({targetPositions[0]}, {targetPositions[1]}) Exception : {ex.Message}");
+                else
+                    Console.WriteLine($"MoveAxesToPoint Exception : {ex.Message}");
+            }
+        }
+
+        public async Task MoveAxesToPointAndWaitAsync(Axis[] axes, double[] targetPositions, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
+        {
+            if (!_isConnected) return;
+            _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
+            try
+            {
+                if (timeoutMs.TotalMilliseconds > 0)
+                    await WaitAxesStopAsync(axes, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"MoveAxesToPointAndWaitAsync Exception: {ex.Message}");
+                throw;
+            }
+        }
+
+        private Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false)
+        {
+            if (axes == null)
+                throw new ArgumentNullException(nameof(axes));
+            if (timeoutMs <= 0)
+                throw new ArgumentOutOfRangeException(nameof(timeoutMs), "timeoutMs must be positive.");
+
+            // 只針對有效軸（遇到 ACSC_NONE 就停止）
+            var effectiveAxes = EnumerateAxesUntilNone(axes).ToArray();
+            if (effectiveAxes.Length == 0)
+                return Task.CompletedTask;
+
+            // 不要把 token 傳入 Task.Run，避免 Task 尚未排程就被取消而無法執行 HaltM。
+            return Task.Run(() =>
+            {
+                CancellationTokenRegistration ctr = default;
+                var sw = Stopwatch.StartNew();
+
+                try
+                {
+                    // 註冊取消時的停止動作（全軸停）
+                    ctr = token.Register(() =>
+                    {
+                        try
+                        {
+                            _acs.HaltM(axes);
+                        }
+                        catch
+                        {
+                            // 不吞取消，僅避免控制器例外覆蓋取消語意
+                        }
+                    });
+
+                    // 進入阻塞等待前先檢查是否已取消
+                    token.ThrowIfCancellationRequested();
+
+                    foreach (var axis in effectiveAxes)
+                    {
+                        // 計算剩餘超時
+                        var elapsed = (int)sw.ElapsedMilliseconds;
+                        var remaining = timeoutMs - elapsed;
+                        if (remaining <= 0)
+                            throw new TimeoutException("WaitAxesStopAsync exceeded total timeout.");
+
+                        // 在每次等待前檢查取消
+                        token.ThrowIfCancellationRequested();
+
+                        // 依旗標選擇「邏輯/實體」停止條件
+                        if (logical)
+                            _acs.WaitLogicalMotionEnd(axis, remaining);
+                        else
+                            _acs.WaitMotionEnd(axis, remaining);
+
+                        // 等待返回後再檢查一次取消（若外部已經觸發取消並且 HaltM 介入，這裡會拋 OCE）
+                        token.ThrowIfCancellationRequested();
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    Console.WriteLine($"WaitAxesStopAsync OperationCanceledException");
+                    throw;
+                }
+                catch (TimeoutException)
+                {
+                    Console.WriteLine($"WaitAxesStopAsync TimeoutException");
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"WaitAxesStopAsync Exception: {ex.Message}");
+                    throw;
+                }
+                finally
+                {
+                    sw.Stop();
+                    ctr.Dispose();
+                }
+            });
+        }
+
+        private IEnumerable<Axis> EnumerateAxesUntilNone(Axis[] axes)
+        {
+            if (axes == null) yield break;
+
+            foreach (var axis in axes)
+            {
+                if (axis.Equals(Axis.ACSC_NONE)) // 假設 enum 名稱為 ACSC_NONE
+                    yield break;
+
+                yield return axis;
             }
         }
 

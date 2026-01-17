@@ -59,19 +59,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             if (IsConnected)
             {
                 _monitorTimer.Start();
-                foreach (var axis in AxisDatas)
-                {
-                    if (Axis.ACSC_NONE != axis.AxisNo)
-                    {
-                        AcsControllerService.SetAxisVelocity(axis.AxisNo, axis.Velocity, true);
-                        AcsControllerService.SetAxisAcceleration(axis.AxisNo, axis.Acceleration, true);
-                        AcsControllerService.SetAxisDeceleration(axis.AxisNo, axis.Deceleration, true);
-                        AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
-                        AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
-                        AcsControllerService.EnableAxis(axis.AxisNo);
-                        AcsControllerService.GetCombinedStatus(axis.AxisNo);
-                    }
-                }
+                SetAxisDataAsDefault();
             }
             else
             {
@@ -98,22 +86,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 if (IsConnected)
                 {
                     _monitorTimer.Start();
-                    foreach (var axis in AxisDatas)
-                    {
-                        if (Axis.ACSC_NONE != axis.AxisNo)
-                        {
-                            AcsControllerService.SetAxisVelocity(axis.AxisNo, axis.Velocity, true);
-                            AcsControllerService.SetAxisAcceleration(axis.AxisNo, axis.Acceleration, true);
-                            AcsControllerService.SetAxisDeceleration(axis.AxisNo, axis.Deceleration, true);
-                            AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
-                            AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
-                            AcsControllerService.EnableAxis(axis.AxisNo);
-                            AcsControllerService.GetCombinedStatus(axis.AxisNo);
-                        }
-                    }
+                    SetAxisDataAsDefault();
                 }
                 else
                 {
+                    _Messenger?.Send($"AcsControllerService 未連線");
                     _monitorTimer.Stop();
                 }
             };
@@ -152,6 +129,23 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
 
             InitialCommands();
+        }
+
+        public void SetAxisDataAsDefault()
+        {
+            foreach (var axis in AxisDatas)
+            {
+                if (Axis.ACSC_NONE != axis.AxisNo)
+                {
+                    AcsControllerService.SetAxisVelocity(axis.AxisNo, axis.Velocity, true);
+                    AcsControllerService.SetAxisAcceleration(axis.AxisNo, axis.Acceleration, true);
+                    AcsControllerService.SetAxisDeceleration(axis.AxisNo, axis.Deceleration, true);
+                    AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
+                    AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
+                    AcsControllerService.EnableAxis(axis.AxisNo);
+                    AcsControllerService.GetCombinedStatus(axis.AxisNo);
+                }
+            }
         }
 
         private DispatcherTimer _monitorTimer;
@@ -527,14 +521,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
             if (IsConnected)
             {
-                foreach (var axis in AxisDatas)
-                {
-                    AcsControllerService.SetAxisVelocity(axis.AxisNo, axis.Velocity, true);
-                    AcsControllerService.SetAxisAcceleration(axis.AxisNo, axis.Acceleration, true);
-                    AcsControllerService.SetAxisDeceleration(axis.AxisNo, axis.Deceleration, true);
-                    AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
-                    AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
-                }
+                SetAxisDataAsDefault();
             }
         }
 

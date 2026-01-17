@@ -188,6 +188,18 @@ namespace Win_ACSController_472.Interface
             void MoveAxesToPoint(Axis[] axes, double[] targetPositions, bool isRelative = false);
 
             /// <summary>
+            /// 使多個軸以 PTP 模式運動，並等待運動完成或超時。
+            /// </summary>
+            /// <param name="axes"></param>
+            /// <param name="targetPositions"></param>
+            /// <param name="isRelative"></param>
+            /// <param name="timeoutMs"></param>
+            /// <param name="token"></param>
+            /// <param name="logical"></param>
+            /// <returns></returns>
+            Task MoveAxesToPointAndWaitAsync(Axis[] axes, double[] targetPositions, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false);
+
+            /// <summary>
             /// 以指定減速度停止指定軸的運動。
             /// </summary>
             void HaltAxis(Axis axis);
