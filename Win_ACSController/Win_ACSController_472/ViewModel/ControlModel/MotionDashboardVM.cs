@@ -130,7 +130,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 //AcsControllerService.OpenSimulatorConnection();
                 Task.Run(async () =>
                 {
-                    bool connected = await AcsControllerService.TryReconnectSimulatorAsync(3, 2000);
+                    bool connected = await AcsControllerService.TryReconnectSimulatorAsync(999, 2000);
                     if (!connected)
                     {
                         _Messenger?.Send("ACS 連線失敗，請檢查網路或控制器狀態。");
@@ -142,7 +142,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 //AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
                 Task.Run(async () =>
                 {
-                    bool connected = await AcsControllerService.TryReconnectTcpIpAsync(IPAddress, Port, 3, 2000);
+                    bool connected = await AcsControllerService.TryReconnectTcpIpAsync(IPAddress, Port, 999, 2000);
                     if (!connected)
                     {
                         // 可用 Messenger 通知 UI 連線失敗
