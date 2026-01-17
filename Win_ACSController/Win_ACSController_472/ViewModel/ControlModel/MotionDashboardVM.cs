@@ -47,6 +47,12 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     _monitorTimer.Stop();
                 }
             };
+
+            AcsControllerService.AcsErrorMessageChanged += errorMsg =>
+            {
+                _Messenger?.Send($"AcsControllerService 錯誤: {errorMsg}");
+            };
+
             Initialize();
             if (IsConnected)
             {
@@ -99,11 +105,39 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     _monitorTimer.Stop();
                 }
             };
+
+            AcsControllerService.AcsErrorMessageChanged += errorMsg =>
+            {
+                _Messenger?.Send($"AcsControllerService 錯誤: {errorMsg}");
+            };
+
             Initialize();
+
             if (IsSimulator)
-                AcsControllerService.OpenSimulatorConnection();
+            {
+                //AcsControllerService.OpenSimulatorConnection();
+                Task.Run(async () =>
+                {
+                    bool connected = await AcsControllerService.TryReconnectSimulatorAsync(3, 2000);
+                    if (!connected)
+                    {
+                        _Messenger?.Send("ACS 連線失敗，請檢查網路或控制器狀態。");
+                    }
+                });
+            }
             else
-                AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
+            {
+                //AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
+                Task.Run(async () =>
+                {
+                    bool connected = await AcsControllerService.TryReconnectTcpIpAsync(IPAddress, Port, 3, 2000);
+                    if (!connected)
+                    {
+                        // 可用 Messenger 通知 UI 連線失敗
+                        _Messenger?.Send("ACS 連線失敗，請檢查網路或控制器狀態。");
+                    }
+                });
+            }
 
             InitialCommands();
         }

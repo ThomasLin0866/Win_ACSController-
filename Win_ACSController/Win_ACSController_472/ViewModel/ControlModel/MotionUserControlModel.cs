@@ -1,6 +1,7 @@
 ﻿using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.IO;
 using Win_SuperBBase_DLL.Model;
 using Win_SuperBBase_DLL.ViewModel;
 
@@ -14,7 +15,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         public MotionUserControlModel(IMessenger messenger)
         {
             _Messenger = messenger;
-            CIniFile MotionStatusFile = new CIniFile($"{AppDomain.CurrentDomain.BaseDirectory}Files\\MotionData.ini");
+            CIniFile MotionStatusFile = new CIniFile(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Files", "MotionData.ini"));
             IsUseAxisR = MotionStatusFile.GetKeyValue("AxisDataR", "No", "-1") != "-1";
         }
 

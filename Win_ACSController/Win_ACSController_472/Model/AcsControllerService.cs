@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Threading.Tasks;
+using System.Timers;
 using Win_ACSController_472.Interface;
 
 namespace Win_ACSController_472.Model
@@ -36,6 +38,62 @@ namespace Win_ACSController_472.Model
         private bool[] _IsInPosList = null;
         private bool[] _IsAccList = null;
         private bool[] _IsEnableList = null;
+
+        #endregion
+
+        #region Polling
+
+
+        private Timer _errorPollingTimer;
+        private string _lastErrorMessage = string.Empty;
+        public event Action<string> AcsErrorMessageChanged;
+        private void StartErrorPolling(int intervalMs = 1000)
+        {
+            if (_errorPollingTimer == null)
+            {
+                _errorPollingTimer = new Timer(intervalMs);
+                _errorPollingTimer.Elapsed += ErrorPollingTimer_Elapsed;
+                _errorPollingTimer.AutoReset = true;
+            }
+            _errorPollingTimer.Start();
+        }
+
+        private void StopErrorPolling()
+        {
+            _errorPollingTimer?.Stop();
+        }
+
+        private void ErrorPollingTimer_Elapsed(object sender, ElapsedEventArgs e)
+        {
+            if (_isConnected && _acs != null)
+            {
+                // 假設 ACS 有 GetLastError() 或 ErrorMessage 屬性
+                int errorCode = 0;
+                string errorMsg = string.Empty;
+                try
+                {
+                    // 根據 ACS SDK 實際API調整
+                    errorCode = _acs.GetLastError();
+                    if (errorCode != 0)
+                    {
+                        errorMsg = _acs.GetErrorString(errorCode);
+                        _acs.Send("FCLEAR");
+                    }
+                }
+                catch (Exception ex) 
+                {
+                    /* 忽略例外 */
+                    Console.WriteLine($"ErrorPollingTimer_Elapsed Exception : {ex.Message}\r\n{ex.StackTrace}");
+                    AcsErrorMessageChanged?.Invoke($"ErrorPollingTimer_Elapsed Exception : {ex.Message}");
+                }
+
+                if (!string.IsNullOrEmpty(errorMsg) && errorMsg != _lastErrorMessage)
+                {
+                    _lastErrorMessage = $"Error({errorCode}):{errorMsg}";
+                    AcsErrorMessageChanged?.Invoke(_lastErrorMessage);
+                }
+            }
+        }
 
         #endregion
 
@@ -79,6 +137,17 @@ namespace Win_ACSController_472.Model
             }
         }
 
+        public async Task<bool> TryReconnectTcpIpAsync(string ipAddress, int port, int maxRetry = 3, int delayMs = 2000)
+        {
+            for (int i = 0; i < maxRetry; i++)
+            {
+                if (OpenTcpIpConnection(ipAddress, port))
+                    return true;
+                await Task.Delay(delayMs);
+            }
+            return false;
+        }
+
         public bool OpenSimulatorConnection()
         {
             try
@@ -101,6 +170,17 @@ namespace Win_ACSController_472.Model
             }
         }
 
+        public async Task<bool> TryReconnectSimulatorAsync(int maxRetry = 3, int delayMs = 2000)
+        {
+            for (int i = 0; i < maxRetry; i++)
+            {
+                if (OpenSimulatorConnection())
+                    return true;
+                await Task.Delay(delayMs);
+            }
+            return false;
+        }
+
         private void InitializeAfterConnection()
         {
             if (!_isConnected) return;
@@ -115,6 +195,7 @@ namespace Win_ACSController_472.Model
                 }
                 _allAxesList[totalAxes] = Axis.ACSC_NONE;
             }
+            StartErrorPolling();
         }
 
 
@@ -124,6 +205,7 @@ namespace Win_ACSController_472.Model
             {
                 try
                 {
+                    StopErrorPolling();
                     _acs.CloseComm();
                 }
                 catch (Exception ex)
