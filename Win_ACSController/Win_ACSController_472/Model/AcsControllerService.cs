@@ -4,9 +4,11 @@ using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
 using Win_ACSController_472.Interface;
+using Timer = System.Timers.Timer;
 
 namespace Win_ACSController_472.Model
 {
@@ -43,7 +45,6 @@ namespace Win_ACSController_472.Model
         #endregion
 
         #region Polling
-
 
         private Timer _errorPollingTimer;
         private string _lastErrorMessage = string.Empty;
@@ -597,6 +598,18 @@ namespace Win_ACSController_472.Model
 
         private bool IsBitSet(int value, int bit) => (value & (1 << bit)) != 0;
 
+        public bool IsMoving(Axis axis)
+        {
+            if (!_isConnected) return false;
+
+            try
+            {
+                int mst = GetMotorStateSafe(axis);
+                return IsBitSet(mst, 5);
+            }
+            catch { return false; }
+        }
+
         public int GetMotorStateSafe(Axis axis)
         {
             // 1. 雙重檢查連線狀態
@@ -660,6 +673,57 @@ namespace Win_ACSController_472.Model
         public void DisableAxes(Axis[] axes) { if (_isConnected && null != _acs) _acs.DisableM(axes); }
         public void DisableAllAxes() { if (_isConnected && null != _acs) _acs.DisableAll(); }
         public void SetAxisFeedbackPosition(Axis axis, double position) { if (_isConnected) _acs.SetFPosition(axis, position); }
+
+        public async Task MoveToPointAndWaitAsync(Axis axis, double targetPosition, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
+        {
+            if (!_isConnected || Axis.ACSC_NONE == axis) return;
+
+            _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
+
+            try
+            {
+                await WaitAxisStopAsync(axis, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                // 取消就直接拋或吃掉視你的上層流程
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // 可加上日誌
+                Console.WriteLine($"MoveToPointAndWaitAsync Exception: {ex.Message}");
+                throw;
+            }
+        }
+
+
+        private Task WaitAxisStopAsync(Axis axis, int timeoutMs, CancellationToken token, bool logical = false)
+        {
+            return Task.Run(() =>
+            {
+                using (token.Register(() => { try { _acs.Halt(axis); } catch { } }))
+                {
+                    if (logical) _acs.WaitLogicalMotionEnd(axis, timeoutMs);
+                    else _acs.WaitMotionEnd(axis, timeoutMs);
+                }
+            }, token);
+        }
+
+        private async Task WaitMainAndDepAsync(Axis main, Axis dep, int timeoutMs, CancellationToken token, bool logical = false)
+        {
+            if (dep == Axis.ACSC_NONE)
+            {
+                await WaitAxisStopAsync(main, timeoutMs, token, logical).ConfigureAwait(false);
+            }
+            else
+            {
+                await Task.WhenAll(
+                    WaitAxisStopAsync(main, timeoutMs, token, logical),
+                    WaitAxisStopAsync(dep, timeoutMs, token, logical)
+                ).ConfigureAwait(false);
+            }
+        }
 
         public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
         {

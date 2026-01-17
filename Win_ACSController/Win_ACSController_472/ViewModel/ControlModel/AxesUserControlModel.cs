@@ -36,7 +36,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 for (int i = 0; i < AxesCount; i++)
                 {
                     var tmpAxis = _AxisDatas[i];
-                    var allStatus = _AcsControllerService.GetAllAxisStatus(tmpAxis.AxisNo);
+                    var allStatus = _AcsControllerService.GetCombinedStatus(tmpAxis.AxisNo);
                     if (null == allStatus) return;
                     tmpAxis.MotorStates = allStatus.MotorStates;
                     tmpAxis.IsMoving = allStatus.IsMoving;

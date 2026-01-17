@@ -35,7 +35,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
             try
             {
-                var allStatus = _AcsControllerService.GetAllAxisStatus(AxisData.AxisNo);
+                var allStatus = _AcsControllerService.GetCombinedStatus(AxisData.AxisNo);
                 if (null == allStatus) return;
                 AxisData.MotorStates = allStatus.MotorStates;
                 AxisData.IsMoving = allStatus.IsMoving;

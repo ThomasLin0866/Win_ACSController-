@@ -41,7 +41,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     foreach (var axis in AxisDatas)
                     {
                         AcsControllerService.EnableAxis(axis.AxisNo);
-                        AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                        AcsControllerService.GetCombinedStatus(axis.AxisNo);
                     }
                 }
                 else
@@ -69,7 +69,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                         AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
                         AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
                         AcsControllerService.EnableAxis(axis.AxisNo);
-                        AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                        AcsControllerService.GetCombinedStatus(axis.AxisNo);
                     }
                 }
             }
@@ -108,7 +108,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                             AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
                             AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
                             AcsControllerService.EnableAxis(axis.AxisNo);
-                            AcsControllerService.GetAllAxisStatus(axis.AxisNo);
+                            AcsControllerService.GetCombinedStatus(axis.AxisNo);
                         }
                     }
                 }
@@ -195,7 +195,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     if (Axis.ACSC_NONE != axis.AxisNo)
                     {
                         var fPos = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo));
-                        var tmpAxis = await Task.Run(() => AcsControllerService.GetAllAxisStatus(axis.AxisNo));
+                        var tmpAxis = await Task.Run(() => AcsControllerService.GetCombinedStatus(axis.AxisNo));
                         if (null == tmpAxis)
                         {
                             return;

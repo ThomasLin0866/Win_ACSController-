@@ -1,5 +1,7 @@
-﻿using System;
-using ACS.SPiiPlusNET;
+﻿using ACS.SPiiPlusNET;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Win_ACSController_472.Model;
 
 namespace Win_ACSController_472.Interface
@@ -118,15 +120,17 @@ namespace Win_ACSController_472.Interface
             AxisData GetAllAxisStatus(Axis axis);
 
             AxisData GetAxisProfiles(Axis axis);
+            AxisData GetCombinedStatus(Axis axis);
+            bool IsMoving(Axis axis);
 
         #endregion
 
         #region Axis Motion Control
 
-        /// <summary>
-        /// 啟用指定軸。
-        /// </summary>
-        void EnableAxis(Axis axis);
+            /// <summary>
+            /// 啟用指定軸。
+            /// </summary>
+            void EnableAxis(Axis axis);
 
             /// <summary>
             /// 啟用多個軸。
@@ -163,6 +167,17 @@ namespace Win_ACSController_472.Interface
             /// <param name="targetPosition">目標位置。</param>
             /// <param name="isRelative">是否為相對運動。</param>
             void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false);
+
+            /// <summary>
+            /// 使指定軸以 PTP 模式運動到目標位置，並等待運動完成或超時。
+            /// </summary>
+            /// <param name="axis">軸編號。</param>
+            /// <param name="targetPosition">目標位置。</param>
+            /// <param name="isRelative">是否為相對運動。</param>
+            /// <param name="timeoutMs">等待運動完成的超時時間 (毫秒)。</param>
+            /// <param name="token">取消權杖。</param>
+            /// <returns>一個表示異步操作的任務。</returns>
+            Task MoveToPointAndWaitAsync(Axis axis, double targetPosition, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false);
 
             /// <summary>
             /// 使多個軸以 PTP 模式運動。
