@@ -133,7 +133,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"TCP/IP 連線失敗 ({ipAddress}:{port}): {ex.Message}");
+                _messenger?.Send(new AxisEventData(Axis.ACSC_NONE, $"TCP/IP 連線失敗 ({ipAddress}:{port}): {ex.Message}"));
                 _isConnected = false;
                 ConnectionStatusChanged?.Invoke(this, false);
                 return false;
