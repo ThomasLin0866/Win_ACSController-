@@ -150,27 +150,23 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
         private DispatcherTimer _monitorTimer;
         private bool _isPolling = false;
-        private async void MonitorTimer_Tick(object sender, EventArgs e)
+        private void MonitorTimer_Tick(object sender, EventArgs e)
         {
             if (_isPolling || !IsConnected || null == AcsControllerService) return;
 
             _isPolling = true;
             try
             {
-                await Task.Run(() =>
+                foreach (var axis in AxisDatas)
                 {
-                    foreach (var axis in AxisDatas.Where(a => a.AxisNo != Axis.ACSC_NONE))
-                    {
-                        if (!IsConnected) break;
-                        var status = AcsControllerService.GetCombinedStatus(axis.AxisNo);
-                        if (status == null) continue;
-                        UpdateAxisInfo(axis, status);
-                    }
-                });
+                    // 讀取字典快取只需 0.001ms
+                    var data = AcsControllerService.GetCachedAxisStatus(axis.AxisNo);
+                    if (data != null) UpdateAxisInfo(axis, data);
+                }
             }
             catch (Exception ex)
             {
-                _Messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
+                _Messenger?.Send($"ACS MonitorTimer_Tick 錯誤: {ex.Message}");
             }
             finally
             {

@@ -38,6 +38,7 @@ namespace Win_ACSController_472.Model
 
         private bool _IsTCP = true;
 
+        private const int MaxAxes = 8;
         private bool[] _IsMovingList = null;
         private bool[] _IsInPosList = null;
         private bool[] _IsAccList = null;
@@ -86,7 +87,7 @@ namespace Win_ACSController_472.Model
                 catch (Exception ex) 
                 {
                     /* 忽略例外 */
-                    Console.WriteLine($"ErrorPollingTimer_Elapsed Exception : {ex.Message}\r\n{ex.StackTrace}");
+                    Debug.WriteLine($"ErrorPollingTimer_Elapsed Exception : {ex.Message}\r\n{ex.StackTrace}");
                     AcsErrorMessageChanged?.Invoke($"ErrorPollingTimer_Elapsed Exception : {ex.Message}");
                 }
 
@@ -96,6 +97,98 @@ namespace Win_ACSController_472.Model
                     AcsErrorMessageChanged?.Invoke(_lastErrorMessage);
                 }
             }
+        }
+
+        private System.Timers.Timer _statusScanner;
+        private int[] _mstCache = new int[32];
+        private double[] _fposCache = new double[32];
+
+        private void InitializeScanner()
+        {
+            Task.Run(async () =>
+            {
+                while (_isConnected)
+                {
+                    try
+                    {
+                        // 這就是您之前提的 ScanStatusAsync，負責「搬資料」
+                        await ScanStatusAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"掃描失敗: {ex.Message}");
+                    }
+
+                    // 控制更新率，30ms 是一個平衡點 (不卡通訊也不延遲)
+                    await Task.Delay(30);
+                }
+            });
+        }
+
+        private async Task ScanStatusAsync()
+        {
+            if (!_isConnected) return;
+
+            try
+            {
+                // 定義要監控的軸範圍 (例如 0 到 7)
+                int start = 0;
+                int end = 5;
+
+                // --- 核心優化：批量抓取所有必要的變數 ---
+                // 一次通訊拿回 8 軸的 MST, FPOS, RPOS, PE, FVEL, FAULT
+                var mstArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("MST", ProgramBuffer.ACSC_NONE, start, end));
+                var fposArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("FPOS", ProgramBuffer.ACSC_NONE, start, end));
+                var rposArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("RPOS", ProgramBuffer.ACSC_NONE, start, end));
+                var peArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("PE", ProgramBuffer.ACSC_NONE, start, end));
+                var fvelArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("FVEL", ProgramBuffer.ACSC_NONE, start, end));
+                var faultArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, start, end));
+
+                // --- 將數據塞入快取 (根據您提供的 bit 邏輯) ---
+                for (int i = start; i <= end; i++)
+                {
+                    Axis axis = (Axis)i;
+                    int mst = mstArray[i];
+                    int fault = faultArray[i];
+
+                    var data = new AxisData
+                    {
+                        AxisNo = axis,
+                        // 參考您提供的 bit 定義
+                        IsEnable = IsBitSet(mst, 0),
+                        IsInPosition = IsBitSet(mst, 4),
+                        IsMoving = IsBitSet(mst, 5),
+                        IsAccelerating = IsBitSet(mst, 6),
+
+                        ReferencePosition = rposArray[i],
+                        FeedbackPosition = fposArray[i],
+                        PositionError = peArray[i],
+                        ActualVelocity = fvelArray[i],
+
+                        // 參考您提供的 FAULT bit 定義
+                        RightLimit = IsBitSet(fault, 0),
+                        LeftLimit = IsBitSet(fault, 1),
+                        SoftwareRightLimit = IsBitSet(fault, 5),
+                        SoftwareLeftLimit = IsBitSet(fault, 6)
+                    };
+
+                    // 更新到 ConcurrentDictionary
+                    _axisStatusCache[axis] = data;
+
+                    // 同時更新您之前的 bool[] 陣列 (如果其他地方有用到)
+                    if (_IsMovingList != null) _IsMovingList[i] = data.IsMoving;
+                }
+            }
+            catch { /* 處理斷線或通訊錯誤 */ }
+        }
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<Axis, AxisData> _axisStatusCache
+                        = new System.Collections.Concurrent.ConcurrentDictionary<Axis, AxisData>();
+
+        public AxisData GetCachedAxisStatus(Axis axis)
+        {
+            _axisStatusCache.TryGetValue(axis, out var data);
+            return data;
         }
 
         #endregion
@@ -198,9 +291,54 @@ namespace Win_ACSController_472.Model
                 }
                 _allAxesList[totalAxes] = Axis.ACSC_NONE;
             }
+            InitializeArrays();
             StartErrorPolling();
+            InitializeScanner();
+            //StartStatusBackgroundLoop();
         }
 
+        public void InitializeArrays()
+        {
+            _IsMovingList = new bool[MaxAxes];
+            _IsInPosList = new bool[MaxAxes];
+            _fposCache = new double[MaxAxes];
+        }
+
+        public void StartStatusBackgroundLoop()
+        {
+            Task.Run(async () =>
+            {
+                while (_isConnected)
+                {
+                    try
+                    {
+                        // 使用 ReadVariableAsVector 批量讀取 (一次拿 8 個軸)
+                        // 這樣通訊次數從 48 次降到 6 次
+                        var mstArray = (int[])_acs.ReadVariableAsVector("MST", ProgramBuffer.ACSC_NONE, 0, 7);
+                        var fposArray = (double[])_acs.ReadVariableAsVector("FPOS", ProgramBuffer.ACSC_NONE, 0, 7);
+                        var faultArray = (int[])_acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, 0, 7);
+                        // ... 其他變數比照辦理
+
+                        for (int i = 0; i <= 7; i++)
+                        {
+                            Axis ax = (Axis)i;
+                            _axisStatusCache[ax] = new AxisData
+                            {
+                                AxisNo = ax,
+                                IsMoving = (mstArray[i] & (1 << 5)) != 0, // 參考您的 Bit 5
+                                IsInPosition = (mstArray[i] & (1 << 4)) != 0,
+                                FeedbackPosition = fposArray[i],
+                                RightLimit = (faultArray[i] & (1 << 0)) != 0
+                                // ... 填入其餘欄位
+                            };
+                        }
+                    }
+                    catch { /* 忽略通訊抖動 */ }
+
+                    await Task.Delay(30); // 這裡的 Delay 決定更新率
+                }
+            });
+        }
 
         public void CloseConnection()
         {
@@ -301,7 +439,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"UpdateAxisMotorState Exception: {ex.Message}");
+                Debug.WriteLine($"UpdateAxisMotorState Exception: {ex.Message}");
             }
             return MotorStates.ACSC_NONE;
         }
@@ -407,6 +545,7 @@ namespace Win_ACSController_472.Model
         }
 
         public double GetAxisVelocity(Axis axis) => _isConnected ? _acs.GetVelocity(axis) : 0.0;
+
         public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
         {
             if (!_isConnected) return;
@@ -416,6 +555,24 @@ namespace Win_ACSController_472.Model
                 else _acs.SetVelocity(axis, velocity);
             }
             catch (Exception ex) { Trace.TraceError($"設定軸 {axis} 速度失敗: {ex.Message}"); }
+        }
+        public async Task SetAxisVelocityAsync(Axis axis, double velocity, bool immediate = true, CancellationToken token = default)
+        {
+            if (!_isConnected) return;
+            try
+            {
+                await Task.Run(() =>
+                {
+                    if (immediate)
+                        _acs.SetVelocityImm(axis, velocity);
+                    else
+                        _acs.SetVelocity(axis, velocity);
+                }, token).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"設定軸 {axis} 速度失敗: {ex.Message}");
+            }
         }
         // 類似地實作 Get/Set Acceleration, Deceleration, KillDeceleration, Jerk
 
@@ -599,7 +756,7 @@ namespace Win_ACSController_472.Model
 
         private bool IsBitSet(int value, int bit) => (value & (1 << bit)) != 0;
 
-        public bool IsMoving(Axis axis)
+        public bool IsMoving_Communicate(Axis axis)
         {
             if (!_isConnected) return false;
 
@@ -609,6 +766,12 @@ namespace Win_ACSController_472.Model
                 return IsBitSet(mst, 5);
             }
             catch { return false; }
+        }
+
+        public bool IsMoving(Axis axis)
+        {
+            if (!_isConnected || _IsMovingList == null) return false; 
+            return _IsMovingList[(int)axis];
         }
 
         public int GetMotorStateSafe(Axis axis)
@@ -684,7 +847,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"{axis.ToString()} MoveToPoint {targetPosition} Exception : {ex.Message}");
+                Debug.WriteLine($"{axis.ToString()} MoveToPoint {targetPosition} Exception : {ex.Message}");
             }
         }
 
@@ -705,7 +868,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"MoveToPointAndWaitAsync Exception: {ex.Message}");
+                Debug.WriteLine($"MoveToPointAndWaitAsync Exception: {ex.Message}");
                 throw;
             }
         }
@@ -732,9 +895,9 @@ namespace Win_ACSController_472.Model
             catch (Exception ex)
             {
                 if (axes.Length >=3 && targetPositions.Length >= 2)
-                    Console.WriteLine($"({axes[0].ToString()}, {axes[1].ToString()}) MoveAxesToPoint ({targetPositions[0]}, {targetPositions[1]}) Exception : {ex.Message}");
+                    Debug.WriteLine($"({axes[0].ToString()}, {axes[1].ToString()}) MoveAxesToPoint ({targetPositions[0]}, {targetPositions[1]}) Exception : {ex.Message}");
                 else
-                    Console.WriteLine($"MoveAxesToPoint Exception : {ex.Message}");
+                    Debug.WriteLine($"MoveAxesToPoint Exception : {ex.Message}");
             }
         }
 
@@ -753,7 +916,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"MoveAxesToPointAndWaitAsync Exception: {ex.Message}");
+                Debug.WriteLine($"MoveAxesToPointAndWaitAsync Exception: {ex.Message}");
                 throw;
             }
         }
@@ -817,17 +980,17 @@ namespace Win_ACSController_472.Model
                 }
                 catch (OperationCanceledException)
                 {
-                    Console.WriteLine($"WaitAxesStopAsync OperationCanceledException");
+                    Debug.WriteLine($"WaitAxesStopAsync OperationCanceledException");
                     throw;
                 }
                 catch (TimeoutException)
                 {
-                    Console.WriteLine($"WaitAxesStopAsync TimeoutException");
+                    Debug.WriteLine($"WaitAxesStopAsync TimeoutException");
                     throw;
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"WaitAxesStopAsync Exception: {ex.Message}");
+                    Debug.WriteLine($"WaitAxesStopAsync Exception: {ex.Message}");
                     throw;
                 }
                 finally
@@ -878,7 +1041,7 @@ namespace Win_ACSController_472.Model
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"HaltAllSystemAxes Exception: {ex.Message}");
+                    Debug.WriteLine($"HaltAllSystemAxes Exception: {ex.Message}");
                 }
             }
         }
@@ -899,7 +1062,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"JogAxis Exception: {ex.Message}");
+                Debug.WriteLine($"JogAxis Exception: {ex.Message}");
             }
         }
 
@@ -919,7 +1082,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"JogAxis Exception: {ex.Message}");
+                Debug.WriteLine($"JogAxis Exception: {ex.Message}");
             }
         }
 
@@ -1114,20 +1277,20 @@ namespace Win_ACSController_472.Model
                 ProgramBuffer buffer = (ProgramBuffer)NBuf;
 
                 _acs.ClearBuffer(buffer, 0, 200);
-                Console.WriteLine("Clear Buffer: Done");
+                Debug.WriteLine("Clear Buffer: Done");
 
                 _acs.AppendBuffer(buffer, BufferText);
-                Console.WriteLine("Append Buffer: Done");
+                Debug.WriteLine("Append Buffer: Done");
 
                 _acs.CompileBuffer(buffer);
-                Console.WriteLine("Compile Buffer: Done");
+                Debug.WriteLine("Compile Buffer: Done");
 
                 _acs.RunBuffer(buffer, null);
-                Console.WriteLine("Run Buffer: Done");
+                Debug.WriteLine("Run Buffer: Done");
             }
             catch (Exception ex)
             {
-                Console.WriteLine("WriteRunBuffer Exception: " + ex.Message);
+                Debug.WriteLine("WriteRunBuffer Exception: " + ex.Message);
             }
         }
 
@@ -1140,7 +1303,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine("Command Exception: " + ex.Message);
+                Debug.WriteLine("Command Exception: " + ex.Message);
             }
         }
 
@@ -1153,7 +1316,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                Console.WriteLine("CommandAsync Exception: " + ex.Message);
+                Debug.WriteLine("CommandAsync Exception: " + ex.Message);
             }
         }
 

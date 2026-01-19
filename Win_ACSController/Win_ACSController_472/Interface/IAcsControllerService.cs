@@ -67,6 +67,13 @@ namespace Win_ACSController_472.Interface
 
         #region Axis Status and Parameters
 
+            /// <summary>
+            /// 獲取指定軸的快取狀態。
+            /// </summary>
+            /// <param name="axis">軸編號。</param>
+            /// <returns>指定軸的快取狀態資料。</returns>
+            AxisData GetCachedAxisStatus(Axis axis);
+
             // --- 狀態讀取 ---
             /// <summary>
             /// 獲取指定軸的馬達狀態。
@@ -104,6 +111,7 @@ namespace Win_ACSController_472.Interface
             // --- 運動參數讀寫 ---
             double GetAxisVelocity(Axis axis);
             void SetAxisVelocity(Axis axis, double velocity, bool immediate = true);
+            Task SetAxisVelocityAsync(Axis axis, double velocity, bool immediate = true, CancellationToken token = default);
 
             double GetAxisAcceleration(Axis axis);
             void SetAxisAcceleration(Axis axis, double acceleration, bool immediate = true);
