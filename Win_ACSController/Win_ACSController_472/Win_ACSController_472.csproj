@@ -90,6 +90,8 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Compile Include="Enums\PegModeEnum.cs" />
+    <Compile Include="Helpers\AxisMaskHelper.cs" />
     <Compile Include="Interface\IAcsControllerService.cs" />
     <Compile Include="Interface\IBufferProgram.cs" />
     <Compile Include="Interface\IMotionAxis.cs" />

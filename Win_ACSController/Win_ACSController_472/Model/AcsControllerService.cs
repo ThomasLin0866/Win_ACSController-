@@ -8,11 +8,32 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
+using System.Windows;
+using Win_ACSController_472.Enums;
+using Win_ACSController_472.Helpers;
 using Win_ACSController_472.Interface;
 using Timer = System.Timers.Timer;
 
 namespace Win_ACSController_472.Model
 {
+    public class PegEventArgs : EventArgs
+    {
+        public AxisMasks AxisMask { get; }
+        public IReadOnlyList<Axis> Axes { get; }
+        public int? PointIndex { get; }
+        public long? ControllerTick { get; } // 若你有某個控制器時間基準
+        public DateTime PcTimestampUtc { get; }
+
+        public PegEventArgs(AxisMasks mask, IReadOnlyList<Axis> axes, int? pointIndex = null, long? controllerTick = null)
+        {
+            AxisMask = mask;
+            Axes = axes;
+            PointIndex = pointIndex;
+            ControllerTick = controllerTick;
+            PcTimestampUtc = DateTime.UtcNow;
+        }
+    }
+
     public class AcsControllerService : IAcsControllerService
     {
         public AcsControllerService(IMessenger messenger) 
@@ -35,6 +56,7 @@ namespace Win_ACSController_472.Model
         public event EventHandler<bool> ConnectionStatusChanged;
         public event Action<AxisMasks> PhysicalMotionEnded;
         public event Action<BufferMasks> BufferProgramEnded;
+        public event EventHandler<PegEventArgs> PegFired;
 
         private bool _IsTCP = true;
 
@@ -191,6 +213,263 @@ namespace Win_ACSController_472.Model
             return data;
         }
 
+        private void RegisterPegEvents()
+        {
+            try
+            {
+                // 你可二選一（PEG 或 TRIGGER）；這裡示範 PEG
+                _acs.PEG += OnAcsPeg;                // AxisEventHandler
+                _acs.PEG_EXT += OnAcsPegExt;         // AxisExtEventHandler（帶更多遮罩資訊）
+                                                     // 如果未來採用 TRIGGER 模式：
+                                                     // _acs.TRIGGER += OnAcsTrigger;
+                                                     // _acs.TRIGGER_EXT += OnAcsTriggerExt;
+            }
+            catch (Exception ex)
+            {
+                Trace.TraceError($"RegisterPegEvents failed: {ex.Message}");
+            }
+        }
+
+        public void EnsurePegEventsEnabled()
+        {
+            if (!_isConnected) return;
+            try
+            {
+                // 1) 對 PEG 中斷打開遮罩（所有軸）
+                _acs.SetCallbackMask(Interrupts.ACSC_INTR_PEG, (ulong)AxisMasks.ACSC_ALL);
+
+                // 2) 啟用 PEG 事件
+                _acs.EnableEvent(Interrupts.ACSC_INTR_PEG);
+
+                // （可選）若你要 PEG_EXT 版，也可以：
+                // _acs.SetCallbackMaskExt(Interrupts.ACSC_INTR_PEG, new AXMASK_EXT { ... });
+                // _acs.EnableEventExt(Interrupts.ACSC_INTR_PEG);
+
+                // 3) 驗證遮罩確實生效（除錯用）
+                var mask = _acs.GetCallbackMask(Interrupts.ACSC_INTR_PEG);
+                Debug.WriteLine($"[PEG] callback mask = 0x{mask:X}");
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError($"EnsurePegEventsEnabled failed: {ex.Message}");
+            }
+        }
+
+        private void UnregisterPegEvents()
+        {
+            try
+            {
+                _acs.PEG -= OnAcsPeg;
+                _acs.PEG_EXT -= OnAcsPegExt;
+                // _acs.TRIGGER -= OnAcsTrigger;
+                // _acs.TRIGGER_EXT -= OnAcsTriggerExt;
+            }
+            catch { /* ignore */ }
+        }
+
+
+        private void OnAcsPeg(AxisMasks axisMask)
+        {
+            try
+            {
+                var axes = AxisMaskHelper.ToAxes(axisMask, maxAxes: 8 /*依實際改*/);
+                Debug.WriteLine($"OnAcsPeg {axes.First()}");
+                PegFired?.Invoke(this, new PegEventArgs(axisMask, axes));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError($"OnAcsPeg failed: {ex.Message}");
+            }
+        }
+
+        private void OnAcsPegExt(AxisMasksStruct extMask)
+        {
+            try
+            {
+                AxisMasks axisMask0To63 = extMask.AxisMasks0To63;
+                var axes = AxisMaskHelper.ToAxes(axisMask0To63, maxAxes: 8 /*依實際改*/);
+                Debug.WriteLine($"OnAcsPegExt {axes.First()}");
+                PegFired?.Invoke(this, new PegEventArgs(axisMask0To63, axes));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError($"OnAcsPegExt failed: {ex.Message}");
+            }
+        }
+
+        // 視你的 PEG 流程是否維護一個遞增索引（例如 ACSPL+ 內：PEG 命中時自加）
+        // 也可以由 PEG 階段自動把「即將命中的」點索引寫到共享變數，事件發生時 PC 讀取。
+        private int? TryReadPegIndex()
+        {
+            try
+            {
+                // 例：?PEG_IDX（你自訂的變數名）
+                object v = _acs.ReadVariable("PEG_IDX", ProgramBuffer.ACSC_NONE, -1, -1);
+                return Convert.ToInt32(v);
+            }
+            catch { return null; }
+        }
+
+        private long? TryReadControllerTick()
+        {
+            try
+            {
+                // 例：讀某個你自訂的 Tick 變數或系統變數
+                // object v = _acs.ReadVariable("TICK", ProgramBuffer.ACSC_NONE, -1, -1);
+                // return Convert.ToInt64(v);
+                return null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>
+        /// PEG 設定（簡化版）：只設定 PEG 邏輯，不強制綁定 DO。
+        /// 若你同時也要用 DO 輸出，請另外呼叫 AssignPegOutputsNT(...)。
+        /// </summary>
+        public void ConfigurePegForAxis(
+            Axis axis,
+            PegMode mode,
+            double pulseWidthMs,
+            // Incremental 用
+            double? firstPoint = null,
+            double? interval = null,
+            double? lastPoint = null,
+            // PointArray 用
+            string pointArrayVar = null, // 例如 "PEG_ARRAY"
+            int firstIndex = 0,
+            int lastIndex = -1,
+            int tbNumber = 0,
+            double tbPeriodMs = 1.0)
+        {
+            if (!_isConnected || axis == Axis.ACSC_NONE) return;
+
+            // pulseWidth 轉成 ACS 需要的單位（若 API 直接吃毫秒則可直接傳）
+            double width = pulseWidthMs;
+
+            switch (mode)
+            {
+                case PegMode.Incremental:
+                    if (!firstPoint.HasValue || !interval.HasValue || !lastPoint.HasValue)
+                        throw new ArgumentException("Incremental 模式需要 firstPoint/interval/lastPoint");
+                    // PegIncNT(flags, axis, width, firstPoint, interval, lastPoint, tbNumber, tbPeriod)
+                    _acs.PegIncNT(MotionFlags.ACSC_NONE, axis, width,
+                                  firstPoint.Value, interval.Value, lastPoint.Value,
+                                  tbNumber, tbPeriodMs);
+                    break;
+
+                case PegMode.PointArray:
+                    if (string.IsNullOrWhiteSpace(pointArrayVar))
+                        throw new ArgumentException("PointArray 模式需要 pointArrayVar（控制器內的變數名）");
+
+                    if (lastIndex < 0) lastIndex = firstIndex; // 單點或你也可改成陣列長度-1
+
+                    // PegRandomNT(flags, axis, width, mode, firstIndex, lastIndex, pointArray, stateArray, tbNumber, tbPeriod)
+                    // 這裡 mode 參數依 ACS 文件：0/1 決定正/負邊緣等，若不確定先給 0
+                    int randMode = 0;
+                    string stateArrayVar = null; // 若不使用 state array，可給 null 或空字串（視 SDK 版本）
+                    _acs.PegRandomNT(MotionFlags.ACSC_NONE, axis, width,
+                                     randMode, firstIndex, lastIndex,
+                                     pointArrayVar, stateArrayVar,
+                                     tbNumber, tbPeriodMs);
+                    break;
+
+                default:
+                    throw new NotSupportedException($"未支援的 PEG 模式：{mode}");
+            }
+        }
+
+        public void WritePegXPoints(double[] xPoints, string varName = "PEG_ARRAY_X")
+        {
+            if (!_isConnected) return;
+            _acs.WriteVariable(xPoints, varName, ProgramBuffer.ACSC_NONE);
+            _acs.WriteVariable(xPoints.Length, "PEG_X_COUNT", ProgramBuffer.ACSC_NONE); // 可選
+        }
+
+        public void ConfigurePegForXAxisPointArray(Axis xAxis = Axis.ACSC_AXIS_0, string xPointArrayVar = "PEG_ARRAY_X", int firstIndex = 0, int lastIndex = -1, double pulseWidthMs = 0.5, int tbNumber = 0, double tbPeriodMs = 1.0, int randMode = 0)// ACS PegRandomNT 的 mode，通常 0 先就好
+        {
+            if (!_isConnected || xAxis == Axis.ACSC_NONE) return;
+
+            if (lastIndex < 0)
+            {
+                // 若你前面有寫 PEG_X_COUNT，可從控制器讀回長度，這裡示範走 host 端帶入。
+                // 為簡化，預設 lastIndex 由呼叫方傳正確值。
+                throw new ArgumentException("lastIndex 未指定，請傳入 xPoints.Length - 1。");
+            }
+
+            var limitVal = DetectRandomPegLimit(_acs, xAxis, xPointArrayVar, lastIndex, 32);
+            Debug.WriteLine($"PEG 接受點數為 : {limitVal}");
+            if (limitVal < 0)
+            {
+                throw new ArgumentException("limitVal < 0");
+            }
+
+            _acs.PegRandomNT(
+                MotionFlags.ACSC_NONE,
+                xAxis,
+                pulseWidthMs,
+                randMode,
+                firstIndex,
+                limitVal,
+                xPointArrayVar,
+                "",         // 不用 state array 可給 null（視 SDK 版本允不允許）
+                tbNumber,
+                tbPeriodMs
+            );
+        }
+
+        public int DetectRandomPegLimit(Api _acs, Axis xAxis = Axis.ACSC_AXIS_0, string arrayName = "PEG_ARRAY_X",
+                                        int maxTry = 8192, int step = 128)
+        {
+            // 假設你已經寫入 PEG_ARRAY_X 並至少有 maxTry 個值（或你可以動態填充）
+            var ok = 0;
+            for (int n = step; n <= maxTry; n += step)
+            {
+                try
+                {
+                    _acs.PegRandomNT(MotionFlags.ACSC_NONE,
+                                     xAxis,
+                                     width: 0.5,
+                                     mode: 0,
+                                     firstIndex: 0,
+                                     lastIndex: n - 1,
+                                     pointArray: arrayName,
+                                     stateArray: "",     // 別傳 null
+                                     tbNumber: 0,
+                                     tbPeriod: 1.0);
+                    ok = n;
+                }
+                catch
+                {
+                    break; // 這一步失敗，上一個 ok 就是極限或接近極限
+                }
+            }
+            return ok; // 建議再保留 5~10% 安全邊界作為 pageSize
+        }
+
+        /// <summary>
+        /// （可選）把 PEG 綁到 DO 的 bit（若你想讓控制器同時輸出 DO）
+        /// </summary>
+        public void AssignPegOutputBit(Axis axis, int outputIndex, int bitNumber)
+        {
+            if (!_isConnected || axis == Axis.ACSC_NONE) return;
+            int bitCode = 1 << bitNumber;
+            _acs.AssignPegOutputsNT(axis, outputIndex, bitCode);
+        }
+
+
+
+        public void StartPeg(Axis axis)
+        {
+            if (!_isConnected || axis == Axis.ACSC_NONE) return;
+            _acs.StartPegNT(axis);
+        }
+
+        public void StopPeg(Axis axis)
+        {
+            if (!_isConnected || axis == Axis.ACSC_NONE) return;
+            _acs.StopPegNT(axis);
+        }
+
         #endregion
 
         #region Properties
@@ -294,6 +573,9 @@ namespace Win_ACSController_472.Model
             InitializeArrays();
             StartErrorPolling();
             InitializeScanner();
+
+            RegisterPegEvents();
+            EnsurePegEventsEnabled();
             //StartStatusBackgroundLoop();
         }
 
@@ -985,13 +1267,13 @@ namespace Win_ACSController_472.Model
                 }
                 catch (TimeoutException)
                 {
-                    Debug.WriteLine($"WaitAxesStopAsync TimeoutException");
-                    throw;
+                    Debug.WriteLine($"WaitAxesStopAsync TimeoutException Take {sw.ElapsedMilliseconds} ");
+                    //throw;
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"WaitAxesStopAsync Exception: {ex.Message}");
-                    throw;
+                    Debug.WriteLine($"WaitAxesStopAsync Exception Take {sw.ElapsedMilliseconds} : {ex.Message}");
+                    //throw;
                 }
                 finally
                 {
@@ -999,6 +1281,52 @@ namespace Win_ACSController_472.Model
                     ctr.Dispose();
                 }
             });
+        }
+
+        public async Task WaitAxesSettledAsync(
+            Axis[] axes,
+            TimeSpan totalTimeout,
+            TimeSpan settleWindow,   // 例如 15ms
+            TimeSpan settlePoll,     // 例如 5ms
+            double velThreshold,     // 例如 0.01 (工程單位)
+            double peThreshold,      // 例如 0.5  (工程單位)
+            CancellationToken token)
+        {
+            // 1) 先用控制器阻塞等待（逐軸 WaitMotionEnd；你已在 WaitAxesStopAsync 實作完成）
+            await WaitAxesStopAsync(axes, (int)totalTimeout.TotalMilliseconds, token, logical: false)
+                .ConfigureAwait(false); // 建議用 PhysicalMotionEnd 對 step-and-shoot
+
+            // 2) 再做短安定檢查（避免馬達恰好過零速抖動）
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var effectiveAxes = EnumerateAxesUntilNone(axes).ToArray();
+            while (sw.Elapsed < settleWindow)
+            {
+                token.ThrowIfCancellationRequested();
+
+                bool allGood = true;
+                foreach (var ax in effectiveAxes)
+                {
+                    // 直接讀變數（你已經有 GetVariable / 快取也可，但為了這段使用即時性，直接讀 FVEL/PE/MST 最穩）
+                    var mst = GetMotorStateSafe(ax);
+                    var fvel = GetVariable("FVEL", ProgramBuffer.ACSC_NONE, ax);
+                    var pe = GetVariable("PE", ProgramBuffer.ACSC_NONE, ax);
+
+                    bool inpos = (mst & (int)MotorStates.ACSC_MST_INPOS) == (int)MotorStates.ACSC_MST_INPOS;
+                    bool notMoving = (mst & (int)MotorStates.ACSC_MST_MOVE) != (int)MotorStates.ACSC_MST_MOVE;
+
+                    if (!(notMoving && inpos && Math.Abs(fvel) <= velThreshold && Math.Abs(pe) <= peThreshold))
+                    {
+                        allGood = false;
+                        break;
+                    }
+                }
+
+                if (allGood) return; // 連續一輪全部 OK
+                await Task.Delay(settlePoll, token).ConfigureAwait(false);
+            }
+
+            // 超過 settleWindow 仍未達成，視需求：可視為完成，或擲出提醒
+            // throw new TimeoutException("Axes did not settle within settleWindow.");
         }
 
         private IEnumerable<Axis> EnumerateAxesUntilNone(Axis[] axes)
@@ -1329,6 +1657,7 @@ namespace Win_ACSController_472.Model
                 if (disposing)
                 {
                     HaltAllSystemAxes();
+                    UnregisterPegEvents();
                     // 釋放受控資源
                     _acs.PHYSICALMOTIONEND -= OnAcsPhysicalMotionEnd;
                     _acs.PROGRAMEND -= OnAcsProgramEnd;

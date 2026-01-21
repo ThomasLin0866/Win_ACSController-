@@ -2,6 +2,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Win_ACSController_472.Enums;
 using Win_ACSController_472.Model;
 
 namespace Win_ACSController_472.Interface
@@ -47,15 +48,43 @@ namespace Win_ACSController_472.Interface
             /// 當連線狀態改變時觸發的事件。
             /// </summary>
             event EventHandler<bool> ConnectionStatusChanged;
-            #endregion
+
+            /// <summary>
+            /// 當位置誤差 (PE) 事件觸發時引發的事件。
+            /// </summary>
+            event EventHandler<PegEventArgs> PegFired;
+
+        #endregion
+
+        #region Peg Control
+
+        void StartPeg(Axis axis = Axis.ACSC_AXIS_0);
+            void StopPeg(Axis axis = Axis.ACSC_AXIS_0);
+
+        /// <summary>
+        /// 配置 PEG 以使用 X 軸點位陣列進行觸發。
+        /// </summary>
+        /// <param name="xAxis"></param>
+        /// <param name="xPointArrayVar"></param>
+        /// <param name="firstIndex"></param>
+        /// <param name="lastIndex"></param>
+        /// <param name="pulseWidthMs"></param>
+        /// <param name="tbNumber"></param>
+        /// <param name="tbPeriodMs"></param>
+        /// <param name="randMode"></param>
+        void ConfigurePegForXAxisPointArray(Axis xAxis = Axis.ACSC_AXIS_0, string xPointArrayVar = "PEG_ARRAY_X", int firstIndex = 0, int lastIndex = -1, double pulseWidthMs = 0.5, int tbNumber = 0, double tbPeriodMs = 1.0, int randMode = 0);
+            
+        void WritePegXPoints(double[] xPoints, string varName = "PEG_ARRAY_X");
+
+        #endregion
 
         #region Controller Information
 
-            /// <summary>
-            /// 獲取控制器支援的總軸數。
-            /// </summary>
-            /// <returns>總軸數；如果未連線或失敗則回傳 -1。</returns>
-            int GetTotalAxes();
+        /// <summary>
+        /// 獲取控制器支援的總軸數。
+        /// </summary>
+        /// <returns>總軸數；如果未連線或失敗則回傳 -1。</returns>
+        int GetTotalAxes();
 
             /// <summary>
             /// 獲取控制器支援的總緩衝區數量。
@@ -206,6 +235,19 @@ namespace Win_ACSController_472.Interface
             /// <param name="logical"></param>
             /// <returns></returns>
             Task MoveAxesToPointAndWaitAsync(Axis[] axes, double[] targetPositions, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false);
+
+            /// <summary>
+            /// 等待指定軸群運動穩定。
+            /// </summary>
+            /// <param name="axes"></param>
+            /// <param name="totalTimeout"></param>
+            /// <param name="settleWindow"></param>
+            /// <param name="settlePoll"></param>
+            /// <param name="velThreshold"></param>
+            /// <param name="peThreshold"></param>
+            /// <param name="token"></param>
+            /// <returns></returns>
+            Task WaitAxesSettledAsync(Axis[] axes, TimeSpan totalTimeout, TimeSpan settleWindow, TimeSpan settlePoll, double velThreshold, double peThreshold, CancellationToken token);
 
             /// <summary>
             /// 以指定減速度停止指定軸的運動。

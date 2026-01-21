@@ -135,7 +135,7 @@ namespace Win_ACSController_472.Model
                         {
                             if (_waitUntilAxisStop)
                             {
-                                await WaitUntilStoppedAsync(_axis, _dependencyAxis, _preTimeout, _pollTimeout, token).ConfigureAwait(false);
+                                //await WaitUntilStoppedAsync(_axis, _dependencyAxis, _preTimeout, _pollTimeout, token).ConfigureAwait(false);
                             }
                             _acs.MoveAxesToPoint(new Axis[] { _axis, _dependencyAxis, Axis.ACSC_NONE }, new double[] { _position, _dependencyPosition, 0 });
                             if (_waitMovingTimeout.TotalMilliseconds > 0)
@@ -144,9 +144,21 @@ namespace Win_ACSController_472.Model
                             }
                             if (_waitUntilAxisStop)
                             {
-                                var swMoveWait = Stopwatch.StartNew();
-                                await WaitUntilStoppedAsync(_axis, _dependencyAxis, _moveTimeout, _pollTimeout, token).ConfigureAwait(false);
-                                Debug.WriteLine($"[MoveWait] {_axis}, {_dependencyAxis} : {swMoveWait.Elapsed.TotalMilliseconds}");
+                                //var swMoveWait = Stopwatch.StartNew();
+                                //await WaitUntilStoppedAsync(_axis, _dependencyAxis, _moveTimeout, _pollTimeout, token).ConfigureAwait(false);
+                                //Debug.WriteLine($"[MoveWait] {_axis}, {_dependencyAxis} : {swMoveWait.Elapsed.TotalMilliseconds}");
+
+                                await _acs.WaitAxesSettledAsync(
+                                        new[] { _axis, _dependencyAxis, Axis.ACSC_NONE },
+                                        totalTimeout: _moveTimeout,   // 小於你上一段 wait 的餘裕
+                                        settleWindow: TimeSpan.FromMilliseconds(15),
+                                        settlePoll: TimeSpan.FromMilliseconds(5),
+                                        velThreshold: 0.01,
+                                        peThreshold: 0.5,
+                                        token: token
+                                    ).ConfigureAwait(false);
+
+                                //Debug.WriteLine($"[MoveWait] {_axis}, {_dependencyAxis} : {swMoveWait.Elapsed.TotalMilliseconds}");
                             }
                         }
                         OnTaskCompleted(true, "Done");
@@ -205,8 +217,8 @@ namespace Win_ACSController_472.Model
 
             if (isExtraTimeout && (_extraTimeout - sw.Elapsed).TotalMilliseconds > 0)
             {
-                var remaining = _extraTimeout - sw.Elapsed;
-                Debug.WriteLine($"[ExtraWait] {_axis}, {_dependencyAxis} : {remaining.TotalMilliseconds}");
+                //var remaining = _extraTimeout - sw.Elapsed;
+                //Debug.WriteLine($"[ExtraWait] {_axis}, {_dependencyAxis} : {remaining.TotalMilliseconds}");
                 await Task.Delay(_extraTimeout - sw.Elapsed, token);
             }
             TakeTime = sw.Elapsed;
@@ -216,6 +228,7 @@ namespace Win_ACSController_472.Model
             //    Debug.WriteLine($"[ExtraWait] {_axis}, {_dependencyAxis} : {(_moveTimeout - sw.Elapsed).TotalMilliseconds}");
             //    await Task.Delay(_moveTimeout - sw.Elapsed, token);
             //}
+            Debug.WriteLine($"[ExecuteAsync] {_axis}, {_dependencyAxis} : {TakeTime.TotalMilliseconds}");
         }
 
         protected virtual void OnTaskCompleted(bool isSuccess, string errorMessage)

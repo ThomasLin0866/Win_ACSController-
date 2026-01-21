@@ -16,6 +16,7 @@ namespace Win_ACSController_472.Model
         MoveTo_Position_Axes,
         Wait_Until_Stop,
         Set_Velocity,
+        Set_PEG,
         Unknown
     }
 
