@@ -574,8 +574,8 @@ namespace Win_ACSController_472.Model
             StartErrorPolling();
             InitializeScanner();
 
-            RegisterPegEvents();
-            EnsurePegEventsEnabled();
+            //RegisterPegEvents();
+            //EnsurePegEventsEnabled();
             //StartStatusBackgroundLoop();
         }
 
@@ -1657,7 +1657,7 @@ namespace Win_ACSController_472.Model
                 if (disposing)
                 {
                     HaltAllSystemAxes();
-                    UnregisterPegEvents();
+                    //UnregisterPegEvents();
                     // 釋放受控資源
                     _acs.PHYSICALMOTIONEND -= OnAcsPhysicalMotionEnd;
                     _acs.PROGRAMEND -= OnAcsProgramEnd;
