@@ -36,27 +36,27 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 for (int i = 0; i < AxesCount; i++)
                 {
                     var tmpAxis = _AxisDatas[i];
-                    var allStatus = _AcsControllerService.GetCombinedStatus(tmpAxis.AxisNo);
+                    var allStatus = _AcsControllerService.GetAxisStatus(tmpAxis.AxisNo);
                     if (null == allStatus) return;
                     tmpAxis.MotorStates = allStatus.MotorStates;
-                    tmpAxis.IsMoving = allStatus.IsMoving;
-                    tmpAxis.IsInPosition = allStatus.IsInPosition;
-                    tmpAxis.IsAccelerating = allStatus.IsAccelerating;
-                    tmpAxis.IsEnable = allStatus.IsEnable;
+                    tmpAxis.IsMoving = _AcsControllerService.IsMoving(tmpAxis.AxisNo);
+                    tmpAxis.IsInPosition = _AcsControllerService.IsInPosition(tmpAxis.AxisNo);
+                    tmpAxis.IsAccelerating = _AcsControllerService.IsAccelerating(tmpAxis.AxisNo);
+                    tmpAxis.IsEnable = _AcsControllerService.IsEnabled(tmpAxis.AxisNo);
 
-                    tmpAxis.ReferencePosition = Math.Round(allStatus.ReferencePosition, 4);
-                    tmpAxis.FeedbackPosition = Math.Round(allStatus.FeedbackPosition, 4);
-                    tmpAxis.ActualVelocity = Math.Round(allStatus.ActualVelocity, 4);
-                    tmpAxis.PositionError = Math.Round(allStatus.PositionError, 4);
-                    tmpAxis.AxisFaultStatus = allStatus.AxisFaultStatus;
+                    tmpAxis.ReferencePosition = Math.Round(_AcsControllerService.ReferencePosition(tmpAxis.AxisNo), 4);
+                    tmpAxis.FeedbackPosition = Math.Round(_AcsControllerService.FeedbackPosition(tmpAxis.AxisNo), 4);
+                    tmpAxis.ActualVelocity = Math.Round(_AcsControllerService.ActualVelocity(tmpAxis.AxisNo), 4);
+                    tmpAxis.PositionError = Math.Round(_AcsControllerService.PositionError(tmpAxis.AxisNo), 4);
+                    tmpAxis.FaultStatus = _AcsControllerService.FaultStatus(tmpAxis.AxisNo);
 
                     if (!tmpAxis.IsWriteable)
                     {
-                        tmpAxis.Velocity = Math.Round(_AcsControllerService.GetAxisVelocity(tmpAxis.AxisNo), 4);
-                        tmpAxis.Acceleration = Math.Round(_AcsControllerService.GetAxisAcceleration(tmpAxis.AxisNo), 4);
-                        tmpAxis.Deceleration = Math.Round(_AcsControllerService.GetAxisDeceleration(tmpAxis.AxisNo), 4);
-                        tmpAxis.Kill_Deceleration = Math.Round(_AcsControllerService.GetAxisKillDeceleration(tmpAxis.AxisNo), 4);
-                        tmpAxis.Jerk = Math.Round(_AcsControllerService.GetAxisJerk(tmpAxis.AxisNo), 4);
+                        tmpAxis.Velocity = Math.Round(_AcsControllerService.ActualVelocity(tmpAxis.AxisNo), 4);
+                        tmpAxis.Acceleration = Math.Round(_AcsControllerService.Acceleration(tmpAxis.AxisNo), 4);
+                        tmpAxis.Deceleration = Math.Round(_AcsControllerService.Deceleration(tmpAxis.AxisNo), 4);
+                        tmpAxis.Kill_Deceleration = Math.Round(_AcsControllerService.KillDeceleration(tmpAxis.AxisNo), 4);
+                        tmpAxis.Jerk = Math.Round(_AcsControllerService.Jerk(tmpAxis.AxisNo), 4);
                         if (i == 0)
                         {
                             OnPropertyChanged(nameof(AxisDataX));

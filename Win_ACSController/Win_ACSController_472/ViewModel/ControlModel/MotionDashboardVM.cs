@@ -41,7 +41,6 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     foreach (var axis in AxisDatas)
                     {
                         AcsControllerService.EnableAxis(axis.AxisNo);
-                        AcsControllerService.GetCombinedStatus(axis.AxisNo);
                     }
                 }
                 else
@@ -143,7 +142,6 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     AcsControllerService.SetAxisKillDeceleration(axis.AxisNo, axis.Kill_Deceleration, true);
                     AcsControllerService.SetAxisJerk(axis.AxisNo, axis.Jerk, true);
                     AcsControllerService.EnableAxis(axis.AxisNo);
-                    AcsControllerService.GetCombinedStatus(axis.AxisNo);
                 }
             }
         }
@@ -171,70 +169,6 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             finally
             {
                 _isPolling = false;
-            }
-        }
-
-        private async void MonitorTimer_Tick_(object sender, EventArgs e)
-        {
-            if (!IsConnected || null == AcsControllerService) return;
-
-            try
-            {
-                foreach (var axis in AxisDatas)
-                {
-                    if (Axis.ACSC_NONE != axis.AxisNo)
-                    {
-                        var fPos = await Task.Run(() => AcsControllerService.GetAxisFeedbackPosition(axis.AxisNo));
-                        var tmpAxis = await Task.Run(() => AcsControllerService.GetCombinedStatus(axis.AxisNo));
-                        if (null == tmpAxis)
-                        {
-                            return;
-                        }
-                        axis.SoftwareRightLimit = tmpAxis.SoftwareRightLimit;
-                        axis.SoftwareLeftLimit = tmpAxis.SoftwareLeftLimit;
-                        axis.RightLimit = tmpAxis.RightLimit;
-                        axis.LeftLimit = tmpAxis.LeftLimit;
-                        axis.IsMoving = tmpAxis.IsMoving;
-                        axis.IsInPosition = tmpAxis.IsInPosition;
-                        axis.IsAccelerating = tmpAxis.IsAccelerating;
-                        var isEnabled = axis.IsEnable = tmpAxis.IsEnable;
-                        if (axis.AxisNo == AxisX && !IsFocused_X)
-                        {
-                            IsMotorEnabledAxisX = isEnabled;
-                            StagePosX = fPos.ToString("F4");
-                        }
-                        else if (axis.AxisNo == AxisY && !IsFocused_Y)
-                        {
-                            IsMotorEnabledAxisY = isEnabled;
-                            StagePosY = fPos.ToString("F4");
-                        }
-                        else if (axis.AxisNo == AxisZ && !IsFocused_Z)
-                        {
-                            IsMotorEnabledAxisZ = isEnabled;
-                            StagePosZ = fPos.ToString("F4");
-                        }
-                        else if (axis.AxisNo == AxisR && !IsFocused_R)
-                        {
-                            IsMotorEnabledAxisR = isEnabled;
-                            StagePosR = fPos.ToString("F2");
-                        }
-                        else if (axis.AxisNo == AxisT1 && !IsFocused_T1)
-                        {
-                            IsMotorEnabledAxisT1 = isEnabled;
-                            StagePosT1 = fPos.ToString("F3");
-                            AxisFunT1Position_P0 = Math.Abs(StagePosT1Value - axis.TargetPosition_0) <= 1;
-                            AxisFunT1Position_P1 = Math.Abs(StagePosT1Value - axis.TargetPosition_1) <= 1;
-                        }
-                        else if (axis.AxisNo == AxisT2 && !IsFocused_T2)
-                        {
-                            StagePosT2 = fPos.ToString("F3");
-                        }
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                _Messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
             }
         }
 
@@ -423,42 +357,28 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     {
                         case "X": case "AxisX":
                             _axis = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisX);
-                            if (_axis.IsBrushlessCommutation)
+                            if (!_axis.IsHoming)
                             {
-                                if (!_axis.IsHoming)
-                                {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisXBuffer}"));
-                                    AcsControllerService.RunBufferProgram(MotorHomeAxisXBuffer);
-                                }
-                                else
-                                {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 已完成Home動作，不須再次執行"));
-                                    return;
-                                }
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisXBuffer}"));
+                                AcsControllerService.RunBufferProgram(MotorHomeAxisXBuffer);
                             }
                             else
                             {
-                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} BrushlessCommutation 未啟用"));
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 已完成Home動作，不須再次執行"));
+                                return;
                             }
                             break;
                         case "Y": case "AxisY":
                             _axis = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisY);
-                            if (_axis.IsBrushlessCommutation)
+                            if (!_axis.IsHoming)
                             {
-                                if (!_axis.IsHoming)
-                                {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisYBuffer}"));
-                                    AcsControllerService.RunBufferProgram(MotorHomeAxisYBuffer);
-                                }
-                                else
-                                {
-                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 已完成Home動作，不須再次執行"));
-                                    return;
-                                }
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisYBuffer}"));
+                                AcsControllerService.RunBufferProgram(MotorHomeAxisYBuffer);
                             }
                             else
                             {
-                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} BrushlessCommutation 未啟用"));
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 已完成Home動作，不須再次執行"));
+                                return;
                             }
                             break;
                     }

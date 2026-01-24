@@ -35,37 +35,32 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
             try
             {
-                var allStatus = _AcsControllerService.GetCombinedStatus(AxisData.AxisNo);
-                if (null == allStatus) return;
-                AxisData.MotorStates = allStatus.MotorStates;
-                AxisData.IsMoving = allStatus.IsMoving;
-                AxisData.IsInPosition = allStatus.IsInPosition;
-                AxisData.IsAccelerating = allStatus.IsAccelerating;
-                AxisData.IsEnable = allStatus.IsEnable;
+                var allStatus = _AcsControllerService.MotorStatus(AxisData.AxisNo);
+                //AxisData.MotorStates = _AcsControllerService.MotorStatus[AxisData.AxisNo];
+                AxisData.IsMoving = _AcsControllerService.IsMoving(AxisData.AxisNo);
+                AxisData.IsInPosition = _AcsControllerService.IsInPosition(AxisData.AxisNo);
+                AxisData.IsAccelerating = _AcsControllerService.IsAccelerating(AxisData.AxisNo);
+                AxisData.IsEnable = _AcsControllerService.IsEnabled(AxisData.AxisNo);
 
-                AxisData.ReferencePosition = Math.Round(allStatus.ReferencePosition, 4);
-                AxisData.FeedbackPosition = Math.Round(allStatus.FeedbackPosition, 4);
-                AxisData.ActualVelocity = Math.Round(allStatus.ActualVelocity, 4);
-                AxisData.PositionError = Math.Round(allStatus.PositionError, 4);
-                AxisData.AxisFaultStatus = allStatus.AxisFaultStatus;
+                AxisData.ReferencePosition = Math.Round(_AcsControllerService.ReferencePosition(AxisData.AxisNo), 4);
+                AxisData.FeedbackPosition = Math.Round(_AcsControllerService.FeedbackPosition(AxisData.AxisNo), 4);
+                AxisData.ActualVelocity = Math.Round(_AcsControllerService.ActualVelocity(AxisData.AxisNo), 4);
+                AxisData.PositionError = Math.Round(_AcsControllerService.PositionError(AxisData.AxisNo), 4);
+                AxisData.FaultStatus = _AcsControllerService.FaultStatus(AxisData.AxisNo);
 
                 if (!IsWriteMode)
                 {
-                    AxisData.Velocity = Math.Round(_AcsControllerService.GetAxisVelocity(AxisData.AxisNo), 4);
-                    AxisData.Acceleration = Math.Round(_AcsControllerService.GetAxisAcceleration(AxisData.AxisNo), 4);
-                    AxisData.Deceleration = Math.Round(_AcsControllerService.GetAxisDeceleration(AxisData.AxisNo), 4);
-                    AxisData.Kill_Deceleration = Math.Round(_AcsControllerService.GetAxisKillDeceleration(AxisData.AxisNo), 4);
-                    AxisData.Jerk = Math.Round(_AcsControllerService.GetAxisJerk(AxisData.AxisNo), 4);
+                    AxisData.Velocity = Math.Round(_AcsControllerService.ActualVelocity(AxisData.AxisNo), 4);
+                    AxisData.Acceleration = Math.Round(_AcsControllerService.Acceleration(AxisData.AxisNo), 4);
+                    AxisData.Deceleration = Math.Round(_AcsControllerService.Deceleration(AxisData.AxisNo), 4);
+                    AxisData.Kill_Deceleration = Math.Round(_AcsControllerService.KillDeceleration(AxisData.AxisNo), 4);
+                    AxisData.Jerk = Math.Round(_AcsControllerService.Jerk(AxisData.AxisNo), 4);
                     OnPropertyChanged(nameof(AxisData));
                 }
             }
             catch (Exception ex)
             {
-                // 應該記錄錯誤，而不是每次都彈出 MessageBox
                 _Messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
-                // 可以考慮在這裡停止 Timer 或嘗試重新連接
-                // _monitorTimer.Stop();
-                // IsConnected = false; // 觸發狀態更新
             }
         }
 

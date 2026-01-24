@@ -166,6 +166,10 @@ namespace Win_ACSController_472.Model
                 var fvelArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("FVEL", ProgramBuffer.ACSC_NONE, start, end));
                 var faultArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, start, end));
                 var flagArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("MFLAGS", ProgramBuffer.ACSC_NONE, start, end));
+                var accArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("ACC", ProgramBuffer.ACSC_NONE, start, end));
+                var decArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("DEC", ProgramBuffer.ACSC_NONE, start, end));
+                var kdecArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("KDEC", ProgramBuffer.ACSC_NONE, start, end));
+                var jerkArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("JERK", ProgramBuffer.ACSC_NONE, start, end));
 
                 // --- 將數據塞入快取 (根據您提供的 bit 邏輯) ---
                 for (int i = start; i <= end; i++)
@@ -179,6 +183,7 @@ namespace Win_ACSController_472.Model
                     {
                         AxisNo = axis,
                         // 參考您提供的 bit 定義
+                        MotorStatus = mst,
                         IsEnable = IsBitSet(mst, 0),
                         IsInPosition = IsBitSet(mst, 4),
                         IsMoving = IsBitSet(mst, 5),
@@ -188,8 +193,13 @@ namespace Win_ACSController_472.Model
                         FeedbackPosition = fposArray[i],
                         PositionError = peArray[i],
                         ActualVelocity = fvelArray[i],
+                        Acceleration = accArray[i],
+                        Deceleration = decArray[i],
+                        Kill_Deceleration = kdecArray[i],
+                        Jerk = jerkArray[i],
 
                         // 參考您提供的 FAULT bit 定義
+                        FaultStatus = fault,
                         RightLimit = IsBitSet(fault, 0),
                         LeftLimit = IsBitSet(fault, 1),
                         SoftwareRightLimit = IsBitSet(fault, 5),
@@ -657,6 +667,8 @@ namespace Win_ACSController_472.Model
         {
             _IsMovingList = new bool[MaxAxes];
             _IsInPosList = new bool[MaxAxes];
+            _IsAccList = new bool[MaxAxes];
+            _IsEnableList = new bool[MaxAxes];
             _fposCache = new double[MaxAxes];
         }
 
@@ -743,118 +755,6 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        // --- Axis Status and Parameters ---
-        public MotorStates GetAxisMotorState(Axis axis)
-        {
-            try
-            {
-                if (_isConnected)
-                {
-                    var m_nMotorState = _acs.GetMotorState(axis);
-                    if ((m_nMotorState & MotorStates.ACSC_MST_MOVE) != 0) return MotorStates.ACSC_MST_MOVE;
-                    if ((m_nMotorState & MotorStates.ACSC_MST_INPOS) != 0) return MotorStates.ACSC_MST_INPOS;
-                    if ((m_nMotorState & MotorStates.ACSC_MST_ACC) != 0) return MotorStates.ACSC_MST_ACC;
-                    if ((m_nMotorState & MotorStates.ACSC_MST_ENABLE) != 0) return MotorStates.ACSC_MST_ENABLE;
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"UpdateAxisMotorState Exception: {ex.Message}");
-            }
-            return MotorStates.ACSC_NONE;
-        }
-
-        public bool GetAxisIsMove(Axis axis)
-        {
-            if (!_isConnected) return false;
-            try
-            {
-                var m_nMotorState = _acs.GetMotorState(axis);
-                return (m_nMotorState & MotorStates.ACSC_MST_MOVE) == MotorStates.ACSC_MST_MOVE;
-            }
-            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} IsMove 失敗: {ex.Message}"); return false; }
-        }
-
-        public bool GetAxisACC(Axis axis)
-        {
-            if (!_isConnected) return false;
-            try
-            {
-                var m_nMotorState = _acs.GetMotorState(axis);
-                return (m_nMotorState & MotorStates.ACSC_MST_ACC) == MotorStates.ACSC_MST_ACC;
-            }
-            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} ACC 失敗: {ex.Message}"); return false; }
-        }
-
-        public bool GetAxisInPos(Axis axis)
-        {
-            if (!_isConnected) return false;
-            try
-            {
-                var m_nMotorState = _acs.GetMotorState(axis);
-                return (m_nMotorState & MotorStates.ACSC_MST_INPOS) == MotorStates.ACSC_MST_INPOS;
-            }
-            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} InPos 失敗: {ex.Message}"); return false; }
-        }
-
-        public double GetAxisReferencePosition(Axis axis) => _isConnected ? _acs.GetRPosition(axis) : 0.0;
-        public double GetAxisFeedbackPosition(Axis axis) 
-        {
-            double rtn = 0.0;
-            if (_isConnected)
-            {
-                try
-                {
-                    rtn = _acs.GetFPosition(axis);
-                }
-                catch (Exception ex)
-                {
-                    Trace.TraceError($"讀取軸 {axis} FPOS 失敗: {ex.Message}");
-                }
-            }
-            return rtn;
-        }
-
-        public double GetAxisPositionError(Axis axis)
-        {
-            if (!_isConnected) return 0.0;
-            try
-            {
-                return (double)_acs.ReadVariable("PE", ProgramBuffer.ACSC_NONE, (int)axis, (int)axis);
-            }
-            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} PE 失敗: {ex.Message}"); return 0.0; }
-        }
-
-        public double GetAxisFeedbackVelocity(Axis axis)
-        {
-            if (!_isConnected) return 0.0;
-            try
-            {
-                return (double)_acs.ReadVariable("FVEL", ProgramBuffer.ACSC_NONE, (int)axis, (int)axis);
-            }
-            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} FVEL 失敗: {ex.Message}"); return 0.0; }
-        }
-
-        public int GetAxisFaultStatus(Axis axis)
-        {
-            if (!_isConnected) return 0;
-            try
-            {
-                // 假設 FAULT 變數是一個陣列，需要用 ReadVariableVector 或 ReadVariable(..., axis, axis)
-                object faultVar = _acs.ReadVariable("FAULT", ProgramBuffer.ACSC_NONE, (int)axis, (int)axis);
-                if (faultVar is int faultStatus) return faultStatus;
-                if (faultVar is double dblFault) return (int)dblFault; // 某些變數可能以 double 回傳
-                // 如果是陣列，需要處理
-                // object faultVector = _acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, 0, GetTotalAxes() -1);
-                // if (faultVector is Array arr && (int)axis < arr.Length) return (int)arr.GetValue((int)axis);
-
-            }
-            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} FAULT 失敗: {ex.Message}"); }
-            return 0;
-        }
-
-        public double GetAxisVelocity(Axis axis) => _isConnected ? _acs.GetVelocity(axis) : 0.0;
-
         public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
         {
             if (!_isConnected) return;
@@ -885,213 +785,36 @@ namespace Win_ACSController_472.Model
         }
         // 類似地實作 Get/Set Acceleration, Deceleration, KillDeceleration, Jerk
 
-        public double GetAxisAcceleration(Axis axis) => _isConnected ? _acs.GetAcceleration(axis) : 0.0;
         public void SetAxisAcceleration(Axis axis, double acceleration, bool immediate = true)
         {
             if (!_isConnected) return;
             if (immediate) _acs.SetAccelerationImm(axis, acceleration); else _acs.SetAcceleration(axis, acceleration);
         }
 
-        public double GetAxisDeceleration(Axis axis) => _isConnected ? _acs.GetDeceleration(axis) : 0.0;
         public void SetAxisDeceleration(Axis axis, double deceleration, bool immediate = true)
         {
             if (!_isConnected) return;
             if (immediate) _acs.SetDecelerationImm(axis, deceleration); else _acs.SetDeceleration(axis, deceleration);
         }
 
-        public double GetAxisKillDeceleration(Axis axis) => _isConnected ? _acs.GetKillDeceleration(axis) : 0.0;
         public void SetAxisKillDeceleration(Axis axis, double killDeceleration, bool immediate = true)
         {
             if (!_isConnected) return;
             if (immediate) _acs.SetKillDecelerationImm(axis, killDeceleration); else _acs.SetKillDeceleration(axis, killDeceleration);
         }
 
-        public double GetAxisJerk(Axis axis) => _isConnected ? _acs.GetJerk(axis) : 0.0;
         public void SetAxisJerk(Axis axis, double jerk, bool immediate = true)
         {
             if (!_isConnected) return;
             if (immediate) _acs.SetJerkImm(axis, jerk); else _acs.SetJerk(axis, jerk);
         }
 
-        public AxisData GetAllAxisStatus(Axis axis)
+        public AxisData GetAxisStatus(Axis axis)
         {
             if (!_isConnected) return null;
             try
             {
-                // 透過一個 Transaction 指令，用 '?' 查詢多個變數，用 CR (Chr(13)) 分隔
-                // ACS 會返回一個多行的字串，每行是對應變數的值
-                int axisIndex = (int)axis;
-                string command = $"?MST({axisIndex}),RPOS({axisIndex}),FPOS({axisIndex}),PE({axisIndex}),FVEL({axisIndex}),FAULT({axisIndex})";
-                //?MST(0),RPOS(0),FPOS(0),PE(0),FVEL(0),FAULT(0)
-                string response = _acs.Transaction(command);
-
-                // 解析回應字串
-                string[] values = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                if (values.Length >= 6)
-                {
-                    var axisData = new AxisData() { AxisNo = axis };
-                    for (int i = 0; i < values.Length; i++)
-                    {
-                        string sNo = values[i].Substring(0, 3).Trim();
-                        string sFlag = values[i].Substring(4, 3).Trim();
-                        switch (i)
-                        {
-                            case 0: axisData.IsEnable = sFlag == "ON"; break;
-                            case 2: axisData.IsInPosition = sFlag == "ON"; break;
-                            case 3: axisData.IsMoving = sFlag == "ON"; break;
-                            case 4: axisData.IsAccelerating = sFlag == "ON"; break;
-                            case 16: axisData.SoftwareRightLimit = sFlag == "ON"; break;
-                            case 17: axisData.SoftwareLeftLimit = sFlag == "ON"; break;
-                            case 8: axisData.ReferencePosition = double.Parse(values[i].Trim()); break;
-                            case 9: axisData.FeedbackPosition = double.Parse(values[i].Trim()); break;
-                            case 10: axisData.ActualVelocity = double.Parse(values[i].Trim()); break;
-                            case 11: axisData.PositionError = double.Parse(values[i].Trim()); break;
-                            case 12: axisData.RightLimit = sFlag == "ON"; break;
-                            case 13: axisData.LeftLimit = sFlag == "ON"; break;
-                        }
-                        if (i >= 12 && i <= 30)
-                        {
-                            if(sFlag == "ON")
-                            {
-                                axisData.AxisFaultStatus = int.Parse(sNo);
-                            }
-                        }
-                    }
-                    return axisData;
-                }
-            }
-            catch (Exception ex)
-            {
-                Trace.TraceError($"批次讀取軸 {axis} 狀態失敗: {ex.Message}");
-            }
-            return null;
-        }
-
-        public AxisData GetAxisProfiles(Axis axis)
-        {
-            if (!_isConnected) return null;
-            try
-            {
-                // 透過一個 Transaction 指令，用 '?' 查詢多個變數，用 CR (Chr(13)) 分隔
-                // ACS 會返回一個多行的字串，每行是對應變數的值
-                int axisIndex = (int)axis;
-                string command = $"?VEL({axisIndex}),RPOS({axisIndex}),FPOS({axisIndex}),PE({axisIndex}),FVEL({axisIndex}),FAULT({axisIndex})";
-                string response = _acs.Transaction(command);
-
-                // 解析回應字串
-                string[] values = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
-                if (values.Length >= 6)
-                {
-                    return new AxisData
-                    {
-                        MotorStates = (MotorStates)int.Parse(values[0]),
-                        ReferencePosition = double.Parse(values[1]),
-                        FeedbackPosition = double.Parse(values[2]),
-                        PositionError = double.Parse(values[3]),
-                        Velocity = double.Parse(values[4]),
-                        AxisFaultStatus = int.Parse(values[5])
-                    };
-                }
-            }
-            catch (Exception ex)
-            {
-                Trace.TraceError($"批次讀取軸 {axis} 狀態失敗: {ex.Message}");
-            }
-            return null;
-        }
-
-        public AxisData GetCombinedStatus(Axis axis)
-        {
-            if (!_isConnected) return null;
-
-            try
-            {
-                int mst = GetMotorStateSafe(axis);
-                double fpos = GetVariable("FPOS", ProgramBuffer.ACSC_NONE, axis);
-                double rpos = GetVariable("RPOS", ProgramBuffer.ACSC_NONE, axis);
-                double pe = GetVariable("PE", ProgramBuffer.ACSC_NONE, axis);
-                double fvel = GetVariable("FVEL", ProgramBuffer.ACSC_NONE, axis);
-                int fault = GetVariableAsInt("FAULT", ProgramBuffer.ACSC_NONE, axis);
-                
-                return new AxisData
-                {
-                    AxisNo = axis,
-                    IsEnable = IsBitSet(mst, 0),
-                    IsInPosition = IsBitSet(mst, 4),
-                    IsMoving = IsBitSet(mst, 5),
-                    IsAccelerating = IsBitSet(mst, 6),
-                    ReferencePosition = rpos,
-                    FeedbackPosition = fpos,
-                    PositionError = pe,
-                    ActualVelocity = fvel,
-                    RightLimit = IsBitSet(fault, 0),         // #RL
-                    LeftLimit = IsBitSet(fault, 1),          // #LL
-                    SoftwareRightLimit = IsBitSet(fault, 5), // #SRL
-                    SoftwareLeftLimit = IsBitSet(fault, 6),  // #SLL
-                };
-                /*?MST(0)
-                  0 ON  Enabled (#ENABLED)
-                  1 OFF Open Loop (#OPEN)
-                  4 ON  In Position (#INPOS)
-                  5 OFF Moving (#MOVE)
-                  6 OFF Accelerating (#ACC)
-                 25 OFF Settled In Radius 1 (#INTARGA)
-                 26 OFF Settled In Radius 2 (#INTARGB)
-                 27 OFF Settled In Radius 3 (#INTARGC)
-                ?MFLAGS(0)
-                  0 OFF Dummy Axis (#DUMMY)
-                  1 OFF Open Loop Control (#OPEN)
-                  2 OFF Microstepper mode (#MICRO)
-                  3 ON  Homing OK (Absolute Feedback) (#HOME)
-                  4 OFF P/D Stepper (#STEPPER)
-                  5 OFF Stepper-To-Encoder Loop (#ENCLOOP)
-                  6 OFF Stepper with Encoder Feedback (#STEPENC)
-                  7 OFF NanoMotion Piezoceramic Motor (#NANO)
-                  8 ON  Brushless Motor (#BRUSHL)
-                  9 ON  Brushless Commutation OK (#BRUSHOK)
-                 10 OFF 2 Phase Motor (#PHASE2)
-                 11 OFF Dynamic Brake Mode (#DBRAKE)
-                 12 OFF Invert Encoder Direction (#INVENC)
-                 13 OFF Invert Driver Output (#INVDOUT)
-                 14 ON  Enable Notch Filter (#NOTCH)
-                 15 OFF Disable Second Order Filter (#NOFILT)
-                 16 ON  Enable BI-Quad Filter (#BI_QUAD)
-                 17 ON  Default Connection (#DEFCON)
-                 18 OFF Fast Sin-Cos (#FASTSC)
-                 19 ON  Protracted ENABLE (#ENMOD)
-                 20 OFF Dual Loop Control (#DUALLOOP)
-                 21 ON  Linear Motor (#LINEAR)
-                 22 OFF Absolute Encoder Commutation (#ABSCOMM)
-                 23 OFF Mechanical Brake (#BRAKE)
-                 24 OFF Remote HSSI Drive (#HSSI)
-                 25 OFF Gantry (#GANTRY)
-                 26 OFF Enable BI-Quad1 Filter (#BI_QUAD1)
-                 27 ON  Hall Commutation (#HALL)
-                 28 ON  Invert Hall Direction (#INVHALL)
-                 29 OFF Modulo Axis (#MODULO)
-                 30 ON  User Bit 1 (#USER1)
-                 31 OFF User Bit 2 (#USER2)
-                ?FAULT(0)
-                  0 OFF Hardware Right Limit (#RL)
-                  1 OFF Hardware Left Limit (#LL)
-                  2 OFF Network Error (#NT)
-                  4 OFF Motor Overheat (#HOT)
-                  5 OFF Software Right Limit (#SRL)
-                  6 OFF Software Left Limit (#SLL)
-                  7 OFF Encoder 1 Not Connected (#ENCNC)
-                  8 OFF Encoder 2 Not Connected (#ENC2NC)
-                  9 OFF Drive Fault (#DRIVE)
-                 10 OFF Encoder 1 Error (#ENC)
-                 11 OFF Encoder 2 Error (#ENC2)
-                 12 OFF Non-Critical Pos. Error (#PE)
-                 13 OFF Critical Position Error (#CPE)
-                 14 OFF Velocity Limit (#VL)
-                 15 OFF Acceleration Limit (#AL)
-                 16 OFF Drive/Motor Overcurrent (#CL)
-                 17 OFF Servo Processor Alarm (#SP)
-                 18 OFF Safe Torque Off (#STO)
-                 20 OFF HSSI Not Connected (#HSSINC)
-                */
+                return _axisStatusCache[axis];
             }
             catch { return null; }
         }
@@ -1112,8 +835,82 @@ namespace Win_ACSController_472.Model
 
         public bool IsMoving(Axis axis)
         {
-            if (!_isConnected || _IsMovingList == null) return false; 
-            return _IsMovingList[(int)axis];
+            return _isConnected && _axisStatusCache[axis].IsMoving;
+        }
+
+        public bool IsAccelerating(Axis axis)
+        {
+            return _isConnected && _axisStatusCache[axis].IsAccelerating;
+        }
+
+        public bool IsInPosition(Axis axis)
+        {
+            return _isConnected && _axisStatusCache[axis].IsInPosition;
+        }
+
+        public bool IsEnabled(Axis axis)
+        {
+            return _isConnected && _axisStatusCache[axis].IsEnable;
+        }
+
+        public double ActualVelocity(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].ActualVelocity;
+        }
+
+        public double Acceleration(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].Acceleration;
+        }
+
+        public double Deceleration(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].Deceleration;
+        }
+
+        public double KillDeceleration(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].Kill_Deceleration;
+        }
+
+        public double Jerk(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].Jerk;
+        }
+
+        public double ReferencePosition(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].ReferencePosition;
+        }
+
+        public double FeedbackPosition(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].FeedbackPosition;
+        }
+
+        public double PositionError(Axis axis)
+        {
+            if (!_isConnected) return 0.0;
+            return _axisStatusCache[axis].PositionError;
+        }
+
+        public int FaultStatus(Axis axis)
+        {
+            if (!_isConnected) return -1;
+            return _axisStatusCache[axis].FaultStatus;
+        }
+
+        public int MotorStatus(Axis axis)
+        {
+            if (!_isConnected) return -1;
+            return _axisStatusCache[axis].MotorStatus;
         }
 
         public int GetMotorStateSafe(Axis axis)
@@ -1367,12 +1164,11 @@ namespace Win_ACSController_472.Model
                 foreach (var ax in effectiveAxes)
                 {
                     // 直接讀變數（你已經有 GetVariable / 快取也可，但為了這段使用即時性，直接讀 FVEL/PE/MST 最穩）
-                    var mst = GetMotorStateSafe(ax);
-                    var fvel = GetVariable("FVEL", ProgramBuffer.ACSC_NONE, ax);
-                    var pe = GetVariable("PE", ProgramBuffer.ACSC_NONE, ax);
+                    var fvel =  ActualVelocity(ax);
+                    var pe = PositionError(ax);
 
-                    bool inpos = (mst & (int)MotorStates.ACSC_MST_INPOS) == (int)MotorStates.ACSC_MST_INPOS;
-                    bool notMoving = (mst & (int)MotorStates.ACSC_MST_MOVE) != (int)MotorStates.ACSC_MST_MOVE;
+                    bool inpos = IsInPosition(ax);
+                    bool notMoving = !IsMoving(ax);
 
                     if (!(notMoving && inpos && Math.Abs(fvel) <= velThreshold && Math.Abs(pe) <= peThreshold))
                     {

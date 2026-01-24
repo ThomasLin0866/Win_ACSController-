@@ -168,7 +168,7 @@ namespace Win_ACSController_472.Model
                     {
                         if (_axis != Axis.ACSC_NONE && _position > 0)
                         {
-                            var axisVel = _acs.GetAxisVelocity(_axis);
+                            var axisVel = _acs.ActualVelocity(_axis);
                             if (axisVel != _position)
                             {
                                 if (_waitUntilAxisStop)
@@ -185,7 +185,7 @@ namespace Win_ACSController_472.Model
                         }
                         if (_dependencyAxis != Axis.ACSC_NONE && _dependencyPosition > 0)
                         {
-                            var dependencyAxisVel = _acs.GetAxisVelocity(_dependencyAxis);
+                            var dependencyAxisVel = _acs.ActualVelocity(_dependencyAxis);
                             if (dependencyAxisVel != _dependencyPosition)
                             {
                                 if (_waitUntilAxisStop)
@@ -306,7 +306,7 @@ namespace Win_ACSController_472.Model
         {
             _acs.MoveAxesToPoint(_axes, _positions);
             int waitCount = 0;
-            while ((_acs.GetAxisMotorState(_axes[0]) != MotorStates.ACSC_MST_MOVE || _acs.GetAxisMotorState(_axes[1]) != MotorStates.ACSC_MST_MOVE) && waitCount < 100)
+            while ((!_acs.IsMoving(_axes[0]) || !_acs.IsMoving(_axes[1])) && waitCount < 100)
             {
                 await Task.Delay(10, token);
                 waitCount++;
@@ -318,7 +318,7 @@ namespace Win_ACSController_472.Model
                 anyMoving = false;
                 foreach (var axis in _axes)
                 {
-                    if (_acs.GetAxisMotorState(axis) == MotorStates.ACSC_MST_MOVE)
+                    if (_acs.IsMoving(axis))
                     {
                         anyMoving = true;
                         break;
@@ -367,8 +367,7 @@ namespace Win_ACSController_472.Model
             _acs.RunBufferProgram(programBuffer);
             while (true)
             {
-                var axisData = _acs.GetAllAxisStatus(_axis);
-                if (null != axisData && !axisData.IsMoving)
+                if (!_acs.IsMoving(_axis))
                     break;
                 if (token.IsCancellationRequested)
                 {

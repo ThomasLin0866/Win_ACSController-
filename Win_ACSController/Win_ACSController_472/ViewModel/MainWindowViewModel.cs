@@ -912,11 +912,11 @@ namespace Win_ACSController_472.ViewModel
         {
             if (IsConnected)
             {
-                Vel = Math.Round(_acsControllerService.GetAxisVelocity((Axis)AxisNo),4);
-                Acc = Math.Round(_acsControllerService.GetAxisAcceleration((Axis)AxisNo), 4);
-                Dec = Math.Round(_acsControllerService.GetAxisDeceleration((Axis)AxisNo), 4);
-                Kdec = Math.Round(_acsControllerService.GetAxisKillDeceleration((Axis)AxisNo), 4);
-                Jerk = Math.Round(_acsControllerService.GetAxisJerk((Axis)AxisNo), 4);
+                Vel = Math.Round(_acsControllerService.ActualVelocity((Axis)AxisNo),4);
+                Acc = Math.Round(_acsControllerService.Acceleration((Axis)AxisNo), 4);
+                Dec = Math.Round(_acsControllerService.Deceleration((Axis)AxisNo), 4);
+                Kdec = Math.Round(_acsControllerService.KillDeceleration((Axis)AxisNo), 4);
+                Jerk = Math.Round(_acsControllerService.Jerk((Axis)AxisNo), 4);
             }
         }
 
@@ -947,7 +947,7 @@ namespace Win_ACSController_472.ViewModel
             {
                 case MotionAxis.X:
                     {
-                        if((_acsControllerService.GetAxisMotorState(AxisX.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if(((MotorStates)_acsControllerService.MotorStatus(AxisX.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
@@ -968,8 +968,8 @@ namespace Win_ACSController_472.ViewModel
                     {
                         if (AxisY0.GroupNo == AxisY1.GroupNo && AxisY0.GroupNo != -1)
                         {
-                            if ((_acsControllerService.GetAxisMotorState(AxisY0.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0
-                                && (_acsControllerService.GetAxisMotorState(AxisY1.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                            if (((MotorStates)_acsControllerService.MotorStatus(AxisY0.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0
+                                && ((MotorStates)_acsControllerService.MotorStatus(AxisY1.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                             {
                                 Axis[] axes = new Axis[] { AxisY0.AxisNo, AxisY1.AxisNo, Axis.ACSC_NONE };
                                 double[] pos_dis = new double[] { AxisY0.Position_Distance, AxisY1.Position_Distance, 0 };
@@ -1008,7 +1008,7 @@ namespace Win_ACSController_472.ViewModel
                     }
                 case MotionAxis.Z:
                     {
-                        if ((_acsControllerService.GetAxisMotorState(AxisZ.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (((MotorStates)_acsControllerService.MotorStatus(AxisZ.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
@@ -1027,7 +1027,7 @@ namespace Win_ACSController_472.ViewModel
                     }
                 case MotionAxis.R:
                     {
-                        if ((_acsControllerService.GetAxisMotorState(AxisR.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (((MotorStates)_acsControllerService.MotorStatus(AxisR.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
@@ -1071,7 +1071,7 @@ namespace Win_ACSController_472.ViewModel
             {
                 case MotionAxis.X:
                     {
-                        if ((_acsControllerService.GetAxisMotorState(AxisX.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (((MotorStates)_acsControllerService.MotorStatus(AxisX.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
@@ -1092,8 +1092,8 @@ namespace Win_ACSController_472.ViewModel
                     {
                         if (AxisY0.GroupNo == AxisY1.GroupNo && AxisY0.GroupNo != -1)
                         {
-                            if ((_acsControllerService.GetAxisMotorState(AxisY0.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0
-                                && (_acsControllerService.GetAxisMotorState(AxisY1.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                            if (((MotorStates)_acsControllerService.MotorStatus(AxisY0.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0
+                                && ((MotorStates)_acsControllerService.MotorStatus(AxisY1.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                             {
                                 Axis[] axes = new Axis[] { AxisY0.AxisNo, AxisY1.AxisNo, Axis.ACSC_NONE };
                                 double[] pos_dis = new double[] { AxisY0.Position_Distance, AxisY1.Position_Distance, 0 };
@@ -1132,7 +1132,7 @@ namespace Win_ACSController_472.ViewModel
                     }
                 case MotionAxis.Z:
                     {
-                        if ((_acsControllerService.GetAxisMotorState(AxisZ.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (((MotorStates)_acsControllerService.MotorStatus(AxisZ.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {
@@ -1151,7 +1151,7 @@ namespace Win_ACSController_472.ViewModel
                     }
                 case MotionAxis.R:
                     {
-                        if ((_acsControllerService.GetAxisMotorState(AxisR.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
+                        if (((MotorStates)_acsControllerService.MotorStatus(AxisR.AxisNo) & MotorStates.ACSC_MST_ENABLE) != 0)
                         {
                             if (axisData.MotionForward == MotionForward.Halt)
                             {

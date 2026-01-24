@@ -40,7 +40,8 @@ namespace Win_ACSController_472.Model
         public bool RightLimit { get; set; } = false;
         public bool LeftLimit { get; set; } = false;
 
-        public int AxisFaultStatus { get; set; } = 0;
+        public int FaultStatus { get; set; } = 0;
+        public int MotorStatus { get; set; } = 0;
 
         public bool IsWriteable {  get; set; } = false;
         public double ReferencePosition { get; set; } = 0.0;
