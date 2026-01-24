@@ -165,6 +165,7 @@ namespace Win_ACSController_472.Model
                 var peArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("PE", ProgramBuffer.ACSC_NONE, start, end));
                 var fvelArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("FVEL", ProgramBuffer.ACSC_NONE, start, end));
                 var faultArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, start, end));
+                var flagArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("MFLAGS", ProgramBuffer.ACSC_NONE, start, end));
 
                 // --- 將數據塞入快取 (根據您提供的 bit 邏輯) ---
                 for (int i = start; i <= end; i++)
@@ -172,6 +173,7 @@ namespace Win_ACSController_472.Model
                     Axis axis = (Axis)i;
                     int mst = mstArray[i];
                     int fault = faultArray[i];
+                    int flag = flagArray[i];
 
                     var data = new AxisData
                     {
@@ -191,14 +193,86 @@ namespace Win_ACSController_472.Model
                         RightLimit = IsBitSet(fault, 0),
                         LeftLimit = IsBitSet(fault, 1),
                         SoftwareRightLimit = IsBitSet(fault, 5),
-                        SoftwareLeftLimit = IsBitSet(fault, 6)
+                        SoftwareLeftLimit = IsBitSet(fault, 6),
+
+                        IsHoming = IsBitSet(flag, 3),
+                        IsBrushlessCommutation = IsBitSet(flag, 9),
                     };
+
+                    /*?MST(0)
+                  0 ON  Enabled (#ENABLED)
+                  1 OFF Open Loop (#OPEN)
+                  4 ON  In Position (#INPOS)
+                  5 OFF Moving (#MOVE)
+                  6 OFF Accelerating (#ACC)
+                 25 OFF Settled In Radius 1 (#INTARGA)
+                 26 OFF Settled In Radius 2 (#INTARGB)
+                 27 OFF Settled In Radius 3 (#INTARGC)
+                    */
+                    /* ?FAULT(0)
+                  0 OFF Hardware Right Limit (#RL)
+                  1 OFF Hardware Left Limit (#LL)
+                  2 OFF Network Error (#NT)
+                  4 OFF Motor Overheat (#HOT)
+                  5 OFF Software Right Limit (#SRL)
+                  6 OFF Software Left Limit (#SLL)
+                  7 OFF Encoder 1 Not Connected (#ENCNC)
+                  8 OFF Encoder 2 Not Connected (#ENC2NC)
+                  9 OFF Drive Fault (#DRIVE)
+                 10 OFF Encoder 1 Error (#ENC)
+                 11 OFF Encoder 2 Error (#ENC2)
+                 12 OFF Non-Critical Pos. Error (#PE)
+                 13 OFF Critical Position Error (#CPE)
+                 14 OFF Velocity Limit (#VL)
+                 15 OFF Acceleration Limit (#AL)
+                 16 OFF Drive/Motor Overcurrent (#CL)
+                 17 OFF Servo Processor Alarm (#SP)
+                 18 OFF Safe Torque Off (#STO)
+                 20 OFF HSSI Not Connected (#HSSINC)
+                */
+                    /* ?MFLAGS(0)
+                  0 OFF Dummy Axis (#DUMMY)
+                  1 OFF Open Loop Control (#OPEN)
+                  2 OFF Microstepper mode (#MICRO)
+                  3 ON  Homing OK (Absolute Feedback) (#HOME)
+                  4 OFF P/D Stepper (#STEPPER)
+                  5 OFF Stepper-To-Encoder Loop (#ENCLOOP)
+                  6 OFF Stepper with Encoder Feedback (#STEPENC)
+                  7 OFF NanoMotion Piezoceramic Motor (#NANO)
+                  8 ON  Brushless Motor (#BRUSHL)
+                  9 ON  Brushless Commutation OK (#BRUSHOK)
+                 10 OFF 2 Phase Motor (#PHASE2)
+                 11 OFF Dynamic Brake Mode (#DBRAKE)
+                 12 OFF Invert Encoder Direction (#INVENC)
+                 13 OFF Invert Driver Output (#INVDOUT)
+                 14 ON  Enable Notch Filter (#NOTCH)
+                 15 OFF Disable Second Order Filter (#NOFILT)
+                 16 ON  Enable BI-Quad Filter (#BI_QUAD)
+                 17 ON  Default Connection (#DEFCON)
+                 18 OFF Fast Sin-Cos (#FASTSC)
+                 19 ON  Protracted ENABLE (#ENMOD)
+                 20 OFF Dual Loop Control (#DUALLOOP)
+                 21 ON  Linear Motor (#LINEAR)
+                 22 OFF Absolute Encoder Commutation (#ABSCOMM)
+                 23 OFF Mechanical Brake (#BRAKE)
+                 24 OFF Remote HSSI Drive (#HSSI)
+                 25 OFF Gantry (#GANTRY)
+                 26 OFF Enable BI-Quad1 Filter (#BI_QUAD1)
+                 27 ON  Hall Commutation (#HALL)
+                 28 ON  Invert Hall Direction (#INVHALL)
+                 29 OFF Modulo Axis (#MODULO)
+                 30 ON  User Bit 1 (#USER1)
+                 31 OFF User Bit 2 (#USER2)
+                    */
 
                     // 更新到 ConcurrentDictionary
                     _axisStatusCache[axis] = data;
 
                     // 同時更新您之前的 bool[] 陣列 (如果其他地方有用到)
                     if (_IsMovingList != null) _IsMovingList[i] = data.IsMoving;
+                    if (_IsInPosList != null) _IsInPosList[i] = data.IsInPosition;
+                    if (_IsAccList != null) _IsAccList[i] = data.IsAccelerating;
+                    if (_IsEnableList != null) _IsEnableList[i] = data.IsEnable;
                 }
             }
             catch { /* 處理斷線或通訊錯誤 */ }
@@ -586,42 +660,6 @@ namespace Win_ACSController_472.Model
             _fposCache = new double[MaxAxes];
         }
 
-        public void StartStatusBackgroundLoop()
-        {
-            Task.Run(async () =>
-            {
-                while (_isConnected)
-                {
-                    try
-                    {
-                        // 使用 ReadVariableAsVector 批量讀取 (一次拿 8 個軸)
-                        // 這樣通訊次數從 48 次降到 6 次
-                        var mstArray = (int[])_acs.ReadVariableAsVector("MST", ProgramBuffer.ACSC_NONE, 0, 7);
-                        var fposArray = (double[])_acs.ReadVariableAsVector("FPOS", ProgramBuffer.ACSC_NONE, 0, 7);
-                        var faultArray = (int[])_acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, 0, 7);
-                        // ... 其他變數比照辦理
-
-                        for (int i = 0; i <= 7; i++)
-                        {
-                            Axis ax = (Axis)i;
-                            _axisStatusCache[ax] = new AxisData
-                            {
-                                AxisNo = ax,
-                                IsMoving = (mstArray[i] & (1 << 5)) != 0, // 參考您的 Bit 5
-                                IsInPosition = (mstArray[i] & (1 << 4)) != 0,
-                                FeedbackPosition = fposArray[i],
-                                RightLimit = (faultArray[i] & (1 << 0)) != 0
-                                // ... 填入其餘欄位
-                            };
-                        }
-                    }
-                    catch { /* 忽略通訊抖動 */ }
-
-                    await Task.Delay(30); // 這裡的 Delay 決定更新率
-                }
-            });
-        }
-
         public void CloseConnection()
         {
             if (_isConnected)
@@ -724,17 +762,6 @@ namespace Win_ACSController_472.Model
                 Debug.WriteLine($"UpdateAxisMotorState Exception: {ex.Message}");
             }
             return MotorStates.ACSC_NONE;
-        }
-
-        public bool GetAxisEnabled(Axis axis)
-        {
-            if (!_isConnected) return false;
-            try
-            {
-                var m_nMotorState = _acs.GetMotorState(axis);
-                return (m_nMotorState & MotorStates.ACSC_MST_ENABLE) == MotorStates.ACSC_MST_ENABLE;
-            }
-            catch (Exception ex) { Trace.TraceError($"讀取軸 {axis} Enabled 失敗: {ex.Message}"); return false; }
         }
 
         public bool GetAxisIsMove(Axis axis)
@@ -1011,6 +1038,39 @@ namespace Win_ACSController_472.Model
                  25 OFF Settled In Radius 1 (#INTARGA)
                  26 OFF Settled In Radius 2 (#INTARGB)
                  27 OFF Settled In Radius 3 (#INTARGC)
+                ?MFLAGS(0)
+                  0 OFF Dummy Axis (#DUMMY)
+                  1 OFF Open Loop Control (#OPEN)
+                  2 OFF Microstepper mode (#MICRO)
+                  3 ON  Homing OK (Absolute Feedback) (#HOME)
+                  4 OFF P/D Stepper (#STEPPER)
+                  5 OFF Stepper-To-Encoder Loop (#ENCLOOP)
+                  6 OFF Stepper with Encoder Feedback (#STEPENC)
+                  7 OFF NanoMotion Piezoceramic Motor (#NANO)
+                  8 ON  Brushless Motor (#BRUSHL)
+                  9 ON  Brushless Commutation OK (#BRUSHOK)
+                 10 OFF 2 Phase Motor (#PHASE2)
+                 11 OFF Dynamic Brake Mode (#DBRAKE)
+                 12 OFF Invert Encoder Direction (#INVENC)
+                 13 OFF Invert Driver Output (#INVDOUT)
+                 14 ON  Enable Notch Filter (#NOTCH)
+                 15 OFF Disable Second Order Filter (#NOFILT)
+                 16 ON  Enable BI-Quad Filter (#BI_QUAD)
+                 17 ON  Default Connection (#DEFCON)
+                 18 OFF Fast Sin-Cos (#FASTSC)
+                 19 ON  Protracted ENABLE (#ENMOD)
+                 20 OFF Dual Loop Control (#DUALLOOP)
+                 21 ON  Linear Motor (#LINEAR)
+                 22 OFF Absolute Encoder Commutation (#ABSCOMM)
+                 23 OFF Mechanical Brake (#BRAKE)
+                 24 OFF Remote HSSI Drive (#HSSI)
+                 25 OFF Gantry (#GANTRY)
+                 26 OFF Enable BI-Quad1 Filter (#BI_QUAD1)
+                 27 ON  Hall Commutation (#HALL)
+                 28 ON  Invert Hall Direction (#INVHALL)
+                 29 OFF Modulo Axis (#MODULO)
+                 30 ON  User Bit 1 (#USER1)
+                 31 OFF User Bit 2 (#USER2)
                 ?FAULT(0)
                   0 OFF Hardware Right Limit (#RL)
                   1 OFF Hardware Left Limit (#LL)

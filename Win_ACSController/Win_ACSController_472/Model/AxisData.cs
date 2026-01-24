@@ -32,6 +32,9 @@ namespace Win_ACSController_472.Model
         public bool IsPrePos { get; set; } = false;
         public bool IsInverse { get; set; } = false;
 
+        public bool IsHoming { get; set; } = false;
+        public bool IsBrushlessCommutation { get; set; } = false;
+
         public bool SoftwareRightLimit { get; set; } = false;
         public bool SoftwareLeftLimit { get; set; } = false;
         public bool RightLimit { get; set; } = false;

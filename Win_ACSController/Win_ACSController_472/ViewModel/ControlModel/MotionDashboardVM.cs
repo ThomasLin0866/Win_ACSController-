@@ -394,8 +394,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     }
                     if (ptrAxis != Axis.ACSC_NONE)
                     {
-                        bool ptrEnable = AcsControllerService.GetAxisEnabled(ptrAxis);
-                        if (ptrEnable)
+                        if (AxisDatas.FirstOrDefault(a => a.AxisNo == ptrAxis).IsEnable)
                         {
                             AcsControllerService.DisableAxis(ptrAxis);
                         }
@@ -419,15 +418,48 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 if (_ is string axis)
                 {
+                    AxisData _axis;
                     switch (axis)
                     {
-                        case "X": case "AxisX": 
-                            AcsControllerService.RunBufferProgram((ProgramBuffer)0);
-                            AxisFunction_MoveToPosition("X", 0);
+                        case "X": case "AxisX":
+                            _axis = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisX);
+                            if (_axis.IsBrushlessCommutation)
+                            {
+                                if (!_axis.IsHoming)
+                                {
+                                    _Messenger?.Send("Axis X 執行Home動作。");
+                                    AcsControllerService.RunBufferProgram(MotorHomeAxisXBuffer);
+                                }
+                                else
+                                {
+                                    _Messenger?.Send("Axis X 已完成Home動作，不須再次執行。");
+                                    return;
+                                }
+                            }
+                            else
+                            {
+                                _Messenger?.Send("Axis X BrushlessCommutation 未啟用。");
+                            }
                             break;
                         case "Y": case "AxisY":
-                            AcsControllerService.RunBufferProgram((ProgramBuffer)1);
-                            AxisFunction_MoveToPosition("Y", 0);
+                            _axis = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisY);
+                            if (_axis.IsBrushlessCommutation)
+                            {
+                                if (!_axis.IsHoming)
+                                {
+                                    _Messenger?.Send("Axis Y 執行Home動作。");
+                                    AcsControllerService.RunBufferProgram(MotorHomeAxisYBuffer);
+                                }
+                                else
+                                {
+                                    _Messenger?.Send("Axis Y 已完成Home動作，不須再次執行。");
+                                    return;
+                                }
+                            }
+                            else
+                            {
+                                _Messenger?.Send("Axis Y BrushlessCommutation 未啟用。");
+                            }
                             break;
                     }
                 }
