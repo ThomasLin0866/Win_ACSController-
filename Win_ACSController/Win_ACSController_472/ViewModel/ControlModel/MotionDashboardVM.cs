@@ -427,18 +427,18 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                             {
                                 if (!_axis.IsHoming)
                                 {
-                                    _Messenger?.Send("Axis X 執行Home動作。");
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisXBuffer}"));
                                     AcsControllerService.RunBufferProgram(MotorHomeAxisXBuffer);
                                 }
                                 else
                                 {
-                                    _Messenger?.Send("Axis X 已完成Home動作，不須再次執行。");
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 已完成Home動作，不須再次執行"));
                                     return;
                                 }
                             }
                             else
                             {
-                                _Messenger?.Send("Axis X BrushlessCommutation 未啟用。");
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} BrushlessCommutation 未啟用"));
                             }
                             break;
                         case "Y": case "AxisY":
@@ -447,18 +447,18 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                             {
                                 if (!_axis.IsHoming)
                                 {
-                                    _Messenger?.Send("Axis Y 執行Home動作。");
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisYBuffer}"));
                                     AcsControllerService.RunBufferProgram(MotorHomeAxisYBuffer);
                                 }
                                 else
                                 {
-                                    _Messenger?.Send("Axis Y 已完成Home動作，不須再次執行。");
+                                    _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 已完成Home動作，不須再次執行"));
                                     return;
                                 }
                             }
                             else
                             {
-                                _Messenger?.Send("Axis Y BrushlessCommutation 未啟用。");
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} BrushlessCommutation 未啟用"));
                             }
                             break;
                     }
