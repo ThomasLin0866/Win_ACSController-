@@ -648,7 +648,7 @@ namespace Win_ACSController_472.Model
             //StartStatusBackgroundLoop();
         }
 
-        public void InitializeAcsController(int axisNoMin = 0, int axisNoMax = 64)
+        public void InitializeAcsController(int axisNoMin = 0, int axisNoMax = 63)
         {
             _AxisNoMinIndex = axisNoMin;
             _AxisNoMaxIndex = axisNoMax;
@@ -825,81 +825,81 @@ namespace Win_ACSController_472.Model
 
         public bool IsMoving(Axis axis)
         {
-            return _isConnected && _axisStatusCache[axis].IsMoving;
+            return _isConnected && axis != Axis.ACSC_NONE && _axisStatusCache[axis].IsMoving;
         }
 
         public bool IsAccelerating(Axis axis)
         {
-            return _isConnected && _axisStatusCache[axis].IsAccelerating;
+            return _isConnected && axis != Axis.ACSC_NONE && _axisStatusCache[axis].IsAccelerating;
         }
 
         public bool IsInPosition(Axis axis)
         {
-            return _isConnected && _axisStatusCache[axis].IsInPosition;
+            return _isConnected && axis != Axis.ACSC_NONE && _axisStatusCache[axis].IsInPosition;
         }
 
         public bool IsEnabled(Axis axis)
         {
-            return _isConnected && _axisStatusCache[axis].IsEnable;
+            return _isConnected && axis != Axis.ACSC_NONE && _axisStatusCache[axis].IsEnable;
         }
 
         public double ActualVelocity(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].ActualVelocity;
         }
 
         public double Acceleration(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].Acceleration;
         }
 
         public double Deceleration(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].Deceleration;
         }
 
         public double KillDeceleration(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].Kill_Deceleration;
         }
 
         public double Jerk(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].Jerk;
         }
 
         public double ReferencePosition(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].ReferencePosition;
         }
 
         public double FeedbackPosition(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].FeedbackPosition;
         }
 
         public double PositionError(Axis axis)
         {
-            if (!_isConnected) return 0.0;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return 0.0;
             return _axisStatusCache[axis].PositionError;
         }
 
         public int FaultStatus(Axis axis)
         {
-            if (!_isConnected) return -1;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return -1;
             return _axisStatusCache[axis].FaultStatus;
         }
 
         public int MotorStatus(Axis axis)
         {
-            if (!_isConnected) return -1;
+            if (!_isConnected || axis == Axis.ACSC_NONE) return -1;
             return _axisStatusCache[axis].MotorStatus;
         }
 

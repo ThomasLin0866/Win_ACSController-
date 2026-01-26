@@ -25,7 +25,7 @@ namespace Win_ACSController_472
             _messenger = WeakReferenceMessenger.Default;
             _messenger.Register<string>(this);
             this.DataContext = new MainWindowViewModel(_messenger);
-            dashBoard.DataContext = (this.DataContext as MainWindowViewModel).MotionDashboardVM;
+            dashBoard.DataContext = (this.DataContext as MainWindowViewModel).MotionDashboardViewModel;
             dashBoard.SetMessenger(_messenger);
             dashBoard.SetAxisDatas((dashBoard.DataContext as MotionDashboardVM).AxisDatas);
         }

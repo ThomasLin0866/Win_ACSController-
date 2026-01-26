@@ -123,10 +123,10 @@
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <RadioButton GroupName="ChannelType" Content="TCP" Grid.Column="0" Grid.Row="0" IsChecked="{Binding IsTCP}"/>
+                <RadioButton GroupName="ChannelType" Content="TCP" Grid.Column="0" Grid.Row="0" IsChecked="{Binding IsTCP,FallbackValue=True}"/>
                 <TextBlock Text="Remote IP" Grid.Column="1" Grid.Row="0"/>
                 <TextBox Text="{Binding IP}" Grid.Column="2" Grid.Row="0"/>
-                <RadioButton GroupName="ChannelType" Content="Simulator" Grid.Column="0" Grid.Row="1" IsChecked="True"/>
+                <RadioButton GroupName="ChannelType" Content="Simulator" Grid.Column="0" Grid.Row="1" IsChecked="False"/>
                 <TextBlock Text="Port" Grid.Column="1" Grid.Row="1"/>
                 <TextBox Text="{Binding Port}" Grid.Column="2" Grid.Row="1"/>
                 <Button Content="Interface" Margin="8 4" Grid.Column="0" Grid.Row="2" Command="{Binding RaiseMotionShortCutCommand}"/>
@@ -332,10 +332,10 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <controls:AxisUserControl DataContext="{Binding AxisXControlViewModel}" Grid.Column="0" ClipToBounds="True"/>
-                <controls:AxisUserControl DataContext="{Binding AxisY0ControlViewModel}" Grid.Column="1" ClipToBounds="True"/>
-                <controls:AxisUserControl DataContext="{Binding AxisY1ControlViewModel}" Grid.Column="2" ClipToBounds="True"/>
-                <controls:AxisUserControl DataContext="{Binding AxisZControlViewModel}" Grid.Column="3" ClipToBounds="True"/>
-                <controls:AxisUserControl DataContext="{Binding AxisRControlViewModel}" Grid.Column="4" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisYControlViewModel}" Grid.Column="1" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisZControlViewModel}" Grid.Column="2" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisRControlViewModel}" Grid.Column="3" ClipToBounds="True"/>
+                <controls:AxisUserControl DataContext="{Binding AxisT1ControlViewModel}" Grid.Column="4" ClipToBounds="True"/>
             </Grid>
         </GroupBox>
         <GroupBox Header="Communication Terminal" Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="3">

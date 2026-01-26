@@ -131,24 +131,20 @@
         <Border Grid.Row="1">
             <StackPanel>
                 <Grid>
-                    <TextBlock Text="Pre_Pos" Width="70" HorizontalAlignment="Left"/>
-                    <ToggleButton IsChecked="{Binding AxisData.IsPrePos}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
-                </Grid>
-                <Grid>
                     <TextBlock Text="Moving" Width="70" HorizontalAlignment="Left"/>
-                    <ToggleButton IsChecked="{Binding AxisData.IsMoving}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
+                    <ToggleButton IsChecked="{Binding IsMoving}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="Accelerating" Width="70" HorizontalAlignment="Left"/>
-                    <ToggleButton IsChecked="{Binding AxisData.IsAccelerating}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
+                    <ToggleButton IsChecked="{Binding IsAccelerating}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="In Position" Width="70" HorizontalAlignment="Left"/>
-                    <ToggleButton IsChecked="{Binding AxisData.IsInPosition}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
+                    <ToggleButton IsChecked="{Binding IsInPosition}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="Enable" Width="70" HorizontalAlignment="Left"/>
-                    <ToggleButton IsChecked="{Binding AxisData.IsEnable}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
+                    <ToggleButton IsChecked="{Binding IsEnable}" Style="{StaticResource ColorStateToggleButtonStyle}" Margin="8 0" HorizontalAlignment="Right"/>
                 </Grid>
             </StackPanel>
         </Border>
@@ -159,27 +155,31 @@
             <StackPanel>
                 <Grid>
                     <TextBlock Text="RPOS" Width="60" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{Binding AxisData.ReferencePosition}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding ReferencePosition}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="FPOS" Width="60" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{Binding AxisData.FeedbackPosition}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding FeedbackPosition}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="FVEL" Width="60" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{Binding AxisData.ActualVelocity}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding ActualVelocity}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="PE" Width="60" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{Binding AxisData.PositionError}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding PositionError}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="Fault" Width="60" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{Binding AxisData.AxisFaultStatus}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding FaultStatus}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
+                </Grid>
+                <Grid>
+                    <TextBlock Text="Motor" Width="60" HorizontalAlignment="Left"/>
+                    <TextBlock Text="{Binding MotorStatus}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
                 </Grid>
                 <Grid>
                     <TextBlock Text="Group No" Height="17" Width="60" HorizontalAlignment="Left"/>
-                    <TextBlock Text="{Binding AxisData.GroupNo}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding GroupNo}" Foreground="Yellow" TextAlignment="Right" HorizontalAlignment="Right"/>
                 </Grid>
             </StackPanel>
         </Border>
