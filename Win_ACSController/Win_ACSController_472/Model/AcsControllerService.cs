@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
@@ -41,9 +42,11 @@ namespace Win_ACSController_472.Model
             this._messenger = messenger;
 
             _acs = new Api();
-
             _acs.PHYSICALMOTIONEND += OnAcsPhysicalMotionEnd;
             _acs.PROGRAMEND += OnAcsProgramEnd;
+            _acs.PEG += OnAcsPeg;
+            _acs.SYSTEMERROR += OnAcsSystemError;
+            _acs.INPUT += OnAcsInputChanged; ;
         }
 
         #region Fields
@@ -60,11 +63,14 @@ namespace Win_ACSController_472.Model
 
         private bool _IsTCP = true;
 
-        private const int MaxAxes = 8;
+        private int MaxAxes = 8;
         private bool[] _IsMovingList = null;
         private bool[] _IsInPosList = null;
         private bool[] _IsAccList = null;
         private bool[] _IsEnableList = null;
+
+        private int _AxisNoMinIndex = 0;
+        private int _AxisNoMaxIndex = 64;
 
         #endregion
 
@@ -154,30 +160,37 @@ namespace Win_ACSController_472.Model
             try
             {
                 // 定義要監控的軸範圍 (例如 0 到 7)
-                int start = 0;
-                int end = 5;
+                int start = _AxisNoMinIndex;
+                int end = _AxisNoMaxIndex;
 
                 // --- 核心優化：批量抓取所有必要的變數 ---
-                // 一次通訊拿回 8 軸的 MST, FPOS, RPOS, PE, FVEL, FAULT
-                var mstArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("MST", ProgramBuffer.ACSC_NONE, start, end));
-                var fposArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("FPOS", ProgramBuffer.ACSC_NONE, start, end));
-                var rposArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("RPOS", ProgramBuffer.ACSC_NONE, start, end));
-                var peArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("PE", ProgramBuffer.ACSC_NONE, start, end));
-                var fvelArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("FVEL", ProgramBuffer.ACSC_NONE, start, end));
-                var faultArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, start, end));
-                var flagArray = (int[])await Task.Run(() => _acs.ReadVariableAsVector("MFLAGS", ProgramBuffer.ACSC_NONE, start, end));
-                var accArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("ACC", ProgramBuffer.ACSC_NONE, start, end));
-                var decArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("DEC", ProgramBuffer.ACSC_NONE, start, end));
-                var kdecArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("KDEC", ProgramBuffer.ACSC_NONE, start, end));
-                var jerkArray = (double[])await Task.Run(() => _acs.ReadVariableAsVector("JERK", ProgramBuffer.ACSC_NONE, start, end));
+                // 一次通訊拿回 MST, FPOS, RPOS, PE, FVEL, FAULT
+                var result = await Task.Run(() =>
+                {
+                    if (!_isConnected) return null;
+                    var mstArray = (int[])_acs.ReadVariableAsVector("MST", ProgramBuffer.ACSC_NONE, start, end);
+                    var fposArray = (double[])_acs.ReadVariableAsVector("FPOS", ProgramBuffer.ACSC_NONE, start, end);
+                    var rposArray = (double[])_acs.ReadVariableAsVector("RPOS", ProgramBuffer.ACSC_NONE, start, end);
+                    var peArray = (double[])_acs.ReadVariableAsVector("PE", ProgramBuffer.ACSC_NONE, start, end);
+                    var fvelArray = (double[])_acs.ReadVariableAsVector("FVEL", ProgramBuffer.ACSC_NONE, start, end);
+                    var faultArray = (int[])_acs.ReadVariableAsVector("FAULT", ProgramBuffer.ACSC_NONE, start, end);
+                    var flagArray = (int[])_acs.ReadVariableAsVector("MFLAGS", ProgramBuffer.ACSC_NONE, start, end);
+                    var accArray = (double[])_acs.ReadVariableAsVector("ACC", ProgramBuffer.ACSC_NONE, start, end);
+                    var decArray = (double[])_acs.ReadVariableAsVector("DEC", ProgramBuffer.ACSC_NONE, start, end);
+                    var kdecArray = (double[])_acs.ReadVariableAsVector("KDEC", ProgramBuffer.ACSC_NONE, start, end);
+                    var jerkArray = (double[])_acs.ReadVariableAsVector("JERK", ProgramBuffer.ACSC_NONE, start, end);
 
+                    return new { mstArray, fposArray, rposArray, peArray, fvelArray, faultArray, flagArray, accArray, decArray, kdecArray, jerkArray};
+                });
+
+                if (result == null) return;
                 // --- 將數據塞入快取 (根據您提供的 bit 邏輯) ---
                 for (int i = start; i <= end; i++)
                 {
                     Axis axis = (Axis)i;
-                    int mst = mstArray[i];
-                    int fault = faultArray[i];
-                    int flag = flagArray[i];
+                    int mst = result.mstArray[i];
+                    int fault = result.faultArray[i];
+                    int flag = result.flagArray[i];
 
                     var data = new AxisData
                     {
@@ -189,14 +202,14 @@ namespace Win_ACSController_472.Model
                         IsMoving = IsBitSet(mst, 5),
                         IsAccelerating = IsBitSet(mst, 6),
 
-                        ReferencePosition = rposArray[i],
-                        FeedbackPosition = fposArray[i],
-                        PositionError = peArray[i],
-                        ActualVelocity = fvelArray[i],
-                        Acceleration = accArray[i],
-                        Deceleration = decArray[i],
-                        Kill_Deceleration = kdecArray[i],
-                        Jerk = jerkArray[i],
+                        ReferencePosition = result.rposArray[i],
+                        FeedbackPosition = result.fposArray[i],
+                        PositionError = result.peArray[i],
+                        ActualVelocity = result.fvelArray[i],
+                        Acceleration = result.accArray[i],
+                        Deceleration = result.decArray[i],
+                        Kill_Deceleration = result.kdecArray[i],
+                        Jerk = result.jerkArray[i],
 
                         // 參考您提供的 FAULT bit 定義
                         FaultStatus = fault,
@@ -205,6 +218,7 @@ namespace Win_ACSController_472.Model
                         SoftwareRightLimit = IsBitSet(fault, 5),
                         SoftwareLeftLimit = IsBitSet(fault, 6),
 
+                        FlagStatus = flag,
                         IsHoming = IsBitSet(flag, 3),
                         IsBrushlessCommutation = IsBitSet(flag, 9),
                     };
@@ -285,7 +299,10 @@ namespace Win_ACSController_472.Model
                     if (_IsEnableList != null) _IsEnableList[i] = data.IsEnable;
                 }
             }
-            catch { /* 處理斷線或通訊錯誤 */ }
+            catch
+            {
+                _messenger?.Send("ScanStatusAsync 通訊失敗，請檢查連線狀態。");
+            }
         }
 
         private readonly System.Collections.Concurrent.ConcurrentDictionary<Axis, AxisData> _axisStatusCache
@@ -349,36 +366,6 @@ namespace Win_ACSController_472.Model
                 // _acs.TRIGGER_EXT -= OnAcsTriggerExt;
             }
             catch { /* ignore */ }
-        }
-
-
-        private void OnAcsPeg(AxisMasks axisMask)
-        {
-            try
-            {
-                var axes = AxisMaskHelper.ToAxes(axisMask, maxAxes: 8 /*依實際改*/);
-                Debug.WriteLine($"OnAcsPeg {axes.First()}");
-                PegFired?.Invoke(this, new PegEventArgs(axisMask, axes));
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError($"OnAcsPeg failed: {ex.Message}");
-            }
-        }
-
-        private void OnAcsPegExt(AxisMasksStruct extMask)
-        {
-            try
-            {
-                AxisMasks axisMask0To63 = extMask.AxisMasks0To63;
-                var axes = AxisMaskHelper.ToAxes(axisMask0To63, maxAxes: 8 /*依實際改*/);
-                Debug.WriteLine($"OnAcsPegExt {axes.First()}");
-                PegFired?.Invoke(this, new PegEventArgs(axisMask0To63, axes));
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.TraceError($"OnAcsPegExt failed: {ex.Message}");
-            }
         }
 
         // 視你的 PEG 流程是否維護一個遞增索引（例如 ACSPL+ 內：PEG 命中時自加）
@@ -644,17 +631,15 @@ namespace Win_ACSController_472.Model
         {
             if (!_isConnected) return;
             // 獲取軸總數並準備 _allAxesList
-            int totalAxes = GetTotalAxes();
-            if (totalAxes > 0)
+            //int totalAxes = GetTotalAxes();
+            InitializeAcsController(_AxisNoMinIndex, _AxisNoMaxIndex);
+            _allAxesList = new Axis[MaxAxes + 1];
+            for (int i = 0; i < MaxAxes; i++)
             {
-                _allAxesList = new Axis[totalAxes + 1];
-                for (int i = 0; i < totalAxes; i++)
-                {
-                    _allAxesList[i] = (Axis)i;
-                }
-                _allAxesList[totalAxes] = Axis.ACSC_NONE;
+                _allAxesList[i] = (Axis)i;
             }
-            InitializeArrays();
+            _allAxesList[MaxAxes] = Axis.ACSC_NONE;
+            //InitializeArrays();
             StartErrorPolling();
             InitializeScanner();
 
@@ -663,8 +648,11 @@ namespace Win_ACSController_472.Model
             //StartStatusBackgroundLoop();
         }
 
-        public void InitializeArrays()
+        public void InitializeAcsController(int axisNoMin = 0, int axisNoMax = 64)
         {
+            _AxisNoMinIndex = axisNoMin;
+            _AxisNoMaxIndex = axisNoMax;
+            MaxAxes = _AxisNoMaxIndex - _AxisNoMinIndex + 1;
             _IsMovingList = new bool[MaxAxes];
             _IsInPosList = new bool[MaxAxes];
             _IsAccList = new bool[MaxAxes];
@@ -729,6 +717,7 @@ namespace Win_ACSController_472.Model
             if (!_isConnected) return -1;
             try
             {
+                return MaxAxes;
                 // 使用 Transaction 或 GetSysInfo，根據您 Form1.cs 的偏好
                 string strTemp = _acs.Transaction("?SYSINFO(13)");
                 return Convert.ToInt32(strTemp.Trim());
@@ -745,6 +734,7 @@ namespace Win_ACSController_472.Model
             if (!_isConnected) return -1;
             try
             {
+                return 10;
                 string strTemp = _acs.Transaction("?SYSINFO(10)");
                 return Convert.ToInt32(strTemp.Trim());
             }
@@ -1272,8 +1262,50 @@ namespace Win_ACSController_472.Model
 
         // --- Buffer Program Control ---
         public ProgramStates GetBufferProgramState(ProgramBuffer buffer) => _isConnected ? _acs.GetProgramState(buffer) : 0;
-        public void RunBufferProgram(ProgramBuffer buffer, string label = null) { if (_isConnected) _acs.RunBuffer(buffer, label); }
-        public void StopBufferProgram(ProgramBuffer buffer) { if (_isConnected) _acs.StopBuffer(buffer); }
+        public void RunBufferProgram(ProgramBuffer buffer, string label = null)
+        {
+            if (_isConnected)
+            {
+                int errorCode;
+                try
+                {
+                    _acs.RunBuffer(buffer, label);
+                    errorCode = _acs.GetLastError();
+                    Debug.WriteLine($"{errorCode}");
+                    if (errorCode != 0)
+                    {
+                        Debug.WriteLine($"{_acs.GetErrorString(errorCode)}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceError($"執行 Buffer Program 失敗: {ex.Message}");
+                    errorCode = _acs.GetLastError();
+                    Debug.WriteLine($"{errorCode}");
+                    if (errorCode != 0)
+                    {
+                        Debug.WriteLine($"{_acs.GetErrorString(errorCode)}");
+                    }
+                    _lastErrorMessage = ex.Message;
+                }
+            }
+        }
+
+        public void StopBufferProgram(ProgramBuffer buffer)
+        {
+            if (_isConnected) 
+            {
+                try
+                {
+                    _acs.StopBuffer(buffer);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceError($"停止 Buffer Program 失敗: {ex.Message}");
+                    _lastErrorMessage = ex.Message;
+                }
+            }
+        }
 
         // --- Digital I/O Control ---
         public bool ReadDigitalInputPort(int portNumber, out byte data)
@@ -1415,11 +1447,52 @@ namespace Win_ACSController_472.Model
         private void OnAcsPhysicalMotionEnd(AxisMasks axisMask)
         {
             PhysicalMotionEnded?.Invoke(axisMask);
+            Debug.WriteLine($"OnAcsPhysicalMotionEnd : {axisMask.ToString()}");
         }
 
         private void OnAcsProgramEnd(BufferMasks bufferMask)
         {
             BufferProgramEnded?.Invoke(bufferMask);
+            Debug.WriteLine($"OnAcsProgramEnd : {bufferMask.ToString()}");
+        }
+
+        private void OnAcsPeg(AxisMasks axisMask)
+        {
+            try
+            {
+                var axes = AxisMaskHelper.ToAxes(axisMask, maxAxes: 8 /*依實際改*/);
+                Debug.WriteLine($"OnAcsPeg {axes.First()}");
+                PegFired?.Invoke(this, new PegEventArgs(axisMask, axes));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError($"OnAcsPeg failed: {ex.Message}");
+            }
+        }
+
+        private void OnAcsPegExt(AxisMasksStruct extMask)
+        {
+            try
+            {
+                AxisMasks axisMask0To63 = extMask.AxisMasks0To63;
+                var axes = AxisMaskHelper.ToAxes(axisMask0To63, maxAxes: 8 /*依實際改*/);
+                Debug.WriteLine($"OnAcsPegExt {axes.First()}");
+                PegFired?.Invoke(this, new PegEventArgs(axisMask0To63, axes));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.TraceError($"OnAcsPegExt failed: {ex.Message}");
+            }
+        }
+
+        private void OnAcsSystemError(ulong param)
+        {
+            Debug.WriteLine($"OnAcsSystemError Param: {param}");
+        }
+
+        private void OnAcsInputChanged(InputMasks axis)
+        {
+            Debug.WriteLine($"OnAcsInputChanged InputMasks: {axis}");
         }
 
         public void EnableControllerEvent(Interrupts interruptMask)

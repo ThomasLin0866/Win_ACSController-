@@ -22,7 +22,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         public override string ModelName { get; set; } = "MotionDashboardVM";
         private readonly IMessenger _Messenger;
 
-        public MotionDashboardVM(IMessenger messenger, AcsControllerService acsControllerService)
+        public MotionDashboardVM(IMessenger messenger, AcsControllerService acsControllerService = null)
         {
             if (null == messenger)
                 _Messenger = WeakReferenceMessenger.Default;
@@ -31,54 +31,11 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             _Messenger.Register<AxisData>(this);
             _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
             _Messenger.Register<AxisEventData>(this, HandleAxisEventData);
-            AcsControllerService = acsControllerService;
-            AcsControllerService.ConnectionStatusChanged += (s, e) =>
-            {
-                OnPropertyChanged(nameof(IsConnected));
-                if (IsConnected)
-                {
-                    _monitorTimer.Start();
-                    foreach (var axis in AxisDatas)
-                    {
-                        AcsControllerService.EnableAxis(axis.AxisNo);
-                    }
-                }
-                else
-                {
-                    _monitorTimer.Stop();
-                }
-            };
-
-            AcsControllerService.AcsErrorMessageChanged += errorMsg =>
-            {
-                _Messenger?.Send($"AcsControllerService 錯誤: {errorMsg}");
-            };
 
             Initialize();
-            if (IsConnected)
-            {
-                _monitorTimer.Start();
-                SetAxisDataAsDefault();
-            }
-            else
-            {
-                _monitorTimer.Stop();
-            }
 
-            InitialCommands();
-        }
-
-        public MotionDashboardVM(IMessenger messenger)
-        {
-            if (null == messenger)
-                _Messenger = WeakReferenceMessenger.Default;
-            else
-                _Messenger = messenger;
-            _Messenger.Register<AxisData>(this);
-            _Messenger.Register<MotionTaskCommandMessage>(this, HandleMotionTaskCommandMessage);
-            _Messenger.Register<AxisEventData>(this, HandleAxisEventData);
-
-            AcsControllerService = new AcsControllerService(_Messenger);
+            AcsControllerService = acsControllerService ?? new AcsControllerService(_Messenger);
+            AcsControllerService.InitializeAcsController(_MinAxisNo, _MaxAxisNo);
             AcsControllerService.ConnectionStatusChanged += (s, e) =>
             {
                 OnPropertyChanged(nameof(IsConnected));
@@ -99,32 +56,43 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                 _Messenger?.Send($"AcsControllerService 錯誤: {errorMsg}");
             };
 
-            Initialize();
 
-            if (IsSimulator)
+            if (AcsControllerService == null)
             {
-                //AcsControllerService.OpenSimulatorConnection();
-                Task.Run(async () =>
+                if (IsSimulator)
                 {
-                    bool connected = await AcsControllerService.TryReconnectSimulatorAsync(999, 2000);
-                    if (!connected)
+                    Task.Run(async () =>
                     {
-                        _Messenger?.Send("ACS 連線失敗，請檢查網路或控制器狀態。");
-                    }
-                });
+                        bool connected = await AcsControllerService.TryReconnectSimulatorAsync(999, 10000);
+                        if (!connected)
+                        {
+                            _Messenger?.Send("ACS 連線失敗，請檢查網路或控制器狀態。");
+                        }
+                    });
+                }
+                else
+                {
+                    Task.Run(async () =>
+                    {
+                        bool connected = await AcsControllerService.TryReconnectTcpIpAsync(IPAddress, Port, 999, 10000);
+                        if (!connected)
+                        {
+                            _Messenger?.Send("ACS 連線失敗，請檢查網路或控制器狀態。");
+                        }
+                    });
+                }
             }
             else
             {
-                //AcsControllerService.OpenTcpIpConnection(IPAddress, Port);
-                Task.Run(async () =>
+                if (IsConnected)
                 {
-                    bool connected = await AcsControllerService.TryReconnectTcpIpAsync(IPAddress, Port, 999, 2000);
-                    if (!connected)
-                    {
-                        // 可用 Messenger 通知 UI 連線失敗
-                        _Messenger?.Send("ACS 連線失敗，請檢查網路或控制器狀態。");
-                    }
-                });
+                    _monitorTimer.Start();
+                    SetAxisDataAsDefault();
+                }
+                else
+                {
+                    _monitorTimer.Stop();
+                }
             }
 
             InitialCommands();
@@ -292,6 +260,8 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     IsInverse = int.Parse(MotionStatusFile.GetKeyValue(sectionName, "IsInverse", "0")) > 0
                 });
             }
+            _MinAxisNo = AxisDatas.Min(a => (int)a.AxisNo);
+            _MaxAxisNo = AxisDatas.Max(a => (int)a.AxisNo);
             IsUseAxisR = AxisR != Axis.ACSC_NONE;
             IsUseAxisT1 = AxisT1 != Axis.ACSC_NONE;
             IsUseAxisT2 = AxisT2 != Axis.ACSC_NONE;
@@ -481,6 +451,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
             base.Dispose(disposing);
         }
+
+        private int _MinAxisNo = 0;
+        private int _MaxAxisNo = 64;
 
         private ObservableCollection<AxisData> _AxisDatas = new ObservableCollection<AxisData>();
         public ObservableCollection<AxisData> AxisDatas

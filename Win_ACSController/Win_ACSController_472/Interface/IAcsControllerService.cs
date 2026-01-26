@@ -84,7 +84,7 @@ namespace Win_ACSController_472.Interface
         /// 獲取控制器支援的總軸數。
         /// </summary>
         /// <returns>總軸數；如果未連線或失敗則回傳 -1。</returns>
-        int GetTotalAxes();
+        /// int GetTotalAxes();
 
         /// <summary>
         /// 獲取控制器支援的總緩衝區數量。
@@ -95,6 +95,9 @@ namespace Win_ACSController_472.Interface
         #endregion
 
         #region Axis Status and Parameters
+
+
+        void InitializeAcsController(int minAxisNo, int maxAxisNo);
 
         /// <summary>
         /// 獲取指定軸的快取狀態。

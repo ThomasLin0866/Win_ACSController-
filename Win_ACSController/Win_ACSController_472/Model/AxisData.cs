@@ -29,7 +29,6 @@ namespace Win_ACSController_472.Model
         public bool IsInPosition { get; set; } = false;
         public bool IsAccelerating { get; set; } = false;
         public bool IsEnable { get; set; } = false;
-        public bool IsPrePos { get; set; } = false;
         public bool IsInverse { get; set; } = false;
 
         public bool IsHoming { get; set; } = false;
@@ -42,6 +41,7 @@ namespace Win_ACSController_472.Model
 
         public int FaultStatus { get; set; } = 0;
         public int MotorStatus { get; set; } = 0;
+        public int FlagStatus { get; set; } = 0;
 
         public bool IsWriteable {  get; set; } = false;
         public double ReferencePosition { get; set; } = 0.0;
