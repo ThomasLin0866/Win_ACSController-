@@ -53,7 +53,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             };
 
 
-            if (AcsControllerService == null)
+            if (AcsControllerService != null && !AcsControllerService.IsConnected)
             {
                 if (IsSimulator)
                 {
