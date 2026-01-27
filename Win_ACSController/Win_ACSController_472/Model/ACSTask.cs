@@ -31,6 +31,7 @@ namespace Win_ACSController_472.Model
         public double Position { get; }
         public double DependencyPosition { get; }
         public string Description { get; }
+        public double TakeTime { get; set; }
         public DeviceTaskType TaskType => DeviceTaskType.Motion;
         public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
 
@@ -264,6 +265,7 @@ namespace Win_ACSController_472.Model
             }
             finally
             {
+                TakeTime = sw.Elapsed.TotalMilliseconds;
                 OnTaskCompleted(isSuccess, message);
             }
         }
@@ -378,6 +380,7 @@ namespace Win_ACSController_472.Model
 
         public DeviceTaskType TaskType => DeviceTaskType.Motion;
         public string Description { get; }
+        public double TakeTime { get; set; }
         public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
 
         #endregion
@@ -434,6 +437,7 @@ namespace Win_ACSController_472.Model
             }
             finally
             {
+                TakeTime = sw.Elapsed.TotalMilliseconds;
                 OnTaskCompleted(isSuccess, message);
             }
         }
