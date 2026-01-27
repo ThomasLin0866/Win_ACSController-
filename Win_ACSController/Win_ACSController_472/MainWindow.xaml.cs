@@ -27,7 +27,7 @@ namespace Win_ACSController_472
             this.DataContext = new MainWindowViewModel(_messenger);
             dashBoard.DataContext = (this.DataContext as MainWindowViewModel).MotionDashboardViewModel;
             dashBoard.SetMessenger(_messenger);
-            dashBoard.SetAxisDatas((dashBoard.DataContext as MotionDashboardVM).AxisDatas);
+            dashBoard.SetAxisDatas((dashBoard.DataContext as MotionDashboardControlModel).AxisDatas);
         }
 
         public void Receive(string message)

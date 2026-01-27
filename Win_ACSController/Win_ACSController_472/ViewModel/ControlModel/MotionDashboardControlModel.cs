@@ -4,12 +4,8 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Linq.Expressions;
-using System.Reflection.Emit;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
-using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.Model;
@@ -17,12 +13,12 @@ using Win_SuperBBase_DLL.ViewModel;
 
 namespace Win_ACSController_472.ViewModel.ControlModel
 {
-    public class MotionDashboardVM : NotifyObjectBase, IRecipient<AxisData>
+    public class MotionDashboardControlModel : NotifyObjectBase, IRecipient<AxisData>
     {
-        public override string ModelName { get; set; } = "MotionDashboardVM";
+        public override string ModelName { get; set; } = "MotionDashboardControlModel";
         private readonly IMessenger _Messenger;
 
-        public MotionDashboardVM(IMessenger messenger, AcsControllerService acsControllerService = null)
+        public MotionDashboardControlModel(IMessenger messenger, AcsControllerService acsControllerService = null)
         {
             if (null == messenger)
                 _Messenger = WeakReferenceMessenger.Default;

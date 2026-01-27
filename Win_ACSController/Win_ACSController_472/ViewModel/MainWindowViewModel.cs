@@ -3,18 +3,14 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
-using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.View;
-using Win_ACSController_472.View.UserControls;
 using Win_ACSController_472.ViewModel.ControlModel;
 using Win_SuperBBase_DLL.Helpers;
-using Win_SuperBBase_DLL.Model;
-using Win_SuperBBase_DLL.Model.Config;
 using Win_SuperBBase_DLL.ViewModel;
 
 /*職責： 作為主視窗的 ViewModel，協調各個子 ViewModel (如果有的話) 和服務。
@@ -50,7 +46,7 @@ namespace Win_ACSController_472.ViewModel
             _messenger.Register<AxisEventData>(this);
             _messenger.Send($"========== Win_ACSController MainWindowViewModel ==========");
 
-            MotionDashboardViewModel = new MotionDashboardVM(_messenger);
+            MotionDashboardViewModel = new MotionDashboardControlModel(_messenger);
             _AcsControllerService = MotionDashboardViewModel.AcsControllerService;
             _AcsControllerService.ConnectionStatusChanged += OnConnectionStatusChanged;
 
@@ -71,8 +67,8 @@ namespace Win_ACSController_472.ViewModel
             ACSConnectCommand.Execute(null);
         }
 
-        private MotionDashboardVM _MotionDashboardViewModel;
-        public MotionDashboardVM MotionDashboardViewModel { get => _MotionDashboardViewModel; set { _MotionDashboardViewModel = value; OnPropertyChanged(nameof(MotionDashboardViewModel)); } }
+        private MotionDashboardControlModel _MotionDashboardViewModel;
+        public MotionDashboardControlModel MotionDashboardViewModel { get => _MotionDashboardViewModel; set { _MotionDashboardViewModel = value; OnPropertyChanged(nameof(MotionDashboardViewModel)); } }
 
         #region Fields
 
@@ -715,7 +711,7 @@ namespace Win_ACSController_472.ViewModel
 
         //MotionDashboard
         
-        private MotionShortcut _MotionShortcutInstance;
+        private MotionDashboardWindow _MotionDashboardWindow;
         private RelayCommand _RaiseMotionShortCutCommand;
         public RelayCommand RaiseMotionShortCutCommand
         {
@@ -723,32 +719,32 @@ namespace Win_ACSController_472.ViewModel
             {
                 return _RaiseMotionShortCutCommand ?? (_RaiseMotionShortCutCommand = new RelayCommand(o =>
                 {
-                    if (_MotionShortcutInstance == null || !_MotionShortcutInstance.IsLoaded)
+                    if (_MotionDashboardWindow == null || !_MotionDashboardWindow.IsLoaded)
                     {
                         // 情況一：視窗從未建立，或者已建立但已關閉 (IsLoaded 會變為 false)
-                        _MotionShortcutInstance = new MotionShortcut(_messenger);
+                        _MotionDashboardWindow = new MotionDashboardWindow(_messenger, MotionDashboardViewModel);
 
                         // (可選) 為新視窗設定 DataContext (如果它需要 ViewModel)
                         // _motionShortCutWindowInstance.DataContext = new MotionShortCutViewModel(...);
 
                         // (重要) 訂閱 Closing 或 Closed 事件，以便在視窗關閉時重設 _motionShortCutWindowInstance
-                        _MotionShortcutInstance.Closed += MotionShortCutWindow_Closed;
+                        _MotionDashboardWindow.Closed += MotionDashboardWindow_Closed;
                         // 或者，如果您希望在關閉時可以取消 (例如提示儲存)，則使用 Closing 事件
                         // _motionShortCutWindowInstance.Closing += MotionShortCutWindow_Closing;
 
-                        //_MotionShortcutInstance.Owner = System.Windows.Application.Current?.MainWindow; // 設定擁有者視窗 (可選，但良好實踐)
-                        _MotionShortcutInstance.WindowStartupLocation = WindowStartupLocation.CenterOwner; // 例如，在擁有者中心啟動
+                        //_MotionDashboard.Owner = System.Windows.Application.Current?.MainWindow; // 設定擁有者視窗 (可選，但良好實踐)
+                        _MotionDashboardWindow.WindowStartupLocation = WindowStartupLocation.CenterOwner; // 例如，在擁有者中心啟動
 
-                        _MotionShortcutInstance.Show();
+                        _MotionDashboardWindow.Show();
                     }
                     else
                     {
                         // 情況二：視窗已存在且已載入 (可能被最小化或在其他視窗後面)
-                        if (_MotionShortcutInstance.WindowState == WindowState.Minimized)
+                        if (_MotionDashboardWindow.WindowState == WindowState.Minimized)
                         {
-                            _MotionShortcutInstance.WindowState = WindowState.Normal; // 還原視窗
+                            _MotionDashboardWindow.WindowState = WindowState.Normal; // 還原視窗
                         }
-                        _MotionShortcutInstance.Activate(); // 將視窗帶到前景並給予焦點
+                        _MotionDashboardWindow.Activate(); // 將視窗帶到前景並給予焦點
                                                                   // 如果您希望每次點擊都重新顯示，即使它已經可見且未最小化，Activate() 就足夠了。
                                                                   // 如果您只想在它不可見時才 Show()，則需要更複雜的判斷。
                     }
@@ -756,16 +752,14 @@ namespace Win_ACSController_472.ViewModel
             }
         }
 
-        private void MotionShortCutWindow_Closed(object sender, EventArgs e)
+        private void MotionDashboardWindow_Closed(object sender, EventArgs e)
         {
-            // 當 MotionShortCutWindow 關閉時，解除事件訂閱並將引用設為 null
-            if (sender is MotionShortcut closedWindow)
+            if (sender is MotionDashboardWindow closedWindow)
             {
-                closedWindow.Closed -= MotionShortCutWindow_Closed;
-                // closedWindow.Closing -= MotionShortCutWindow_Closing; // 如果也訂閱了 Closing
+                _MotionDashboardWindow.Closed -= MotionDashboardWindow_Closed;
             }
-            _MotionShortcutInstance = null; // 允許下次重新建立
-            Console.WriteLine("MotionShortCutWindow closed and instance reset.");
+            _MotionDashboardWindow = null;
+            Debug.WriteLine("MotionShortCutWindow closed and instance reset.");
         }
 
         private RelayCommand _TestCommand;
@@ -937,7 +931,7 @@ namespace Win_ACSController_472.ViewModel
 
         public void Receive(string message)
         {
-            Console.WriteLine($"[{DateTime.Now:yyyy/MM/dd HH:mm:ss.f}]{message}");
+            Debug.WriteLine($"[{DateTime.Now:yyyy/MM/dd HH:mm:ss.f}]{message}");
         }
 
         public void Receive(AxisData axisData)

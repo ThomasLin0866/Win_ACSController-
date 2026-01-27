@@ -1,5 +1,4 @@
-﻿using ACS.SPiiPlusNET;
-using CommunityToolkit.Mvvm.Messaging;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -43,27 +42,26 @@ namespace Win_ACSController_472.View.UserControls
         private IMessenger _Messenger;
         private MotionUserControlModel _ViewModel;
 
-        public MotionUserControl()
-        {
-            InitializeComponent();
-            _Messenger = WeakReferenceMessenger.Default;
-            _ViewModel = new MotionUserControlModel(_Messenger);
-            this.DataContext = _ViewModel;
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.R, MotionForward = MotionForward.Halt });
-            AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.T1, MotionForward = MotionForward.Halt });
-            //AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.T2, MotionForward = MotionForward.Halt });
-            _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
-        }
+        public MotionUserControl() : this(null) { }
 
-        public MotionUserControl(IMessenger messenger)
+        public MotionUserControl(IMessenger messenger = null)
         {
             InitializeComponent();
-            _Messenger = messenger;
+            _Messenger = messenger ?? WeakReferenceMessenger.Default;
             _ViewModel = new MotionUserControlModel(_Messenger);
             this.DataContext = _ViewModel;
+
+            if (AxisDatas == null) AxisDatas = new ObservableCollection<AxisData>();
+            if (AxisDatas.Count == 0)
+            {
+                AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.X, MotionForward = MotionForward.Halt });
+                AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Y, MotionForward = MotionForward.Halt });
+                AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt });
+                AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.R, MotionForward = MotionForward.Halt });
+                AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.T1, MotionForward = MotionForward.Halt });
+                AxisDatas.Add(new AxisData() { MotionAxis = MotionAxis.T2, MotionForward = MotionForward.Halt });
+            }
+
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
         }
 
@@ -101,32 +99,6 @@ namespace Win_ACSController_472.View.UserControls
         }
 
         #endregion
-
-        //private bool _InverseDirection_X = false;
-        //private bool _InverseDirection_Y = false;
-        //private bool _InverseDirection_Z = false;
-        //private bool _InverseDirection_R = false;
-
-        //public bool InverseDirection_X
-        //{
-        //    get { return _InverseDirection_X; }
-        //    set { _InverseDirection_X = value; }
-        //}
-        //public bool InverseDirection_Y
-        //{
-        //    get { return _InverseDirection_Y; }
-        //    set { _InverseDirection_Y = value; }
-        //}
-        //public bool InverseDirection_Z
-        //{
-        //    get { return _InverseDirection_Z; }
-        //    set { _InverseDirection_Z = value; }
-        //}
-        //public bool InverseDirection_R
-        //{
-        //    get { return _InverseDirection_R; }
-        //    set { _InverseDirection_R = value; }
-        //}
 
         public ObservableCollection<AxisData> AxisDatas { get; set; } = new ObservableCollection<AxisData>();
         private AxisData _activeKeyboardControlledAxis;

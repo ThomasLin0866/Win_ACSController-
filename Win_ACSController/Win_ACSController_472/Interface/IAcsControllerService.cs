@@ -96,7 +96,6 @@ namespace Win_ACSController_472.Interface
 
         #region Axis Status and Parameters
 
-
         void InitializeAcsController(int minAxisNo, int maxAxisNo);
 
         /// <summary>
@@ -388,6 +387,11 @@ namespace Win_ACSController_472.Interface
 
         // 可以考慮加入 DI 狀態改變的事件 (如果服務內部有輪詢或使用中斷)
         // event Action<int_port, int_bit, bool_newState> DigitalInputChanged;
+
+        /// <summary>
+        /// 當軸狀態改變時觸發。參數為改變的軸及其新狀態資料。
+        /// </summary>
+        event Action<Axis, AxisData> AxisStatusChanged;
 
         #endregion
     }

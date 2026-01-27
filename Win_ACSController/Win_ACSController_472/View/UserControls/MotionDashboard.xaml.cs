@@ -1,10 +1,6 @@
-﻿using ACS.SPiiPlusNET;
-using CommunityToolkit.Mvvm.Messaging;
-using System;
-using System.Collections.Generic;
+﻿using CommunityToolkit.Mvvm.Messaging;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Win_ACSController_472.Model;
@@ -18,6 +14,7 @@ namespace Win_ACSController_472.View.UserControls
     public partial class MotionDashboard : UserControl
     {
         private IMessenger _Messenger;
+
         public MotionDashboard()
         {
             InitializeComponent();
@@ -33,7 +30,7 @@ namespace Win_ACSController_472.View.UserControls
         {
             InitializeComponent();
             _Messenger = messenger;
-            MotionDashboardViewModel = new MotionDashboardVM(_Messenger);
+            MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger);
             this.DataContext = MotionDashboardViewModel;
             Initialize();
         }
@@ -63,7 +60,7 @@ namespace Win_ACSController_472.View.UserControls
             ctrlStep.SetAxisDatas(axisDatas);
         }
 
-        public MotionDashboardVM MotionDashboardViewModel { get; set; }
+        public MotionDashboardControlModel MotionDashboardViewModel { get; set; }
 
         public ObservableCollection<AxisData> AxisDatas
         {
@@ -404,7 +401,7 @@ namespace Win_ACSController_472.View.UserControls
         private void TextBox_GotFocus(object sender, System.Windows.RoutedEventArgs e)
         {
             TextBox obj = (TextBox)sender;
-            var vm = this.DataContext as MotionDashboardVM;
+            var vm = this.DataContext as MotionDashboardControlModel;
             if (null != vm)
             {
                 string tag = obj.Tag as string;
@@ -415,7 +412,7 @@ namespace Win_ACSController_472.View.UserControls
         private void TextBox_LostFocus(object sender, System.Windows.RoutedEventArgs e)
         {
             TextBox obj = (TextBox)sender;
-            var vm = this.DataContext as MotionDashboardVM;
+            var vm = this.DataContext as MotionDashboardControlModel;
             if (null != vm)
             {
                 string tag = obj.Tag as string;
@@ -425,7 +422,7 @@ namespace Win_ACSController_472.View.UserControls
 
         private void UserControl_DataContextChanged(object sender, System.Windows.DependencyPropertyChangedEventArgs e)
         {
-            MotionDashboardViewModel = this.DataContext as MotionDashboardVM;
+            MotionDashboardViewModel = this.DataContext as MotionDashboardControlModel;
         }
 
         private void TextBox_KeyDown(object sender, KeyEventArgs e)
@@ -433,7 +430,7 @@ namespace Win_ACSController_472.View.UserControls
             if (e.Key == Key.Enter)
             {
                 TextBox obj = (TextBox)sender;
-                var vm = this.DataContext as MotionDashboardVM;
+                var vm = this.DataContext as MotionDashboardControlModel;
                 if (null != vm)
                 {
                     string tag = obj.Tag as string;

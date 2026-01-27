@@ -5,11 +5,9 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
-using System.Windows;
 using Win_ACSController_472.Enums;
 using Win_ACSController_472.Helpers;
 using Win_ACSController_472.Interface;
@@ -37,7 +35,7 @@ namespace Win_ACSController_472.Model
 
     public class AcsControllerService : IAcsControllerService
     {
-        public AcsControllerService(IMessenger messenger) 
+        public AcsControllerService(IMessenger messenger)
         {
             this._messenger = messenger;
 
@@ -112,7 +110,7 @@ namespace Win_ACSController_472.Model
                         _acs.Send("FCLEAR");
                     }
                 }
-                catch (Exception ex) 
+                catch (Exception ex)
                 {
                     /* 忽略例外 */
                     Debug.WriteLine($"ErrorPollingTimer_Elapsed Exception : {ex.Message}\r\n{ex.StackTrace}");
@@ -127,30 +125,29 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        private System.Timers.Timer _statusScanner;
-        private int[] _mstCache = new int[32];
-        private double[] _fposCache = new double[32];
+        private CancellationTokenSource _scannerCts;
 
         private void InitializeScanner()
         {
+            _scannerCts?.Cancel();
+            _scannerCts = new CancellationTokenSource();
+            var token = _scannerCts.Token;
+
             Task.Run(async () =>
             {
-                while (_isConnected)
+                while (_isConnected && !token.IsCancellationRequested)
                 {
                     try
                     {
-                        // 這就是您之前提的 ScanStatusAsync，負責「搬資料」
                         await ScanStatusAsync();
                     }
                     catch (Exception ex)
                     {
                         Debug.WriteLine($"掃描失敗: {ex.Message}");
                     }
-
-                    // 控制更新率，30ms 是一個平衡點 (不卡通訊也不延遲)
-                    await Task.Delay(30);
+                    await Task.Delay(12, token);
                 }
-            });
+            }, token);
         }
 
         private async Task ScanStatusAsync()
@@ -180,7 +177,7 @@ namespace Win_ACSController_472.Model
                     var kdecArray = (double[])_acs.ReadVariableAsVector("KDEC", ProgramBuffer.ACSC_NONE, start, end);
                     var jerkArray = (double[])_acs.ReadVariableAsVector("JERK", ProgramBuffer.ACSC_NONE, start, end);
 
-                    return new { mstArray, fposArray, rposArray, peArray, fvelArray, faultArray, flagArray, accArray, decArray, kdecArray, jerkArray};
+                    return new { mstArray, fposArray, rposArray, peArray, fvelArray, faultArray, flagArray, accArray, decArray, kdecArray, jerkArray };
                 });
 
                 if (result == null) return;
@@ -291,6 +288,15 @@ namespace Win_ACSController_472.Model
 
                     // 更新到 ConcurrentDictionary
                     _axisStatusCache[axis] = data;
+                    var tryGetValue = _axisStatusCache.TryGetValue(axis, out var oldData);
+                    var axisDataEuals = AxisDataEquals(oldData, data);
+
+                    if (!tryGetValue || !axisDataEuals)
+                    {
+                        _messenger?.Send($"Axis [{axis}] Data Changed");
+                        _axisStatusCache[axis] = data;
+                        AxisStatusChanged?.Invoke(axis, data);
+                    }
 
                     // 同時更新您之前的 bool[] 陣列 (如果其他地方有用到)
                     if (_IsMovingList != null) _IsMovingList[i] = data.IsMoving;
@@ -549,12 +555,8 @@ namespace Win_ACSController_472.Model
 
         public bool IsTCP
         {
-            get { return _IsTCP; }
-            set
-            {
-                if (_IsTCP == value) return;
-                _IsTCP = value;
-            }
+            get => _IsTCP;
+            set => _IsTCP = value;
         }
 
         #endregion
@@ -639,7 +641,6 @@ namespace Win_ACSController_472.Model
                 _allAxesList[i] = (Axis)i;
             }
             _allAxesList[MaxAxes] = Axis.ACSC_NONE;
-            //InitializeArrays();
             StartErrorPolling();
             InitializeScanner();
 
@@ -657,11 +658,11 @@ namespace Win_ACSController_472.Model
             _IsInPosList = new bool[MaxAxes];
             _IsAccList = new bool[MaxAxes];
             _IsEnableList = new bool[MaxAxes];
-            _fposCache = new double[MaxAxes];
         }
 
         public void CloseConnection()
         {
+            _scannerCts?.Cancel();
             if (_isConnected)
             {
                 try
@@ -689,21 +690,15 @@ namespace Win_ACSController_472.Model
                 // 假設 "MyApplicationName.exe" 是您目前應用程式的執行檔名
                 // 您可能需要一種更可靠的方式來獲取目前應用程式的名稱
                 string currentAppName = Process.GetCurrentProcess().ProcessName + ".exe";//ACS.Framework.exe
-
                 ACSC_CONNECTION_DESC[] connectionList = _acs.GetConnectionsList();
-                foreach (ACSC_CONNECTION_DESC conn in connectionList)
+
+                foreach (var conn in connectionList)
                 {
-                    if (currentAppName.Equals((string)conn.Application, StringComparison.OrdinalIgnoreCase) == false)
+                    if (!string.Equals(currentAppName, (string)conn.Application, StringComparison.OrdinalIgnoreCase))
                     {
                         _acs.TerminateConnection(conn);
                         Trace.TraceInformation($"已終止 UMD 連線: {conn.Application}");
                     }
-                }
-                for (int index = 0; index < connectionList.Length; index++)
-                {
-
-                    if (currentAppName.CompareTo((string)connectionList[index].Application) != 0)
-                        _acs.TerminateConnection(connectionList[index]);
                 }
             }
             catch (Exception ex)
@@ -1023,7 +1018,7 @@ namespace Win_ACSController_472.Model
             }
             catch (Exception ex)
             {
-                if (axes.Length >=3 && targetPositions.Length >= 2)
+                if (axes.Length >= 3 && targetPositions.Length >= 2)
                     Debug.WriteLine($"({axes[0].ToString()}, {axes[1].ToString()}) MoveAxesToPoint ({targetPositions[0]}, {targetPositions[1]}) Exception : {ex.Message}");
                 else
                     Debug.WriteLine($"MoveAxesToPoint Exception : {ex.Message}");
@@ -1154,7 +1149,7 @@ namespace Win_ACSController_472.Model
                 foreach (var ax in effectiveAxes)
                 {
                     // 直接讀變數（你已經有 GetVariable / 快取也可，但為了這段使用即時性，直接讀 FVEL/PE/MST 最穩）
-                    var fvel =  ActualVelocity(ax);
+                    var fvel = ActualVelocity(ax);
                     var pe = PositionError(ax);
 
                     bool inpos = IsInPosition(ax);
@@ -1188,7 +1183,7 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        public void HaltAxis(Axis axis) 
+        public void HaltAxis(Axis axis)
         {
             if (_isConnected)
             {
@@ -1293,7 +1288,7 @@ namespace Win_ACSController_472.Model
 
         public void StopBufferProgram(ProgramBuffer buffer)
         {
-            if (_isConnected) 
+            if (_isConnected)
             {
                 try
                 {
@@ -1605,5 +1600,29 @@ namespace Win_ACSController_472.Model
 
         #endregion
 
+        public event Action<Axis, AxisData> AxisStatusChanged;
+
+        private void UpdateAxisStatus(Axis axis, AxisData newData)
+        {
+            if (!_axisStatusCache.TryGetValue(axis, out var oldData) || !AxisDataEquals(oldData, newData))
+            {
+                _axisStatusCache[axis] = newData;
+                AxisStatusChanged?.Invoke(axis, newData);
+            }
+        }
+
+        private bool AxisDataEquals(AxisData a, AxisData b)
+        {
+            return a.MotorStates == b.MotorStates &&
+                   a.IsMoving == b.IsMoving &&
+                   a.IsInPosition == b.IsInPosition &&
+                   a.IsAccelerating == b.IsAccelerating &&
+                   a.IsEnable == b.IsEnable &&
+                   Math.Abs(a.ReferencePosition - b.ReferencePosition) < 0.0001 &&
+                   Math.Abs(a.FeedbackPosition - b.FeedbackPosition) < 0.0001 &&
+                   Math.Abs(a.ActualVelocity - b.ActualVelocity) < 0.0001 &&
+                   Math.Abs(a.PositionError - b.PositionError) < 0.0001 &&
+                   a.FaultStatus == b.FaultStatus;
+        }
     }
 }

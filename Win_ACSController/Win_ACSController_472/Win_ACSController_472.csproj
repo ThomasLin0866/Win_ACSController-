@@ -104,8 +104,11 @@
     <Compile Include="Model\MotionTaskCommandMessage.cs" />
     <Compile Include="Model\PortStatusData.cs" />
     <Compile Include="Model\TerminalLogEntry.cs" />
-    <Compile Include="ViewModel\ControlModel\MotionDashboardVM.cs" />
+    <Compile Include="ViewModel\ControlModel\MotionDashboardControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\MotionUserControlModel.cs" />
+    <Compile Include="View\MotionDashboardWindow.xaml.cs">
+      <DependentUpon>MotionDashboardWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="View\UserControls\MotionDashboard.xaml.cs">
       <DependentUpon>MotionDashboard.xaml</DependentUpon>
     </Compile>
@@ -124,9 +127,6 @@
     </Compile>
     <Compile Include="View\EventLogView.xaml.cs">
       <DependentUpon>EventLogView.xaml</DependentUpon>
-    </Compile>
-    <Compile Include="View\MotionShortcut.xaml.cs">
-      <DependentUpon>MotionShortcut.xaml</DependentUpon>
     </Compile>
     <Compile Include="View\TerminalView.xaml.cs">
       <DependentUpon>TerminalView.xaml</DependentUpon>
@@ -152,6 +152,10 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Page Include="View\MotionDashboardWindow.xaml">
+      <SubType>Designer</SubType>
+      <Generator>MSBuild:Compile</Generator>
+    </Page>
     <Page Include="View\UserControls\MotionDashboard.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
@@ -165,10 +169,6 @@
       <SubType>Designer</SubType>
     </Page>
     <Page Include="View\EventLogView.xaml">
-      <Generator>MSBuild:Compile</Generator>
-      <SubType>Designer</SubType>
-    </Page>
-    <Page Include="View\MotionShortcut.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
