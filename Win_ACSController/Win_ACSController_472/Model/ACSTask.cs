@@ -364,40 +364,95 @@ namespace Win_ACSController_472.Model
 
     public class AcsRunBufferTask : IDeviceTask
     {
+        #region Fields
+
         private readonly IAcsControllerService _acs;
-        private readonly Axis _axis;
-        private readonly ProgramBuffer programBuffer;
+        private readonly ProgramBuffer _programBuffer;
+        private readonly TimeSpan _pollTimeout;
+        private readonly TimeSpan _moveTimeout;
+        private readonly TimeSpan _extraTimeout;
+
+        #endregion
+
+        #region Properties
+
         public DeviceTaskType TaskType => DeviceTaskType.Motion;
-        public string Description { get; private set; }
-        public AcsRunBufferTask(IAcsControllerService acs, Axis axis, int bufferIndex)
+        public string Description { get; }
+        public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
+
+        #endregion
+
+        public AcsRunBufferTask(
+            IAcsControllerService acs,
+            ProgramBuffer bufferIndex,
+            TimeSpan pollTimeout = default,
+            TimeSpan moveTimeout = default,
+            TimeSpan extraTimeout = default,
+            string description = "")
         {
             _acs = acs;
-            _axis = axis;
-            programBuffer = (ProgramBuffer)bufferIndex;
-            Description = $"Run Buffer on {_axis}";
+            _programBuffer = bufferIndex;
+            _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(10) : pollTimeout;
+            _moveTimeout = moveTimeout == default ? TimeSpan.FromSeconds(30) : moveTimeout;
+            _extraTimeout = extraTimeout;
+            Description = string.IsNullOrEmpty(description)
+                ? $"Run Buffer {_programBuffer}"
+                : description;
         }
-        public AcsRunBufferTask(IAcsControllerService acs, Axis axis, ProgramBuffer bufferIndex)
-        {
-            _acs = acs;
-            _axis = axis;
-            programBuffer = bufferIndex;
-            Description = $"Run Buffer on {_axis}";
-        }
+
         public async Task ExecuteAsync(CancellationToken token)
         {
-            //_acs.EnableAxis(_axis);
-            _acs.RunBufferProgram(programBuffer);
-            while (true)
+            var sw = Stopwatch.StartNew();
+            bool isSuccess = false;
+            string message = "Done";
+            try
             {
-                if (!_acs.IsMoving(_axis))
-                    break;
-                if (token.IsCancellationRequested)
+                _acs.RunBufferProgram(_programBuffer);
+
+                // 等待 buffer 執行結束
+                await WaitUntilAsync(() =>
                 {
-                    _acs.HaltAxis(_axis);
-                    return;
+                    var state = _acs.GetBufferProgramState(_programBuffer);
+                    return state == ProgramStates.ACSC_NONE || state == ProgramStates.ACSC_PST_COMPILED;
+                }, _moveTimeout, token);
+
+                if ((_extraTimeout - sw.Elapsed).TotalMilliseconds > 0)
+                {
+                    await Task.Delay(_extraTimeout - sw.Elapsed, token);
                 }
-                await Task.Delay(10, token);
+                isSuccess = true;
             }
+            catch (OperationCanceledException)
+            {
+                message = "Canceled";
+                throw;
+            }
+            catch (Exception ex)
+            {
+                message = ex.Message;
+                throw;
+            }
+            finally
+            {
+                OnTaskCompleted(isSuccess, message);
+            }
+        }
+
+        protected virtual void OnTaskCompleted(bool isSuccess, string errorMessage)
+        {
+            TaskCompleted?.Invoke(this, new TaskCompletedEventArgs(isSuccess, errorMessage));
+        }
+
+        private async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout, CancellationToken token)
+        {
+            var sw = Stopwatch.StartNew();
+            while (!condition())
+            {
+                token.ThrowIfCancellationRequested();
+                if (sw.Elapsed > timeout) break;
+                await Task.Delay(_pollTimeout, token).ConfigureAwait(false);
+            }
+            Debug.WriteLine($"WaitUntilAsync Take: {sw.ElapsedMilliseconds} ms");
         }
     }
 
