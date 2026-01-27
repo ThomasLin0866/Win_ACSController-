@@ -1185,7 +1185,7 @@ namespace Win_ACSController_472.Model
 
         public void HaltAxis(Axis axis)
         {
-            if (_isConnected)
+            if (_isConnected && axis != Axis.ACSC_NONE)
             {
                 try
                 {

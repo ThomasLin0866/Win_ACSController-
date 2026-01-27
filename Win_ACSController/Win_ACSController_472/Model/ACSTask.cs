@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Win_ACSController_472.Interface;
@@ -12,223 +13,180 @@ namespace Win_ACSController_472.Model
 {
     public class AcsMoveTask : IDeviceTask
     {
-        public MotionTaskCommand Action { get; }
+        #region Fields
+
         private readonly IAcsControllerService _acs;
-        private readonly Axis _axis;
-        private readonly Axis _dependencyAxis;
-        private readonly double _position;
-        private readonly double _dependencyPosition;
-        public DeviceTaskType TaskType => DeviceTaskType.Motion;
-        public string Description { get; private set; }
+        private readonly TimeSpan _pollTimeout;
+        private readonly TimeSpan _moveTimeout;
+        private readonly TimeSpan _extraTimeout;
         private readonly bool _waitUntilAxisStop;
+
+        #endregion
+
+        #region Properties
+
+        public MotionTaskCommand Action { get; }
+        public Axis Axis { get; }
+        public Axis DependencyAxis { get; }
+        public double Position { get; }
+        public double DependencyPosition { get; }
+        public string Description { get; }
+        public DeviceTaskType TaskType => DeviceTaskType.Motion;
         public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
-        public double Position { get; private set; }
-        public Axis Axis { get; private set; }
-        public Axis DependencyAxis { get; private set; }
-        public double DependencyPosition { get; private set; }
-        private readonly TimeSpan _pollTimeout = TimeSpan.FromMilliseconds(10);
-        private readonly TimeSpan _preTimeout = TimeSpan.FromMilliseconds(10);
-        private readonly TimeSpan _moveTimeout = TimeSpan.FromMilliseconds(10);
-        private readonly TimeSpan _extraTimeout = TimeSpan.FromMilliseconds(0);
-        private bool isExtraTimeout = false;
-        public TimeSpan TakeTime = TimeSpan.FromMilliseconds(0);
-        private readonly TimeSpan _waitMovingTimeout = TimeSpan.FromMilliseconds(10);
 
-        public AcsMoveTask(IAcsControllerService acs, Axis axis, Axis dependencyAxis, MotionTaskCommand acsTaskAction, double position, bool waitUntilAxisStop = false, string description = "", TimeSpan defaultTimeout = default)
+        #endregion
+
+        public AcsMoveTask(
+            IAcsControllerService acs, 
+            Axis axis, 
+            Axis dependencyAxis, 
+            MotionTaskCommand action, 
+            double position,
+            double dependencyPosition = 0, 
+            bool waitUntilAxisStop = false, 
+            string description = "",
+            TimeSpan pollTimeout = default,
+            TimeSpan moveTimeout = default,
+            TimeSpan extraTimeout = default)
         {
             _acs = acs;
-            _axis = axis;
+            Action = action;
             Axis = axis;
-            _dependencyAxis = dependencyAxis;
             DependencyAxis = dependencyAxis;
-            Action = acsTaskAction;
-            _position = position;
-            switch (acsTaskAction)
-            {
-                case MotionTaskCommand.MoveTo_Position:
-                case MotionTaskCommand.MoveTo_Position_Axes:
-                case MotionTaskCommand.Relative_Move:
-                    Description = $"{acsTaskAction.ToString()} {_axis} To {_position}";
-                    break;
-                case MotionTaskCommand.Set_Velocity:
-                    Description = $"{acsTaskAction.ToString()} {_axis} Velocity {_position}";
-                    break;
-                case MotionTaskCommand.Wait_Until_Stop:
-                    defaultTimeout = TimeSpan.FromMilliseconds(position);
-                    Description = $"{acsTaskAction.ToString()} {_axis} Until Stop";
-                    break;
-                default:
-                    {
-                        Description = $"{acsTaskAction.ToString()} {_axis} {_position} {waitUntilAxisStop}";
-                        break;
-                    }
-            }
-            ;
-            Position = position;
-            _waitUntilAxisStop = waitUntilAxisStop;
-            _moveTimeout = defaultTimeout;
-        }
-
-        public AcsMoveTask(IAcsControllerService acs, Axis axis, Axis dependencyAxis, MotionTaskCommand acsTaskAction, double position, double dependencyPosition, bool waitUntilAxisStop = false, string description = "", TimeSpan preTimeout = default, TimeSpan defaultTimeout = default, TimeSpan extraTimeout = default, TimeSpan waitMovingTimeout = default)
-        {
-            _acs = acs;
-            _axis = axis;
-            Axis = axis;
-            _dependencyAxis = dependencyAxis;
-            DependencyAxis = dependencyAxis;
-            Action = acsTaskAction;
-            _position = position;
-            _dependencyPosition = dependencyPosition;
-            _waitMovingTimeout = waitMovingTimeout;
-            switch (acsTaskAction)
-            {
-                case MotionTaskCommand.MoveTo_Position:
-                case MotionTaskCommand.Relative_Move:
-                    Description = $"{acsTaskAction.ToString()} {_axis} To {_position}";
-                    break;
-                case MotionTaskCommand.MoveTo_Position_Axes:
-                    Description = $"{acsTaskAction.ToString()} {_axis}, {dependencyAxis} To ({_position}, {dependencyPosition})";
-                    break;
-                case MotionTaskCommand.Set_Velocity:
-                    Description = $"{acsTaskAction.ToString()} {_axis}, {dependencyAxis} Velocity {_position}, {dependencyPosition}";
-                    break;
-                default:
-                    {
-                        Description = $"{acsTaskAction.ToString()} {_axis} {_position} {dependencyAxis} {dependencyPosition} {waitUntilAxisStop}";
-                        break;
-                    }
-            };
             Position = position;
             DependencyPosition = dependencyPosition;
             _waitUntilAxisStop = waitUntilAxisStop;
-            _preTimeout = preTimeout;
-            _moveTimeout = defaultTimeout;
+            _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(10) : pollTimeout;
+            _moveTimeout = moveTimeout == default ? TimeSpan.FromSeconds(10) : moveTimeout;
             _extraTimeout = extraTimeout;
-            isExtraTimeout = extraTimeout > TimeSpan.Zero;
+            Description = string.IsNullOrEmpty(description)
+                ? $"{action} {axis} {position}" + (dependencyAxis != Axis.ACSC_NONE ? $", {dependencyAxis} {dependencyPosition}" : "")
+                : description;
         }
 
         public async Task ExecuteAsync(CancellationToken token)
         {
             var sw = Stopwatch.StartNew();
-            switch (Action)
+            bool isSuccess = false;
+            string message = "Done";
+            try
             {
-                case MotionTaskCommand.MoveTo_Position:
-                    {
-                        if (_axis != Axis.ACSC_NONE)
+                switch (Action)
+                {
+                    case MotionTaskCommand.MoveTo_Position:
                         {
-                            if (_waitUntilAxisStop)
+                            if (Axis != Axis.ACSC_NONE)
                             {
-                                await WaitUntilStoppedAsync(_axis, _dependencyAxis, _preTimeout, _pollTimeout, token).ConfigureAwait(false);
-                            }
-                            _acs.MoveToPoint(_axis, _position, false);
-                            if (_waitUntilAxisStop)
-                            {
-                                await WaitUntilStoppedAsync(_axis, _dependencyAxis, _moveTimeout, _pollTimeout, token).ConfigureAwait(false);
-                            }
-                        }
-                        OnTaskCompleted(true, "Done");
-                        break;
-                    }
-                case MotionTaskCommand.MoveTo_Position_Axes:
-                    {
-                        if (_axis != Axis.ACSC_NONE && _dependencyAxis != Axis.ACSC_NONE)
-                        {
-                            if (_waitUntilAxisStop)
-                            {
-                                //await WaitUntilStoppedAsync(_axis, _dependencyAxis, _preTimeout, _pollTimeout, token).ConfigureAwait(false);
-                            }
-                            _acs.MoveAxesToPoint(new Axis[] { _axis, _dependencyAxis, Axis.ACSC_NONE }, new double[] { _position, _dependencyPosition, 0 });
-                            if (_waitMovingTimeout.TotalMilliseconds > 0)
-                            {
-                                await WaitUntilMovingOrTimeoutAsync(_axis, _dependencyAxis, _waitMovingTimeout, _pollTimeout, token).ConfigureAwait(false);
-                            }
-                            if (_waitUntilAxisStop)
-                            {
-                                //var swMoveWait = Stopwatch.StartNew();
-                                //await WaitUntilStoppedAsync(_axis, _dependencyAxis, _moveTimeout, _pollTimeout, token).ConfigureAwait(false);
-                                //Debug.WriteLine($"[MoveWait] {_axis}, {_dependencyAxis} : {swMoveWait.Elapsed.TotalMilliseconds}");
-
-                                await _acs.WaitAxesSettledAsync(
-                                        new[] { _axis, _dependencyAxis, Axis.ACSC_NONE },
-                                        totalTimeout: _moveTimeout,   // 小於你上一段 wait 的餘裕
-                                        settleWindow: TimeSpan.FromMilliseconds(15),
-                                        settlePoll: TimeSpan.FromMilliseconds(5),
-                                        velThreshold: 0.01,
-                                        peThreshold: 0.5,
+                                if (_waitUntilAxisStop)
+                                    await WaitUntilAsync(() => !_acs.IsMoving(Axis), _moveTimeout, token);
+                                _acs.MoveToPoint(Axis, Position, false);
+                                if (!_acs.IsMoving(Axis))
+                                    await Task.Delay(100, token);
+                                if (_waitUntilAxisStop)
+                                    await WaitUntilPositionStableAsync(
+                                        Axis,
+                                        threshold: 0.1,
+                                        stableDuration: TimeSpan.FromMilliseconds(50),
                                         token: token
                                     ).ConfigureAwait(false);
+                            }
+                            isSuccess = true;
+                            break;
+                        }
+                    case MotionTaskCommand.MoveTo_Position_Axes:
+                        {
+                            if (Axis != Axis.ACSC_NONE && DependencyAxis != Axis.ACSC_NONE)
+                            {
+                                if (_waitUntilAxisStop)
+                                    await WaitUntilAsync(() => !_acs.IsMoving(Axis) && !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
+                                _acs.MoveAxesToPoint(new[] { Axis, DependencyAxis, Axis.ACSC_NONE }, new[] { Position, DependencyPosition, 0 });
+                                if (!_acs.IsMoving(Axis) && !_acs.IsMoving(DependencyAxis))
+                                    await Task.Delay(100, token);
+                                if (_waitUntilAxisStop)
+                                {
+                                    await _acs.WaitAxesSettledAsync(
+                                            new[] { Axis, DependencyAxis, Axis.ACSC_NONE },
+                                            totalTimeout: _moveTimeout,
+                                            settleWindow: TimeSpan.FromMilliseconds(15),
+                                            settlePoll: TimeSpan.FromMilliseconds(5),
+                                            velThreshold: 0.01,
+                                            peThreshold: 0.5,
+                                            token: token
+                                        ).ConfigureAwait(false);
+                                }
+                            }
+                            isSuccess = true;
+                            break;
+                        }
+                    case MotionTaskCommand.Set_Velocity:
+                        {
+                            if (Axis != Axis.ACSC_NONE && Position > 0)
+                            {
+                                var axisVel = _acs.ActualVelocity(Axis);
+                                if (axisVel != Position)
+                                {
+                                    if (_waitUntilAxisStop)
+                                        await WaitUntilAsync(() => !_acs.IsMoving(Axis), _moveTimeout, token);
+                                    Debug.WriteLine($"Change {Axis} Velocity {axisVel} => {Position}");
+                                    await _acs.SetAxisVelocityAsync(Axis, Position);
+                                    if (_waitUntilAxisStop)
+                                        await WaitUntilAsync(() => !_acs.IsMoving(Axis), _moveTimeout, token);
+                                }
+                            }
+                            if (DependencyAxis != Axis.ACSC_NONE && DependencyPosition > 0)
+                            {
+                                var dependencyAxisVel = _acs.ActualVelocity(DependencyAxis);
+                                if (dependencyAxisVel != DependencyPosition)
+                                {
+                                    if (_waitUntilAxisStop)
+                                        await WaitUntilAsync(() => !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
+                                    Debug.WriteLine($"Change {DependencyAxis} Velocity {dependencyAxisVel} => {DependencyPosition}");
+                                    await _acs.SetAxisVelocityAsync(DependencyAxis, DependencyPosition);
+                                    if (_waitUntilAxisStop)
+                                        await WaitUntilAsync(() => !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
+                                }
+                            }
+                            isSuccess = true;
+                            break;
+                        }
+                    case MotionTaskCommand.Halt:
+                        {
+                            if (Axis != Axis.ACSC_NONE)
+                                _acs.HaltAxis(Axis);
+                            isSuccess = true;
+                            break;
+                        }
+                    case MotionTaskCommand.Wait_Until_Stop:
+                        {
+                            await WaitUntilAsync(() => !_acs.IsMoving(Axis) && !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
+                            isSuccess = true;
+                            break;
+                        }
+                    default:
+                        message = $"Unknown action: {Action}";
+                        break;
+                }
 
-                                //Debug.WriteLine($"[MoveWait] {_axis}, {_dependencyAxis} : {swMoveWait.Elapsed.TotalMilliseconds}");
-                            }
-                        }
-                        OnTaskCompleted(true, "Done");
-                        break;
-                    }
-                case MotionTaskCommand.Set_Velocity:
-                    {
-                        if (_axis != Axis.ACSC_NONE && _position > 0)
-                        {
-                            var axisVel = _acs.ActualVelocity(_axis);
-                            if (axisVel != _position)
-                            {
-                                if (_waitUntilAxisStop)
-                                {
-                                    await WaitUntilStoppedAsync(_axis, Axis.ACSC_NONE, _preTimeout, _pollTimeout, token).ConfigureAwait(false);
-                                }
-                                Debug.WriteLine($"Change {_axis.ToString()} Velocity {axisVel} => {_position}");
-                                await _acs.SetAxisVelocityAsync(_axis, _position);
-                                if (_waitUntilAxisStop)
-                                {
-                                    await WaitUntilStoppedAsync(_axis, Axis.ACSC_NONE, _moveTimeout, _pollTimeout, token).ConfigureAwait(false);
-                                }
-                            }
-                        }
-                        if (_dependencyAxis != Axis.ACSC_NONE && _dependencyPosition > 0)
-                        {
-                            var dependencyAxisVel = _acs.ActualVelocity(_dependencyAxis);
-                            if (dependencyAxisVel != _dependencyPosition)
-                            {
-                                if (_waitUntilAxisStop)
-                                {
-                                    await WaitUntilStoppedAsync(_dependencyAxis, Axis.ACSC_NONE, _preTimeout, _pollTimeout, token).ConfigureAwait(false);
-                                }
-                                Debug.WriteLine($"Change {_dependencyAxis.ToString()} Velocity {dependencyAxisVel} => {_dependencyPosition}");
-                                await _acs.SetAxisVelocityAsync(_dependencyAxis, _dependencyPosition);
-                                if (_waitUntilAxisStop)
-                                {
-                                    await WaitUntilStoppedAsync(_dependencyAxis, Axis.ACSC_NONE, _moveTimeout, _pollTimeout, token).ConfigureAwait(false);
-                                }
-                            }
-                        }
-                        OnTaskCompleted(true, "Done");
-                        break;
-                    }
-                case MotionTaskCommand.Halt:
-                    {
-                        _acs.HaltAxis(_axis);
-                        break;
-                    }
-                case MotionTaskCommand.Wait_Until_Stop:
-                    {
-                        await WaitUntilStoppedAsync(_axis, _dependencyAxis, _moveTimeout, _pollTimeout, token).ConfigureAwait(false);
-                        break;
-                    }
+                if ((_extraTimeout - sw.Elapsed).TotalMilliseconds > 0)
+                {
+                    await Task.Delay(_extraTimeout - sw.Elapsed, token);
+                }
+                Debug.WriteLine($"[ExecuteAsync] {Axis}, {DependencyAxis} Take: {sw.ElapsedMilliseconds} ms");
             }
-
-            if (isExtraTimeout && (_extraTimeout - sw.Elapsed).TotalMilliseconds > 0)
+            catch (OperationCanceledException)
             {
-                //var remaining = _extraTimeout - sw.Elapsed;
-                //Debug.WriteLine($"[ExtraWait] {_axis}, {_dependencyAxis} : {remaining.TotalMilliseconds}");
-                await Task.Delay(_extraTimeout - sw.Elapsed, token);
+                message = "Canceled";
+                throw;
             }
-            TakeTime = sw.Elapsed;
-            //var remaining = _moveTimeout - sw.Elapsed;
-            //if (false && (_moveTimeout - sw.Elapsed) > TimeSpan.Zero)
-            //{
-            //    Debug.WriteLine($"[ExtraWait] {_axis}, {_dependencyAxis} : {(_moveTimeout - sw.Elapsed).TotalMilliseconds}");
-            //    await Task.Delay(_moveTimeout - sw.Elapsed, token);
-            //}
-            Debug.WriteLine($"[ExecuteAsync] {_axis}, {_dependencyAxis} : {TakeTime.TotalMilliseconds}");
+            catch (Exception ex)
+            {
+                message = ex.Message;
+                throw;
+            }
+            finally
+            {
+                OnTaskCompleted(isSuccess, message);
+            }
         }
 
         protected virtual void OnTaskCompleted(bool isSuccess, string errorMessage)
@@ -236,107 +194,50 @@ namespace Win_ACSController_472.Model
             TaskCompleted?.Invoke(this, new TaskCompletedEventArgs(isSuccess, errorMessage));
         }
 
-        private async Task WaitUntilStoppedAsync(Axis axis, Axis dependencyAxis, TimeSpan timeout, TimeSpan poll, CancellationToken token)
+        private async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout, CancellationToken token)
         {
             var sw = Stopwatch.StartNew();
+            while (!condition())
+            {
+                token.ThrowIfCancellationRequested();
+                if (sw.Elapsed > timeout) break;
+                await Task.Delay(_pollTimeout, token).ConfigureAwait(false);
+            }
+            Debug.WriteLine($"WaitUntilAsync Take: {sw.ElapsedMilliseconds} ms");
+        }
 
-            DateTime waitGetAllAxisStatusStart = DateTime.Now;
-            // 如果沒有依賴軸，簡化條件
-            bool hasDep = dependencyAxis != Axis.ACSC_NONE;
+        private async Task WaitUntilPositionStableAsync(
+            Axis axis,
+            double threshold,
+            TimeSpan stableDuration,
+            CancellationToken token)
+        {
+            Stopwatch swStable = null;
+            double lastPosition = _acs.FeedbackPosition(axis);
 
             while (true)
             {
                 token.ThrowIfCancellationRequested();
+                double currentPosition = _acs.FeedbackPosition(axis);
 
-                bool moving = _acs.IsMoving(axis);
-                bool depMoving = hasDep ? _acs.IsMoving(dependencyAxis) : false;
-
-                if (!moving && !depMoving)
+                if (Math.Abs(currentPosition - lastPosition) < threshold)
                 {
-                    break;
+                    // 進入穩定計時
+                    if (swStable == null)
+                        swStable = Stopwatch.StartNew();
+                    else if (swStable.Elapsed >= stableDuration)
+                        break; // 已穩定
+                }
+                else
+                {
+                    // 有變化，重置穩定計時
+                    swStable = null;
                 }
 
-                // 超時判斷
-                if (sw.Elapsed > timeout)
-                {
-                    //var waitStopTakeTime = DateTime.Now - waitGetAllAxisStatusStart;
-                    //Debug.WriteLine($"[WaitUntilStoppedAsync] Timeout reached for {axis.ToString()}, {dependencyAxis.ToString()} task {waitStopTakeTime.TotalMilliseconds}");
-                    Debug.WriteLine($"[WaitUntilStoppedAsync] Timeout reached for {axis.ToString()}, {dependencyAxis.ToString()} task {sw.Elapsed.TotalMilliseconds}");
-                    break;
-                }
-
-                await Task.Delay(poll, token).ConfigureAwait(false);
+                lastPosition = currentPosition;
+                await Task.Delay(_pollTimeout, token).ConfigureAwait(false);
             }
-            //var waitStopTakeTime = DateTime.Now - waitGetAllAxisStatusStart;
-            //if (waitStopTakeTime.TotalMilliseconds > 100)
-            //    Debug.WriteLine($"WaitUntilStoppedAsync:{axis.ToString()}, {dependencyAxis.ToString()} To ({_position}, {_dependencyPosition}) Take : {waitStopTakeTime.TotalMilliseconds}");
-        }
-
-        private async Task WaitUntilMovingOrTimeoutAsync(Axis axis, Axis dependencyAxis, TimeSpan timeout, TimeSpan poll, CancellationToken token)
-        {
-            var sw = Stopwatch.StartNew();
-            bool hasDep = dependencyAxis != Axis.ACSC_NONE;
-            while (sw.Elapsed < timeout)
-            {
-                token.ThrowIfCancellationRequested();
-                bool moving = _acs.IsMoving(axis);
-                bool depMoving = hasDep ? _acs.IsMoving(dependencyAxis) : false;
-                if (moving || depMoving)
-                    return;
-                await Task.Delay(poll, token).ConfigureAwait(false);
-            }
-        }
-    }
-
-    public class AcsMultiAxisMoveTask : DeviceTask
-    {
-        private readonly IAcsControllerService _acs;
-        private readonly Axis[] _axes;
-        private readonly double[] _positions;
-
-        public AcsMultiAxisMoveTask(IAcsControllerService acs, Axis[] axes, double[] positions)
-        {
-            _acs = acs;
-            _axes = axes;
-            _positions = positions;
-            Description = $"Move axes [{string.Join(",", _axes)}] to [{string.Join(",", _positions)}]";
-        }
-
-        public override async Task ExecuteAsync(CancellationToken token)
-        {
-            _acs.MoveAxesToPoint(_axes, _positions);
-            int waitCount = 0;
-            while ((!_acs.IsMoving(_axes[0]) || !_acs.IsMoving(_axes[1])) && waitCount < 100)
-            {
-                await Task.Delay(10, token);
-                waitCount++;
-            }
-            // 等待所有軸都停止
-            bool anyMoving;
-            do
-            {
-                anyMoving = false;
-                foreach (var axis in _axes)
-                {
-                    if (_acs.IsMoving(axis))
-                    {
-                        anyMoving = true;
-                        break;
-                    }
-                }
-                if (anyMoving)
-                {
-                    if (token.IsCancellationRequested)
-                    {
-                        foreach (var axis in _axes)
-                        {
-                            _acs.HaltAxis(axis);
-                        }
-                        return;
-                    }
-                    await Task.Delay(10, token);
-                }
-            } while (anyMoving);
+            Debug.WriteLine($"WaitUntilPositionStableAsync finished.");
         }
     }
 
