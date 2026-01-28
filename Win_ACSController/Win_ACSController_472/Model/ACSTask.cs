@@ -57,7 +57,7 @@ namespace Win_ACSController_472.Model
             Position = position;
             DependencyPosition = dependencyPosition;
             _waitUntilAxisStop = waitUntilAxisStop;
-            _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(10) : pollTimeout;
+            _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(12) : pollTimeout;
             _moveTimeout = moveTimeout == default ? TimeSpan.FromSeconds(10) : moveTimeout;
             _extraTimeout = extraTimeout;
             Description = string.IsNullOrEmpty(description)
@@ -76,24 +76,18 @@ namespace Win_ACSController_472.Model
                 {
                     case MotionTaskCommand.MoveTo_Position:
                         {
-                            if (Axis != Axis.ACSC_NONE && DependencyAxis != Axis.ACSC_NONE)
-                            {
-                                if (_waitUntilAxisStop)
-                                    await WaitUntilAsync(() => !_acs.IsMoving(Axis) && !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
-
-                            }
-                            else if (Axis != Axis.ACSC_NONE)
+                            if (Axis != Axis.ACSC_NONE)
                             {
                                 if (_waitUntilAxisStop)
                                     await WaitUntilAsync(() => !_acs.IsMoving(Axis), _moveTimeout, token);
-                                _acs.MoveToPoint(Axis, Position, false);
-                                if (!_acs.IsMoving(Axis))
-                                    await Task.Delay(100, token);
-                                if (_waitUntilAxisStop)
-                                    await WaitUntilPositionStableAsync(
-                                        Axis,
-                                        threshold: 0.1,
-                                        stableDuration: TimeSpan.FromMilliseconds(50),
+                                _acs.MoveToPoint(Axis, Position, isRelative: false);
+                                await _acs.WaitAxesSettledAsync(
+                                        new[] { Axis, Axis.ACSC_NONE },
+                                        totalTimeout: _moveTimeout,
+                                        settleWindow: TimeSpan.FromMilliseconds(15),
+                                        settlePoll: TimeSpan.FromMilliseconds(5),
+                                        velThreshold: 0.01,
+                                        peThreshold: 0.5,
                                         token: token
                                     ).ConfigureAwait(false);
                             }
@@ -101,14 +95,14 @@ namespace Win_ACSController_472.Model
                             {
                                 if (_waitUntilAxisStop)
                                     await WaitUntilAsync(() => !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
-                                _acs.MoveToPoint(DependencyAxis, Position, false);
-                                if (!_acs.IsMoving(DependencyAxis))
-                                    await Task.Delay(100, token);
-                                if (_waitUntilAxisStop)
-                                    await WaitUntilPositionStableAsync(
-                                        DependencyAxis,
-                                        threshold: 0.1,
-                                        stableDuration: TimeSpan.FromMilliseconds(50),
+                                _acs.MoveToPoint(DependencyAxis, Position, isRelative: false);
+                                await _acs.WaitAxesSettledAsync(
+                                        new[] { DependencyAxis, Axis.ACSC_NONE },
+                                        totalTimeout: _moveTimeout,
+                                        settleWindow: TimeSpan.FromMilliseconds(15),
+                                        settlePoll: TimeSpan.FromMilliseconds(5),
+                                        velThreshold: 0.01,
+                                        peThreshold: 0.5,
                                         token: token
                                     ).ConfigureAwait(false);
                             }
@@ -121,21 +115,16 @@ namespace Win_ACSController_472.Model
                             {
                                 if (_waitUntilAxisStop)
                                     await WaitUntilAsync(() => !_acs.IsMoving(Axis) && !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
-                                _acs.MoveAxesToPoint(new[] { Axis, DependencyAxis, Axis.ACSC_NONE }, new[] { Position, DependencyPosition, 0 });
-                                if (!_acs.IsMoving(Axis) && !_acs.IsMoving(DependencyAxis))
-                                    await Task.Delay(100, token);
-                                if (_waitUntilAxisStop)
-                                {
-                                    await _acs.WaitAxesSettledAsync(
-                                            new[] { Axis, DependencyAxis, Axis.ACSC_NONE },
-                                            totalTimeout: _moveTimeout,
-                                            settleWindow: TimeSpan.FromMilliseconds(15),
-                                            settlePoll: TimeSpan.FromMilliseconds(5),
-                                            velThreshold: 0.01,
-                                            peThreshold: 0.5,
-                                            token: token
-                                        ).ConfigureAwait(false);
-                                }
+                                _acs.MoveAxesToPoint(new[] { Axis, DependencyAxis, Axis.ACSC_NONE }, new[] { Position, DependencyPosition, 0 }, isRelative: false);
+                                await _acs.WaitAxesSettledAsync(
+                                        new[] { Axis, DependencyAxis, Axis.ACSC_NONE },
+                                        totalTimeout: _moveTimeout,
+                                        settleWindow: TimeSpan.FromMilliseconds(12),
+                                        settlePoll: TimeSpan.FromMilliseconds(6),
+                                        velThreshold: 0.01,
+                                        peThreshold: 0.5,
+                                        token: token
+                                    ).ConfigureAwait(false);
                             }
                             isSuccess = true;
                             break;
@@ -180,65 +169,72 @@ namespace Win_ACSController_472.Model
                         }
                     case MotionTaskCommand.Wait_Until_Stop:
                         {
-                            if (Axis != Axis.ACSC_NONE && DependencyAxis != Axis.ACSC_NONE)
-                            {
-                                await WaitUntilAsync(() => !_acs.IsMoving(Axis) && !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
-                            }
-                            else if (Axis != Axis.ACSC_NONE)
-                            {
-                                await WaitUntilAsync(() => !_acs.IsMoving(Axis), _moveTimeout, token);
-                            }
-                            else if (DependencyAxis != Axis.ACSC_NONE)
-                            {
-                                await WaitUntilAsync(() => !_acs.IsMoving(DependencyAxis), _moveTimeout, token);
-                            }
+                            var axesToWait = (Axis != Axis.ACSC_NONE && DependencyAxis != Axis.ACSC_NONE)
+                                ? new[] { Axis, DependencyAxis, Axis.ACSC_NONE }
+                                : (Axis != Axis.ACSC_NONE)
+                                ? new[] { Axis, Axis.ACSC_NONE }
+                                : new[] { DependencyAxis, Axis.ACSC_NONE };
+
+                            await _acs.WaitAxesStopAsync(
+                                    axesToWait,
+                                    timeoutMs: (int)_moveTimeout.TotalMilliseconds,
+                                    token: token,
+                                    logical: false /* physical end */
+                                ).ConfigureAwait(false);
+
+                            await _acs.WaitAxesSettledAsync(
+                                    axesToWait,
+                                    totalTimeout: TimeSpan.FromMilliseconds(48),      // 不需要太長；50 ms 夠用
+                                    settleWindow: TimeSpan.FromMilliseconds(12),      // 建議 10–20 ms
+                                    settlePoll: TimeSpan.FromMilliseconds(6),
+                                    velThreshold: 0.01,                               // 依工程單位
+                                    peThreshold: 0.5,                                 // 依精度需求
+                                    token: token
+                                ).ConfigureAwait(false);
+
                             isSuccess = true;
                             break;
                         }
                     case MotionTaskCommand.Wait_Until_Position:
                         {
+                            var axesToWait = (Axis != Axis.ACSC_NONE && DependencyAxis != Axis.ACSC_NONE)
+                                ? new[] { Axis, DependencyAxis, Axis.ACSC_NONE }
+                                : (Axis != Axis.ACSC_NONE)
+                                ? new[] { Axis, Axis.ACSC_NONE }
+                                : new[] { DependencyAxis, Axis.ACSC_NONE };
 
-                            if (Axis != Axis.ACSC_NONE && DependencyAxis != Axis.ACSC_NONE)
-                            {
-                                await WaitUntilAxesPositionStableAsync(
-                                    new[] { Axis, DependencyAxis },
-                                    threshold: 0.1,
-                                    stableDuration: TimeSpan.FromMilliseconds(50),
-                                    token: token
-                                ).ConfigureAwait(false);
-                            }
-                            else if (Axis != Axis.ACSC_NONE)
-                            {
-                                await WaitUntilPositionStableAsync(
-                                    Axis,
-                                    threshold: 0.1,
-                                    stableDuration: TimeSpan.FromMilliseconds(50),
-                                    token: token
-                                ).ConfigureAwait(false);
-                            }
-                            else if (DependencyAxis != Axis.ACSC_NONE)
-                            {
-                                await WaitUntilPositionStableAsync(
-                                    DependencyAxis,
-                                    threshold: 0.1,
-                                    stableDuration: TimeSpan.FromMilliseconds(50),
-                                    token: token
-                                ).ConfigureAwait(false);
-                            }
+                            // 一次到位：WaitMotionEnd + 極短安定窗（B 模式）
+                            await _acs.WaitAxesSettledAsync(
+                                axesToWait,
+                                totalTimeout: _moveTimeout,                        // 例如 10 s，視行程而定
+                                settleWindow: TimeSpan.FromMilliseconds(12),       // 建議 10–20 ms
+                                settlePoll: TimeSpan.FromMilliseconds(6),
+                                velThreshold: 0.01,
+                                peThreshold: 0.5,
+                                token: token
+                            ).ConfigureAwait(false);
+
                             isSuccess = true;
                             break;
                         }
                     case MotionTaskCommand.Wait_Until_Settled:
                         {
+                            var axesToWait = (Axis != Axis.ACSC_NONE && DependencyAxis != Axis.ACSC_NONE)
+                                ? new[] { Axis, DependencyAxis, Axis.ACSC_NONE }
+                                : (Axis != Axis.ACSC_NONE)
+                                ? new[] { Axis, Axis.ACSC_NONE }
+                                : new[] { DependencyAxis, Axis.ACSC_NONE };
+
                             await _acs.WaitAxesSettledAsync(
-                                    new[] { Axis, DependencyAxis, Axis.ACSC_NONE },
-                                    totalTimeout: _moveTimeout,
-                                    settleWindow: TimeSpan.FromMilliseconds(15),
-                                    settlePoll: TimeSpan.FromMilliseconds(5),
-                                    velThreshold: 0.01,
-                                    peThreshold: 0.5,
+                                    axesToWait,
+                                    totalTimeout: _moveTimeout,                       // 依行程設定的總 timeout
+                                    settleWindow: TimeSpan.FromMilliseconds(12),      // 建議 15–20 ms
+                                    settlePoll: TimeSpan.FromMilliseconds(6),         // 5 ms 很合適
+                                    velThreshold: 0.01,                               // 依工程單位微調
+                                    peThreshold: 0.5,                                 // 依工藝容差微調
                                     token: token
                                 ).ConfigureAwait(false);
+
                             isSuccess = true;
                             break;
                         }
@@ -251,7 +247,7 @@ namespace Win_ACSController_472.Model
                 {
                     await Task.Delay(_extraTimeout - sw.Elapsed, token);
                 }
-                Debug.WriteLine($"[ExecuteAsync] {Axis}, {DependencyAxis} Take: {sw.ElapsedMilliseconds} ms");
+                //Debug.WriteLine($"[ExecuteAsync] {Axis}, {DependencyAxis} Take: {sw.ElapsedMilliseconds} ms");
             }
             catch (OperationCanceledException)
             {
@@ -284,7 +280,7 @@ namespace Win_ACSController_472.Model
                 if (sw.Elapsed > timeout) break;
                 await Task.Delay(_pollTimeout, token).ConfigureAwait(false);
             }
-            Debug.WriteLine($"WaitUntilAsync Take: {sw.ElapsedMilliseconds} ms");
+            //Debug.WriteLine($"WaitUntilAsync Take: {sw.ElapsedMilliseconds} ms");
         }
 
         private async Task WaitUntilPositionStableAsync(
@@ -395,7 +391,7 @@ namespace Win_ACSController_472.Model
         {
             _acs = acs;
             _programBuffer = bufferIndex;
-            _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(10) : pollTimeout;
+            _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(12) : pollTimeout;
             _moveTimeout = moveTimeout == default ? TimeSpan.FromSeconds(30) : moveTimeout;
             _extraTimeout = extraTimeout;
             Description = string.IsNullOrEmpty(description)
@@ -416,7 +412,9 @@ namespace Win_ACSController_472.Model
                 await WaitUntilAsync(() =>
                 {
                     var state = _acs.GetBufferProgramState(_programBuffer);
-                    return state == ProgramStates.ACSC_NONE || state == ProgramStates.ACSC_PST_COMPILED;
+                    //ProgramStates.ACSC_PST_COMPILED | ProgramStates.ACSC_PST_RUN
+                    message = $"state:{state}";
+                    return (state & ProgramStates.ACSC_PST_RUN) == 0;
                 }, _moveTimeout, token);
 
                 if ((_extraTimeout - sw.Elapsed).TotalMilliseconds > 0)

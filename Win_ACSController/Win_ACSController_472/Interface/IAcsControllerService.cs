@@ -246,6 +246,16 @@ namespace Win_ACSController_472.Interface
         Task WaitAxesSettledAsync(Axis[] axes, TimeSpan totalTimeout, TimeSpan settleWindow, TimeSpan settlePoll, double velThreshold, double peThreshold, CancellationToken token);
 
         /// <summary>
+        /// 等待指定軸群停止運動。
+        /// </summary>
+        /// <param name="axes"></param>
+        /// <param name="timeoutMs"></param>
+        /// <param name="token"></param>
+        /// <param name="logical"></param>
+        /// <returns></returns>
+        Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false);
+
+        /// <summary>
         /// 以指定減速度停止指定軸的運動。
         /// </summary>
         void HaltAxis(Axis axis);

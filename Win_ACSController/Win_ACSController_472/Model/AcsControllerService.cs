@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
@@ -40,11 +41,17 @@ namespace Win_ACSController_472.Model
             this._messenger = messenger;
 
             _acs = new Api();
-            _acs.PHYSICALMOTIONEND += OnAcsPhysicalMotionEnd;
+            //_acs.PHYSICALMOTIONEND += OnAcsPhysicalMotionEnd;
             _acs.PROGRAMEND += OnAcsProgramEnd;
+            //_acs.PROGRAMEND_EXT += OnAcsProgramEnd_EXT;
             _acs.PEG += OnAcsPeg;
             _acs.SYSTEMERROR += OnAcsSystemError;
-            _acs.INPUT += OnAcsInputChanged; ;
+            _acs.INPUT += OnAcsInputChanged;
+            _acs.ACSPLPROGRAM += OnACSPLPROGRAM; ;
+            //_acs.ACSPLPROGRAMEX += OnACSPLPROGRAMEX;
+            //_acs.ACSPLPROGRAMEX_EXT += OnACSPLPROGRAMEX_EXT;
+            //_acs.ACSPLPROGRAM_EXT += OnACSPLPROGRAM_EXT;
+            //_acs.MOTIONSTART += OnAcsMotionStart;
         }
 
         #region Fields
@@ -156,7 +163,7 @@ namespace Win_ACSController_472.Model
 
             try
             {
-                // 定義要監控的軸範圍 (例如 0 到 7)
+                // 定義要監控的軸範圍 (例如 0 到 5)
                 int start = _AxisNoMinIndex;
                 int end = _AxisNoMaxIndex;
 
@@ -334,6 +341,47 @@ namespace Win_ACSController_472.Model
             catch (Exception ex)
             {
                 Trace.TraceError($"RegisterPegEvents failed: {ex.Message}");
+            }
+        }
+
+        public void EnsureEventsEnabled()
+        {
+            if (!_isConnected || _acs == null) return;
+
+            try
+            {
+                // ----------------------------
+                // 一般版（非 EXT）事件：設遮罩 + 啟用
+                // ----------------------------
+                //_acs.SetCallbackMask(Interrupts.ACSC_INTR_LOGICAL_MOTION_END, (ulong)AxisMasks.ACSC_ALL);
+                //_acs.SetCallbackMask(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END, (ulong)AxisMasks.ACSC_ALL);
+                //_acs.SetCallbackMask(Interrupts.ACSC_INTR_MOTION_START, (ulong)AxisMasks.ACSC_ALL);
+
+                // 依需求開啟 PROGRAM_END / INPUT
+                _acs.SetCallbackMask(Interrupts.ACSC_INTR_PROGRAM_END, (ulong)BufferMasks.ACSC_ALL);
+                _acs.SetCallbackMask(Interrupts.ACSC_INTR_INPUT, 0xFFFFFFFF); // 覆蓋全部可用 DI 位（視你的 I/O 數量可調整）
+
+                //_acs.EnableEvent(Interrupts.ACSC_INTR_LOGICAL_MOTION_END);
+                //_acs.EnableEvent(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END);
+                //_acs.EnableEvent(Interrupts.ACSC_INTR_MOTION_START);
+                _acs.EnableEvent(Interrupts.ACSC_INTR_PROGRAM_END);
+                _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT);
+
+                // ----------------------------
+                // 除錯輸出（讀回一般版遮罩）
+                // ----------------------------
+                //var logMask = _acs.GetCallbackMask(Interrupts.ACSC_INTR_LOGICAL_MOTION_END);
+                //var phyMask = _acs.GetCallbackMask(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END);
+                //var stMask = _acs.GetCallbackMask(Interrupts.ACSC_INTR_MOTION_START);
+                var prgMask = _acs.GetCallbackMask(Interrupts.ACSC_INTR_PROGRAM_END);
+                var inMask = _acs.GetCallbackMask(Interrupts.ACSC_INTR_INPUT);
+
+                Debug.WriteLine($"[EnsureEventsEnabled] PROGRAM=0x{prgMask:X} INPUT=0x{inMask:X}");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"EnsureEventsEnabled Exception: {ex.Message}\r\n{ex.StackTrace}");
+                _messenger?.Send($"EnsureEventsEnabled Exception: {ex.Message}");
             }
         }
 
@@ -632,6 +680,7 @@ namespace Win_ACSController_472.Model
         private void InitializeAfterConnection()
         {
             if (!_isConnected) return;
+            EnsureEventsEnabled();
             // 獲取軸總數並準備 _allAxesList
             //int totalAxes = GetTotalAxes();
             InitializeAcsController(_AxisNoMinIndex, _AxisNoMaxIndex);
@@ -988,7 +1037,7 @@ namespace Win_ACSController_472.Model
             }
             catch (OperationCanceledException)
             {
-                throw;
+                Debug.WriteLine($"MoveToPointAndWaitAsync OperationCanceledException");
             }
             catch (Exception ex)
             {
@@ -1036,7 +1085,7 @@ namespace Win_ACSController_472.Model
             }
             catch (OperationCanceledException)
             {
-                throw;
+                Debug.WriteLine($"MoveAxesToPointAndWaitAsync OperationCanceledException");
             }
             catch (Exception ex)
             {
@@ -1045,7 +1094,7 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        private Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false)
+        public Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false)
         {
             if (axes == null)
                 throw new ArgumentNullException(nameof(axes));
@@ -1094,9 +1143,9 @@ namespace Win_ACSController_472.Model
 
                         // 依旗標選擇「邏輯/實體」停止條件
                         if (logical)
-                            _acs.WaitLogicalMotionEnd(axis, remaining);
+                            _acs.WaitLogicalMotionEnd(axis, remaining * 10);
                         else
-                            _acs.WaitMotionEnd(axis, remaining);
+                            _acs.WaitMotionEnd(axis, remaining * 10);
 
                         // 等待返回後再檢查一次取消（若外部已經觸發取消並且 HaltM 介入，這裡會拋 OCE）
                         token.ThrowIfCancellationRequested();
@@ -1105,17 +1154,14 @@ namespace Win_ACSController_472.Model
                 catch (OperationCanceledException)
                 {
                     Debug.WriteLine($"WaitAxesStopAsync OperationCanceledException");
-                    throw;
                 }
                 catch (TimeoutException)
                 {
                     Debug.WriteLine($"WaitAxesStopAsync TimeoutException Take {sw.ElapsedMilliseconds} ");
-                    //throw;
                 }
                 catch (Exception ex)
                 {
                     Debug.WriteLine($"WaitAxesStopAsync Exception Take {sw.ElapsedMilliseconds} : {ex.Message}");
-                    //throw;
                 }
                 finally
                 {
@@ -1448,7 +1494,14 @@ namespace Win_ACSController_472.Model
         private void OnAcsProgramEnd(BufferMasks bufferMask)
         {
             BufferProgramEnded?.Invoke(bufferMask);
-            Debug.WriteLine($"OnAcsProgramEnd : {bufferMask.ToString()}");
+            var state = GetBufferProgramState((ProgramBuffer)bufferMask);
+            //ProgramStates.ACSC_PST_COMPILED | ProgramStates.ACSC_PST_RUN
+            Debug.WriteLine($"OnAcsProgramEnd : {bufferMask.ToString()} state:{state}");
+        }
+
+        private void OnAcsProgramEnd_EXT(BufferMasksStruct bufferData)
+        {
+            Debug.WriteLine($"OnAcsProgramEnd_EXT : {bufferData.ToString()}");
         }
 
         private void OnAcsPeg(AxisMasks axisMask)
@@ -1489,6 +1542,39 @@ namespace Win_ACSController_472.Model
         {
             Debug.WriteLine($"OnAcsInputChanged InputMasks: {axis}");
         }
+
+        private void OnACSPLPROGRAM(BufferMasks bufferMasks)
+        {
+            Debug.WriteLine($"OnACSPLPROGRAM : {bufferMasks}");
+        }
+
+        private void OnACSPLPROGRAMEX(ulong value)
+        {
+            Debug.WriteLine($"OnACSPLPROGRAMEX : {value}");
+        }
+
+        private void OnACSPLPROGRAMEX_EXT(DefaultAxisMasksStruct defaultAxisMasksStruct)
+        {
+            Debug.WriteLine($"OnACSPLPROGRAMEX_EXT : {defaultAxisMasksStruct}");
+        }
+
+        private void OnACSPLPROGRAM_EXT(BufferMasksStruct bufferMasksStruct)
+        {
+            Debug.WriteLine($"OnACSPLPROGRAM_EXT : {bufferMasksStruct}");
+        }
+
+        private void OnAcsMotionStart(AxisMasks axisMasks)
+        {
+            Debug.WriteLine($"OnAcsMotionStart : {axisMasks}");
+        }
+
+        /*
+            _acs.ACSPLPROGRAM += _acs_ACSPLPROGRAM;
+            _acs.ACSPLPROGRAMEX += _acs_ACSPLPROGRAMEX;
+            _acs.ACSPLPROGRAMEX_EXT += _acs_ACSPLPROGRAMEX_EXT;
+            _acs.ACSPLPROGRAM_EXT += _acs_ACSPLPROGRAM_EXT;
+            _acs.MOTIONSTART += OnAcsMotionStart;
+         */
 
         public void EnableControllerEvent(Interrupts interruptMask)
         {
@@ -1583,8 +1669,19 @@ namespace Win_ACSController_472.Model
                     HaltAllSystemAxes();
                     //UnregisterPegEvents();
                     // 釋放受控資源
-                    _acs.PHYSICALMOTIONEND -= OnAcsPhysicalMotionEnd;
+
+                    //_acs.PHYSICALMOTIONEND -= OnAcsPhysicalMotionEnd;
                     _acs.PROGRAMEND -= OnAcsProgramEnd;
+                    //_acs.PROGRAMEND_EXT += OnAcsProgramEnd_EXT;
+                    _acs.PEG -= OnAcsPeg;
+                    _acs.SYSTEMERROR -= OnAcsSystemError;
+                    _acs.INPUT -= OnAcsInputChanged;
+                    _acs.ACSPLPROGRAM -= OnACSPLPROGRAM; ;
+                    //_acs.ACSPLPROGRAMEX += OnACSPLPROGRAMEX;
+                    //_acs.ACSPLPROGRAMEX_EXT += OnACSPLPROGRAMEX_EXT;
+                    //_acs.ACSPLPROGRAM_EXT += OnACSPLPROGRAM_EXT;
+                    //_acs.MOTIONSTART += OnAcsMotionStart;
+
                     CloseConnection(); // 確保連線被關閉
                     //_acs.Dispose(); // 如果 ACS.Api 實現了 IDisposable
                 }
