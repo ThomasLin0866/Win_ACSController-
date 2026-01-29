@@ -114,6 +114,7 @@ namespace Win_ACSController_472.Model
                     if (errorCode != 0)
                     {
                         errorMsg = _acs.GetErrorString(errorCode);
+                        _messenger?.Send($"ACS錯誤({errorCode}): {errorMsg}");
                         _acs.Send("FCLEAR");
                     }
                 }
@@ -1658,18 +1659,38 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        // IDisposable Implementation
-        private bool disposedValue = false;
+        private bool _disposed = false;
         protected virtual void Dispose(bool disposing)
         {
-            if (!disposedValue)
+            if (!_disposed)
             {
                 if (disposing)
                 {
                     HaltAllSystemAxes();
+
+                    #region Release Timer
+
+                    if (_errorPollingTimer != null)
+                    {
+                        _errorPollingTimer.Stop();
+                        _errorPollingTimer.Dispose();
+                        _errorPollingTimer = null;
+                    }
+
+                    if (_scannerCts != null)
+                    {
+                        _scannerCts.Cancel();
+                        _scannerCts.Dispose();
+                        _scannerCts = null;
+                    }
+
+                    #endregion
+
+                    #region Release Events
+
+                    // 釋放事件
                     //UnregisterPegEvents();
                     // 釋放受控資源
-
                     //_acs.PHYSICALMOTIONEND -= OnAcsPhysicalMotionEnd;
                     _acs.PROGRAMEND -= OnAcsProgramEnd;
                     //_acs.PROGRAMEND_EXT += OnAcsProgramEnd_EXT;
@@ -1682,10 +1703,12 @@ namespace Win_ACSController_472.Model
                     //_acs.ACSPLPROGRAM_EXT += OnACSPLPROGRAM_EXT;
                     //_acs.MOTIONSTART += OnAcsMotionStart;
 
+                    #endregion
+
                     CloseConnection(); // 確保連線被關閉
                     //_acs.Dispose(); // 如果 ACS.Api 實現了 IDisposable
                 }
-                disposedValue = true;
+                _disposed = true;
             }
         }
 
