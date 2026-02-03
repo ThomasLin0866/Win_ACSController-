@@ -17,6 +17,7 @@ namespace Win_ACSController_472.Model
 
         private readonly IAcsControllerService _acs;
         private readonly TimeSpan _pollTimeout;
+        private readonly TimeSpan _preMoveTimeout;
         private readonly TimeSpan _moveTimeout;
         private readonly TimeSpan _extraTimeout;
         private readonly bool _waitUntilAxisStop;
@@ -53,7 +54,8 @@ namespace Win_ACSController_472.Model
             string description = "",
             TimeSpan pollTimeout = default,
             TimeSpan moveTimeout = default,
-            TimeSpan extraTimeout = default)
+            TimeSpan extraTimeout = default,
+            TimeSpan preMoveTimeout = default)
         {
             _acs = acs;
             Action = action;
@@ -63,6 +65,7 @@ namespace Win_ACSController_472.Model
             DependencyPosition = dependencyPosition;
             _waitUntilAxisStop = waitUntilAxisStop;
             _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(12) : pollTimeout;
+            _preMoveTimeout = preMoveTimeout == default ? TimeSpan.Zero : preMoveTimeout;
             _moveTimeout = moveTimeout == default ? TimeSpan.FromSeconds(10) : moveTimeout;
             _extraTimeout = extraTimeout;
             Description = string.IsNullOrEmpty(description)
@@ -77,6 +80,8 @@ namespace Win_ACSController_472.Model
             string message = "Done";
             try
             {
+                if (_preMoveTimeout > TimeSpan.Zero)
+                    await Task.Delay(_preMoveTimeout, token);
                 switch (Action)
                 {
                     case MotionTaskCommand.MoveTo_Position:
