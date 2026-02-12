@@ -1005,9 +1005,42 @@ namespace Win_ACSController_472.Model
         }
 
         // --- Axis Motion Control ---
-        public void EnableAxis(Axis axis) { if (_isConnected && null != _acs && axis != Axis.ACSC_NONE) _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "EnableAxis")); }
-        public void EnableAxes(Axis[] axes) { if (_isConnected && null != _acs) _acs.EnableM(axes); }
-        public void DisableAxis(Axis axis) { if (_isConnected && null != _acs && axis != Axis.ACSC_NONE) _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "DisableAxis")); }
+        public void EnableAxis(Axis axis)
+        {
+            try
+            {
+                if (_isConnected && null != _acs && axis != Axis.ACSC_NONE)
+                    _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "EnableAxis"));
+            }
+            catch (Exception ex)
+            {
+                _messenger?.Send(new AxisEventData(axis, $"Enable Axis {axis} 失敗: {ex.Message}"));
+            }
+        }
+        public void EnableAxes(Axis[] axes)
+        {
+            try
+            {
+                if (_isConnected && null != _acs)
+                    _acs.EnableM(axes);
+            }
+            catch (Exception ex)
+            {
+                _messenger?.Send(new AxisEventData(null, $"EnableAxes 失敗: {ex.Message}"));
+            }
+        }
+        public void DisableAxis(Axis axis)
+        {
+            try
+            {
+                if (_isConnected && null != _acs && axis != Axis.ACSC_NONE)
+                    _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "DisableAxis"));
+            }
+            catch (Exception ex)
+            {
+                _messenger?.Send(new AxisEventData(axis, $"DisableAxis Axis {axis} 失敗: {ex.Message}"));
+            }
+        }
         public void DisableAxes(Axis[] axes) { if (_isConnected && null != _acs) _acs.DisableM(axes); }
         public void DisableAllAxes() { if (_isConnected && null != _acs) _acs.DisableAll(); }
         public void SetAxisFeedbackPosition(Axis axis, double position) { if (_isConnected) _acs.SetFPosition(axis, position); }

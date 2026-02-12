@@ -15,6 +15,7 @@ namespace Win_ACSController_472.Model
         Wait_Until_Settled,     /// 等待穩定(停止+位置)
         Set_Velocity,           /// 設定速度
         Set_PEG,                /// 設定PEG
+        Run_Buffer,             /// 執行Buffer內的動作
         Unknown
     }
 

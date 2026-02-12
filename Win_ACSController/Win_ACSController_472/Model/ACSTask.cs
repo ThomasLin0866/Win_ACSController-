@@ -372,7 +372,6 @@ namespace Win_ACSController_472.Model
         #region Fields
 
         private readonly IAcsControllerService _acs;
-        private readonly ProgramBuffer _programBuffer;
         private readonly TimeSpan _pollTimeout;
         private readonly TimeSpan _moveTimeout;
         private readonly TimeSpan _extraTimeout;
@@ -384,6 +383,7 @@ namespace Win_ACSController_472.Model
         public DeviceTaskType TaskType => DeviceTaskType.Motion;
         public string Description { get; }
         public double TakeTime { get; set; }
+        public ProgramBuffer ProgramBuffer { get; }
         public event EventHandler<TaskCompletedEventArgs> TaskCompleted;
 
         #endregion
@@ -397,12 +397,12 @@ namespace Win_ACSController_472.Model
             string description = "")
         {
             _acs = acs;
-            _programBuffer = bufferIndex;
+            ProgramBuffer = bufferIndex;
             _pollTimeout = pollTimeout == default ? TimeSpan.FromMilliseconds(12) : pollTimeout;
             _moveTimeout = moveTimeout == default ? TimeSpan.FromSeconds(30) : moveTimeout;
             _extraTimeout = extraTimeout;
             Description = string.IsNullOrEmpty(description)
-                ? $"Run Buffer {_programBuffer}"
+                ? $"Run Buffer {ProgramBuffer}"
                 : description;
         }
 
@@ -413,12 +413,12 @@ namespace Win_ACSController_472.Model
             string message = "Done";
             try
             {
-                _acs.RunBufferProgram(_programBuffer);
+                _acs.RunBufferProgram(ProgramBuffer);
 
                 // 等待 buffer 執行結束
                 await WaitUntilAsync(() =>
                 {
-                    var state = _acs.GetBufferProgramState(_programBuffer);
+                    var state = _acs.GetBufferProgramState(ProgramBuffer);
                     //ProgramStates.ACSC_PST_COMPILED | ProgramStates.ACSC_PST_RUN
                     message = $"state:{state}";
                     return (state & ProgramStates.ACSC_PST_RUN) == 0;
