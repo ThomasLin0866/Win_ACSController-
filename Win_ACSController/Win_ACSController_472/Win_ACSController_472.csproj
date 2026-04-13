@@ -90,12 +90,14 @@
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </ApplicationDefinition>
+    <Compile Include="Adapt\AcsApiAdapt.cs" />
     <Compile Include="Enums\PegModeEnum.cs" />
     <Compile Include="Helpers\AxisMaskHelper.cs" />
+    <Compile Include="Interface\IAcsApiAdapt.cs" />
     <Compile Include="Interface\IAcsControllerService.cs" />
     <Compile Include="Interface\IBufferProgram.cs" />
     <Compile Include="Interface\IMotionAxis.cs" />
-    <Compile Include="Model\AcsControllerService.cs" />
+    <Compile Include="Service\AcsControllerService.cs" />
     <Compile Include="Model\ACSTask.cs" />
     <Compile Include="Model\AxisData.cs" />
     <Compile Include="Model\BufferProgramData.cs" />
@@ -104,6 +106,8 @@
     <Compile Include="Model\MotionTaskCommandMessage.cs" />
     <Compile Include="Model\PortStatusData.cs" />
     <Compile Include="Model\TerminalLogEntry.cs" />
+    <Compile Include="Service\BufferControlService.cs" />
+    <Compile Include="Service\MotionControlService.cs" />
     <Compile Include="ViewModel\ControlModel\MotionDashboardControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\MotionUserControlModel.cs" />
     <Compile Include="View\MotionDashboardWindow.xaml.cs">
@@ -222,6 +226,7 @@
       <Name>Win_SuperBBase_DLL</Name>
     </ProjectReference>
   </ItemGroup>
+  <ItemGroup />
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
   <Import Project="..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets" Condition="Exists('..\packages\CommunityToolkit.Mvvm.8.4.0\build\CommunityToolkit.Mvvm.targets')" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">

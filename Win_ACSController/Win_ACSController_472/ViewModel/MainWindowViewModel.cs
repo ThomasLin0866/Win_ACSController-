@@ -7,7 +7,9 @@ using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
+using Win_ACSController_472.Adapt;
 using Win_ACSController_472.Model;
+using Win_ACSController_472.Service;
 using Win_ACSController_472.View;
 using Win_ACSController_472.ViewModel.ControlModel;
 using Win_SuperBBase_DLL.Helpers;
@@ -46,8 +48,9 @@ namespace Win_ACSController_472.ViewModel
             _messenger.Register<AxisEventData>(this);
             _messenger.Send($"========== Win_ACSController MainWindowViewModel ==========");
 
-            MotionDashboardViewModel = new MotionDashboardControlModel(_messenger);
-            _AcsControllerService = MotionDashboardViewModel.AcsControllerService;
+            _AcsControllerService = new AcsControllerService(new AcsApiAdapt(), _messenger);
+
+            MotionDashboardViewModel = new MotionDashboardControlModel(_messenger, _AcsControllerService);
             _AcsControllerService.ConnectionStatusChanged += OnConnectionStatusChanged;
 
             AxisDatas = MotionDashboardViewModel.AxisDatas;
@@ -85,7 +88,7 @@ namespace Win_ACSController_472.ViewModel
 
         private bool _IsTCP = true;
 
-        public AcsControllerService _AcsControllerService;
+        private readonly AcsControllerService _AcsControllerService;
 
         private double[] _positionXYVE = new double[4];
         private double[] _profileMotion = new double[5];

@@ -2,8 +2,8 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using Win_ACSController_472.Enums;
 using Win_ACSController_472.Model;
+using Win_ACSController_472.Service;
 
 namespace Win_ACSController_472.Interface
 {
@@ -33,6 +33,24 @@ namespace Win_ACSController_472.Interface
         /// </summary>
         /// <returns>如果連線成功則為 true，否則為 false。</returns>
         bool OpenSimulatorConnection();
+
+        /// <summary>
+        /// 嘗試重新連線到控制器，使用 TCP/IP 方式。會重複嘗試指定的次數，並在每次嘗試之間等待指定的毫秒數。
+        /// </summary>
+        /// <param name="ipAddress"></param>
+        /// <param name="port"></param>
+        /// <param name="maxRetry"></param>
+        /// <param name="delayMs"></param>
+        /// <returns></returns>
+        Task<bool> TryReconnectTcpIpAsync(string ipAddress, int port, int maxRetry, int delayMs);
+
+        /// <summary>
+        /// 嘗試重新連線到模擬器。會重複嘗試指定的次數，並在每次嘗試之間等待指定的毫秒數。
+        /// </summary>
+        /// <param name="maxRetry"></param>
+        /// <param name="delayMs"></param>
+        /// <returns></returns>
+        Task<bool> TryReconnectSimulatorAsync(int maxRetry, int delayMs);
 
         /// <summary>
         /// 關閉與控制器的通訊。
@@ -75,6 +93,9 @@ namespace Win_ACSController_472.Interface
         void ConfigurePegForXAxisPointArray(Axis xAxis = Axis.ACSC_AXIS_0, string xPointArrayVar = "PEG_ARRAY_X", int firstIndex = 0, int lastIndex = -1, double pulseWidthMs = 0.5, int tbNumber = 0, double tbPeriodMs = 1.0, int randMode = 0);
 
         void WritePegXPoints(double[] xPoints, string varName = "PEG_ARRAY_X");
+
+        double GetDBufferIndex();
+        void WriteVariable(string varName, object varObject, int NBuf);
 
         #endregion
 
@@ -145,6 +166,7 @@ namespace Win_ACSController_472.Interface
         double Deceleration(Axis axis);
         void SetAxisDeceleration(Axis axis, double deceleration, bool immediate = true);
 
+        double KillDeceleration(Axis axis);
         void SetAxisKillDeceleration(Axis axis, double killDeceleration, bool immediate = true);
 
         double Jerk(Axis axis);
@@ -265,6 +287,11 @@ namespace Win_ACSController_472.Interface
         /// </summary>
         /// <param name="axes">要停止的軸列表，最後一個元素必須是 ACSC_NONE (-1)。</param>
         void HaltAxes(Axis[] axes);
+
+        /// <summary>
+        /// 以指定減速度停止所有軸的運動。
+        /// </summary>
+        void HaltAllSystemAxes();
 
         /// <summary>
         /// 使指定軸以 JOG 模式運動。
@@ -402,6 +429,11 @@ namespace Win_ACSController_472.Interface
         /// 當軸狀態改變時觸發。參數為改變的軸及其新狀態資料。
         /// </summary>
         event Action<Axis, AxisData> AxisStatusChanged;
+
+        /// <summary>
+        /// 當位置誤差 (PE) 事件觸發時引發的事件。參數為觸發事件的軸及其位置誤差值。
+        /// </summary>
+        event Action<string> AcsErrorMessageChanged;
 
         #endregion
     }

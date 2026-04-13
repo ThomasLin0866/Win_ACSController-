@@ -1,8 +1,8 @@
 ﻿using ACS.SPiiPlusNET;
 using CommunityToolkit.Mvvm.Messaging;
-using Microsoft.SqlServer.Server;
 using System;
 using System.Windows.Threading;
+using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
@@ -12,7 +12,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
     public class AxisUserControlModel : NotifyObjectBase, IRecipient<AxisEventData>
     {
         public override string ModelName { get; set; } = "AxisControlViewModel";
-        public AxisUserControlModel(IMessenger messenger, AcsControllerService acsControllerService, AxisData axisData)
+        public AxisUserControlModel(IMessenger messenger, IAcsControllerService acsControllerService, AxisData axisData)
         {
             if (null == messenger)
                 _Messenger = WeakReferenceMessenger.Default;
@@ -128,7 +128,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
-        private AcsControllerService _AcsControllerService;
+        private readonly IAcsControllerService _AcsControllerService;
         private AxisData _AxisData;
         private readonly IMessenger _Messenger;
         private DispatcherTimer _monitorTimer;

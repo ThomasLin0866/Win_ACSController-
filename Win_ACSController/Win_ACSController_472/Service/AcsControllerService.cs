@@ -5,16 +5,17 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Timers;
+using Win_ACSController_472.Adapt;
 using Win_ACSController_472.Enums;
 using Win_ACSController_472.Helpers;
 using Win_ACSController_472.Interface;
+using Win_ACSController_472.Model;
 using Timer = System.Timers.Timer;
 
-namespace Win_ACSController_472.Model
+namespace Win_ACSController_472.Service
 {
     public class PegEventArgs : EventArgs
     {
@@ -36,28 +37,29 @@ namespace Win_ACSController_472.Model
 
     public class AcsControllerService : IAcsControllerService
     {
-        public AcsControllerService(IMessenger messenger)
+        public AcsControllerService(IAcsApiAdapt acsApiAdapt, IMessenger messenger)
         {
-            this._messenger = messenger;
+            _acs = acsApiAdapt;
+            _messenger = messenger;
 
-            _acs = new Api();
-            //_acs.PHYSICALMOTIONEND += OnAcsPhysicalMotionEnd;
             _acs.PROGRAMEND += OnAcsProgramEnd;
-            //_acs.PROGRAMEND_EXT += OnAcsProgramEnd_EXT;
             _acs.PEG += OnAcsPeg;
             _acs.SYSTEMERROR += OnAcsSystemError;
             _acs.INPUT += OnAcsInputChanged;
-            _acs.ACSPLPROGRAM += OnACSPLPROGRAM; ;
-            //_acs.ACSPLPROGRAMEX += OnACSPLPROGRAMEX;
-            //_acs.ACSPLPROGRAMEX_EXT += OnACSPLPROGRAMEX_EXT;
-            //_acs.ACSPLPROGRAM_EXT += OnACSPLPROGRAM_EXT;
-            //_acs.MOTIONSTART += OnAcsMotionStart;
+            _acs.ACSPLPROGRAM += OnACSPLPROGRAM;
+
+            _MotionControlService = new MotionControlService(_acs);
+            _BufferControlService = new BufferControlService(_acs);
+
         }
 
         #region Fields
 
         private readonly IMessenger _messenger;
-        private readonly Api _acs;
+        private readonly IAcsApiAdapt _acs;
+        private readonly MotionControlService _MotionControlService;
+        private readonly BufferControlService _BufferControlService;
+
         private bool _isConnected = false;
         private Axis[] _allAxesList = null; // 用於 HaltAll 等操作
 
@@ -65,25 +67,40 @@ namespace Win_ACSController_472.Model
         public event Action<AxisMasks> PhysicalMotionEnded;
         public event Action<BufferMasks> BufferProgramEnded;
         public event EventHandler<PegEventArgs> PegFired;
+        public event Action<string> AcsErrorMessageChanged;
+        public event Action<Axis, AxisData> AxisStatusChanged;
 
         private bool _IsTCP = true;
-
         private int MaxAxes = 8;
         private bool[] _IsMovingList = null;
         private bool[] _IsInPosList = null;
         private bool[] _IsAccList = null;
         private bool[] _IsEnableList = null;
-
         private int _AxisNoMinIndex = 0;
         private int _AxisNoMaxIndex = 64;
+
+        private Timer _errorPollingTimer;
+        private string _lastErrorMessage = string.Empty;
+        private CancellationTokenSource _scannerCts;
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<Axis, AxisData> _axisStatusCache
+            = new System.Collections.Concurrent.ConcurrentDictionary<Axis, AxisData>();
+
+        #endregion
+
+        #region Properties
+
+        public bool IsConnected => _isConnected;
+
+        public bool IsTCP
+        {
+            get => _IsTCP;
+            set => _IsTCP = value;
+        }
 
         #endregion
 
         #region Polling
 
-        private Timer _errorPollingTimer;
-        private string _lastErrorMessage = string.Empty;
-        public event Action<string> AcsErrorMessageChanged;
         private void StartErrorPolling(int intervalMs = 1000)
         {
             if (_errorPollingTimer == null)
@@ -132,8 +149,6 @@ namespace Win_ACSController_472.Model
                 }
             }
         }
-
-        private CancellationTokenSource _scannerCts;
 
         private void InitializeScanner()
         {
@@ -318,9 +333,6 @@ namespace Win_ACSController_472.Model
                 _messenger?.Send("ScanStatusAsync 通訊失敗，請檢查連線狀態。");
             }
         }
-
-        private readonly System.Collections.Concurrent.ConcurrentDictionary<Axis, AxisData> _axisStatusCache
-                        = new System.Collections.Concurrent.ConcurrentDictionary<Axis, AxisData>();
 
         public AxisData GetCachedAxisStatus(Axis axis)
         {
@@ -543,7 +555,7 @@ namespace Win_ACSController_472.Model
             );
         }
 
-        public int DetectRandomPegLimit(Api _acs, Axis xAxis = Axis.ACSC_AXIS_0, string arrayName = "PEG_ARRAY_X",
+        public int DetectRandomPegLimit(IAcsApiAdapt _acs, Axis xAxis = Axis.ACSC_AXIS_0, string arrayName = "PEG_ARRAY_X",
                                         int maxTry = 8192, int step = 128)
         {
             // 假設你已經寫入 PEG_ARRAY_X 並至少有 maxTry 個值（或你可以動態填充）
@@ -556,11 +568,11 @@ namespace Win_ACSController_472.Model
                                      xAxis,
                                      width: 0.5,
                                      mode: 0,
-                                     firstIndex: 0,
-                                     lastIndex: n - 1,
+                                     firstIdx: 0,
+                                     lastIdx: n - 1,
                                      pointArray: arrayName,
                                      stateArray: "",     // 別傳 null
-                                     tbNumber: 0,
+                                     tb: 0,
                                      tbPeriod: 1.0);
                     ok = n;
                 }
@@ -594,18 +606,6 @@ namespace Win_ACSController_472.Model
         {
             if (!_isConnected || axis == Axis.ACSC_NONE) return;
             _acs.StopPegNT(axis);
-        }
-
-        #endregion
-
-        #region Properties
-
-        public bool IsConnected => _isConnected;
-
-        public bool IsTCP
-        {
-            get => _IsTCP;
-            set => _IsTCP = value;
         }
 
         #endregion
@@ -790,60 +790,6 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
-        {
-            if (!_isConnected) return;
-            try
-            {
-                if (immediate) _acs.SetVelocityImm(axis, velocity);
-                else _acs.SetVelocity(axis, velocity);
-            }
-            catch (Exception ex) { Trace.TraceError($"設定軸 {axis} 速度失敗: {ex.Message}"); }
-        }
-        public async Task SetAxisVelocityAsync(Axis axis, double velocity, bool immediate = true, CancellationToken token = default)
-        {
-            if (!_isConnected) return;
-            try
-            {
-                await Task.Run(() =>
-                {
-                    if (immediate)
-                        _acs.SetVelocityImm(axis, velocity);
-                    else
-                        _acs.SetVelocity(axis, velocity);
-                }, token).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                Trace.TraceError($"設定軸 {axis} 速度失敗: {ex.Message}");
-            }
-        }
-        // 類似地實作 Get/Set Acceleration, Deceleration, KillDeceleration, Jerk
-
-        public void SetAxisAcceleration(Axis axis, double acceleration, bool immediate = true)
-        {
-            if (!_isConnected) return;
-            if (immediate) _acs.SetAccelerationImm(axis, acceleration); else _acs.SetAcceleration(axis, acceleration);
-        }
-
-        public void SetAxisDeceleration(Axis axis, double deceleration, bool immediate = true)
-        {
-            if (!_isConnected) return;
-            if (immediate) _acs.SetDecelerationImm(axis, deceleration); else _acs.SetDeceleration(axis, deceleration);
-        }
-
-        public void SetAxisKillDeceleration(Axis axis, double killDeceleration, bool immediate = true)
-        {
-            if (!_isConnected) return;
-            if (immediate) _acs.SetKillDecelerationImm(axis, killDeceleration); else _acs.SetKillDeceleration(axis, killDeceleration);
-        }
-
-        public void SetAxisJerk(Axis axis, double jerk, bool immediate = true)
-        {
-            if (!_isConnected) return;
-            if (immediate) _acs.SetJerkImm(axis, jerk); else _acs.SetJerk(axis, jerk);
-        }
-
         public AxisData GetAxisStatus(Axis axis)
         {
             if (!_isConnected) return null;
@@ -1004,205 +950,132 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        // --- Axis Motion Control ---
+        #region Motion Control
+
         public void EnableAxis(Axis axis)
         {
-            try
-            {
-                if (_isConnected && null != _acs && axis != Axis.ACSC_NONE)
-                    _acs.Enable(axis); _messenger?.Send(new AxisEventData(axis, "EnableAxis"));
-            }
-            catch (Exception ex)
-            {
-                _messenger?.Send(new AxisEventData(axis, $"Enable Axis {axis} 失敗: {ex.Message}"));
-            }
+            if (_isConnected)
+                _MotionControlService.EnableAxis(axis);
         }
+
         public void EnableAxes(Axis[] axes)
         {
-            try
-            {
-                if (_isConnected && null != _acs)
-                    _acs.EnableM(axes);
-            }
-            catch (Exception ex)
-            {
-                _messenger?.Send(new AxisEventData(null, $"EnableAxes 失敗: {ex.Message}"));
-            }
+            if (_isConnected)
+                _MotionControlService.EnableAxes(axes);
         }
+
         public void DisableAxis(Axis axis)
         {
-            try
-            {
-                if (_isConnected && null != _acs && axis != Axis.ACSC_NONE)
-                    _acs.Disable(axis); _messenger?.Send(new AxisEventData(axis, "DisableAxis"));
-            }
-            catch (Exception ex)
-            {
-                _messenger?.Send(new AxisEventData(axis, $"DisableAxis Axis {axis} 失敗: {ex.Message}"));
-            }
+            if (_isConnected)
+                _MotionControlService.DisableAxis(axis);
         }
-        public void DisableAxes(Axis[] axes) { if (_isConnected && null != _acs) _acs.DisableM(axes); }
-        public void DisableAllAxes() { if (_isConnected && null != _acs) _acs.DisableAll(); }
-        public void SetAxisFeedbackPosition(Axis axis, double position) { if (_isConnected) _acs.SetFPosition(axis, position); }
+
+        public void DisableAxes(Axis[] axes)
+        {
+            if (_isConnected)
+                _MotionControlService.DisableAxes(axes);
+        }
+
+        public void DisableAllAxes()
+        {
+            if (_isConnected)
+                _MotionControlService.DisableAllAxes();
+        }
+
+        public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
+        {
+            if (_isConnected)
+                _MotionControlService.SetAxisVelocity(axis, velocity, immediate);
+        }
+
+        public async Task SetAxisVelocityAsync(Axis axis, double velocity, bool immediate = true, CancellationToken token = default)
+        {
+            if (_isConnected)
+                await Task.Run(() => _MotionControlService.SetAxisVelocity(axis, velocity, immediate), token).ConfigureAwait(false);
+        }
+
+        public void SetAxisAcceleration(Axis axis, double acceleration, bool immediate = true)
+        {
+            if (_isConnected)
+                _MotionControlService.SetAxisAcceleration(axis, acceleration, immediate);
+        }
+
+        public void SetAxisDeceleration(Axis axis, double deceleration, bool immediate = true)
+        {
+            if (_isConnected)
+                _MotionControlService.SetAxisDeceleration(axis, deceleration, immediate);
+        }
+
+        public void SetAxisKillDeceleration(Axis axis, double killDeceleration, bool immediate = true)
+        {
+            if (_isConnected)
+                _MotionControlService.SetAxisKillDeceleration(axis, killDeceleration, immediate);
+        }
+
+        public void SetAxisJerk(Axis axis, double jerk, bool immediate = true)
+        {
+            if (_isConnected)
+                _MotionControlService.SetAxisJerk(axis, jerk, immediate);
+        }
+
+        public void SetAxisFeedbackPosition(Axis axis, double position)
+        {
+            if (_isConnected)
+                _MotionControlService.SetAxisFeedbackPosition(axis, position);
+        }
 
         public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
         {
-            if (!_isConnected || Axis.ACSC_NONE == axis) return;
-            try
-            {
-                _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"{axis.ToString()} MoveToPoint {targetPosition} Exception : {ex.Message}");
-            }
+            if (_isConnected)
+                _MotionControlService.MoveToPoint(axis, targetPosition, isRelative);
         }
 
-        public async Task MoveToPointAndWaitAsync(Axis axis, double targetPosition, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
+        public Task MoveToPointAndWaitAsync(Axis axis, double targetPosition, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
         {
-            if (!_isConnected || Axis.ACSC_NONE == axis) return;
-
-            _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
-
-            try
-            {
-                if (timeoutMs.TotalMilliseconds > 0)
-                    await WaitAxisStopAsync(axis, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                Debug.WriteLine($"MoveToPointAndWaitAsync OperationCanceledException");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"MoveToPointAndWaitAsync Exception: {ex.Message}");
-                throw;
-            }
-        }
-
-        private Task WaitAxisStopAsync(Axis axis, int timeoutMs, CancellationToken token, bool logical = false)
-        {
-            return Task.Run(() =>
-            {
-                using (token.Register(() => { try { _acs.Halt(axis); } catch { } }))
-                {
-                    if (logical) _acs.WaitLogicalMotionEnd(axis, timeoutMs);
-                    else _acs.WaitMotionEnd(axis, timeoutMs);
-                }
-            }, token);
+            if (!_isConnected) return Task.CompletedTask;
+            return _MotionControlService.MoveToPointAndWaitAsync(axis, targetPosition, isRelative, timeoutMs, token, logical);
         }
 
         public void MoveAxesToPoint(Axis[] axes, double[] targetPositions, bool isRelative = false)
         {
-            if (!_isConnected) return;
-            try
-            {
-                _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
-            }
-            catch (Exception ex)
-            {
-                if (axes.Length >= 3 && targetPositions.Length >= 2)
-                    Debug.WriteLine($"({axes[0].ToString()}, {axes[1].ToString()}) MoveAxesToPoint ({targetPositions[0]}, {targetPositions[1]}) Exception : {ex.Message}");
-                else
-                    Debug.WriteLine($"MoveAxesToPoint Exception : {ex.Message}");
-            }
+            if (_isConnected)
+                _MotionControlService.MoveAxesToPoint(axes, targetPositions, isRelative);
         }
 
-        public async Task MoveAxesToPointAndWaitAsync(Axis[] axes, double[] targetPositions, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
+        public Task MoveAxesToPointAndWaitAsync(Axis[] axes, double[] targetPositions, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
         {
-            if (!_isConnected) return;
-            _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
-            try
-            {
-                if (timeoutMs.TotalMilliseconds > 0)
-                    await WaitAxesStopAsync(axes, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException)
-            {
-                Debug.WriteLine($"MoveAxesToPointAndWaitAsync OperationCanceledException");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"MoveAxesToPointAndWaitAsync Exception: {ex.Message}");
-                throw;
-            }
+            if (!_isConnected) return Task.CompletedTask;
+            return _MotionControlService.MoveAxesToPointAndWaitAsync(axes, targetPositions, isRelative, timeoutMs, token, logical);
         }
 
         public Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false)
         {
-            if (axes == null)
-                throw new ArgumentNullException(nameof(axes));
-            if (timeoutMs <= 0)
-                throw new ArgumentOutOfRangeException(nameof(timeoutMs), "timeoutMs must be positive.");
+            if (!_isConnected) return Task.CompletedTask;
+            return _MotionControlService.WaitAxesStopAsync(axes, timeoutMs, token, logical);
+        }
 
-            // 只針對有效軸（遇到 ACSC_NONE 就停止）
-            var effectiveAxes = EnumerateAxesUntilNone(axes).ToArray();
-            if (effectiveAxes.Length == 0)
-                return Task.CompletedTask;
+        public void HaltAxis(Axis axis)
+        {
+            if (_isConnected)
+                _MotionControlService.HaltAxis(axis);
+        }
 
-            // 不要把 token 傳入 Task.Run，避免 Task 尚未排程就被取消而無法執行 HaltM。
-            return Task.Run(() =>
-            {
-                CancellationTokenRegistration ctr = default;
-                var sw = Stopwatch.StartNew();
+        public void HaltAxes(Axis[] axes)
+        {
+            if (_isConnected)
+                _MotionControlService.HaltAxes(axes);
+        }
 
-                try
-                {
-                    // 註冊取消時的停止動作（全軸停）
-                    ctr = token.Register(() =>
-                    {
-                        try
-                        {
-                            _acs.HaltM(axes);
-                        }
-                        catch
-                        {
-                            // 不吞取消，僅避免控制器例外覆蓋取消語意
-                        }
-                    });
+        public void JogAxis(Axis axis, double velocityOrDirection, bool useVelocityFlag = false)
+        {
+            if (_isConnected)
+                _MotionControlService.JogAxis(axis, velocityOrDirection, useVelocityFlag);
+        }
 
-                    // 進入阻塞等待前先檢查是否已取消
-                    token.ThrowIfCancellationRequested();
-
-                    foreach (var axis in effectiveAxes)
-                    {
-                        // 計算剩餘超時
-                        var elapsed = (int)sw.ElapsedMilliseconds;
-                        var remaining = timeoutMs - elapsed;
-                        if (remaining <= 0)
-                            throw new TimeoutException("WaitAxesStopAsync exceeded total timeout.");
-
-                        // 在每次等待前檢查取消
-                        token.ThrowIfCancellationRequested();
-
-                        // 依旗標選擇「邏輯/實體」停止條件
-                        if (logical)
-                            _acs.WaitLogicalMotionEnd(axis, remaining * 10);
-                        else
-                            _acs.WaitMotionEnd(axis, remaining * 10);
-
-                        // 等待返回後再檢查一次取消（若外部已經觸發取消並且 HaltM 介入，這裡會拋 OCE）
-                        token.ThrowIfCancellationRequested();
-                    }
-                }
-                catch (OperationCanceledException)
-                {
-                    Debug.WriteLine($"WaitAxesStopAsync OperationCanceledException");
-                }
-                catch (TimeoutException)
-                {
-                    Debug.WriteLine($"WaitAxesStopAsync TimeoutException Take {sw.ElapsedMilliseconds} ");
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"WaitAxesStopAsync Exception Take {sw.ElapsedMilliseconds} : {ex.Message}");
-                }
-                finally
-                {
-                    sw.Stop();
-                    ctr.Dispose();
-                }
-            });
+        public void JogAxes(Axis[] axes, GlobalDirection[] globalDirections, double velocity, bool useVelocityFlag = false)
+        {
+            if (_isConnected)
+                _MotionControlService.JogAxes(axes, globalDirections, velocity, useVelocityFlag);
         }
 
         public async Task WaitAxesSettledAsync(
@@ -1263,77 +1136,13 @@ namespace Win_ACSController_472.Model
             }
         }
 
-        public void HaltAxis(Axis axis)
-        {
-            if (_isConnected && axis != Axis.ACSC_NONE)
-            {
-                try
-                {
-                    _acs.Halt(axis);
-                }
-                catch (Exception ex)
-                {
-                    Trace.TraceError($"HaltAxis Exception: {ex.Message}");
-                }
-            }
-        }
-
-        public void HaltAxes(Axis[] axes) { if (_isConnected) _acs.HaltM(axes); } // 使用者提供的 Form1.cs 中 HaltAll 是呼叫 HaltM(_allAxesList)
-
         public void HaltAllSystemAxes() // 實現類似 Form1.cs 中的 HaltAll
         {
-            if (_isConnected && _allAxesList != null)
-            {
-                try
-                {
-                    _acs.HaltM(_allAxesList);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"HaltAllSystemAxes Exception: {ex.Message}");
-                }
-            }
+            if (_isConnected)
+                _MotionControlService.HaltAxes(_allAxesList);
         }
 
-        public void JogAxis(Axis axis, double velocityOrDirection, bool useVelocityFlag = false)
-        {
-            if (!_isConnected || Axis.ACSC_NONE == axis) return;
-            try
-            {
-                if (useVelocityFlag)
-                {
-                    _acs.Jog(MotionFlags.ACSC_AMF_VELOCITY, axis, velocityOrDirection);
-                }
-                else
-                {
-                    _acs.Jog(MotionFlags.ACSC_NONE, axis, velocityOrDirection);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"JogAxis Exception: {ex.Message}");
-            }
-        }
-
-        public void JogAxes(Axis[] axes, GlobalDirection[] globalDirections, double velocity, bool useVelocityFlag = false)
-        {
-            if (!_isConnected) return;
-            try
-            {
-                if (useVelocityFlag)
-                {
-                    _acs.JogM(MotionFlags.ACSC_AMF_VELOCITY, axes, globalDirections, velocity);
-                }
-                else
-                {
-                    _acs.JogM(MotionFlags.ACSC_NONE, axes, globalDirections, velocity);
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"JogAxis Exception: {ex.Message}");
-            }
-        }
+        #endregion
 
         // --- Buffer Program Control ---
         public ProgramStates GetBufferProgramState(ProgramBuffer buffer) => _isConnected ? _acs.GetProgramState(buffer) : 0;
@@ -1752,8 +1561,6 @@ namespace Win_ACSController_472.Model
         }
 
         #endregion
-
-        public event Action<Axis, AxisData> AxisStatusChanged;
 
         private void UpdateAxisStatus(Axis axis, AxisData newData)
         {

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Win_ACSController_472.Interface;
 
 namespace Win_ACSController_472.Model
 {
@@ -9,7 +10,7 @@ namespace Win_ACSController_472.Model
     {
         private readonly IMessenger _messenger;
 
-        public MappingModel(AcsControllerService acsControllerService, IMessenger messenger)
+        public MappingModel(IAcsControllerService acsControllerService, IMessenger messenger)
         {
             _acsControllerService = acsControllerService;
             _messenger = messenger;
@@ -141,7 +142,7 @@ namespace Win_ACSController_472.Model
 
         #region Fields
 
-        private AcsControllerService _acsControllerService = null;
+        private readonly IAcsControllerService _acsControllerService = null;
 
         private List<double> _Ref_1D_X_PointArray = new List<double>();
         private List<double> _Ref_1D_Y_PointArray = new List<double>();

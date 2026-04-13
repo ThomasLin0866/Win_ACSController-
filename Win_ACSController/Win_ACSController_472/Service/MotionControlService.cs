@@ -1,0 +1,227 @@
+﻿using ACS.SPiiPlusNET;
+using System;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using Win_ACSController_472.Adapt;
+
+namespace Win_ACSController_472.Service
+{
+    /// <summary>
+    /// 專責運動控制（單軸/多軸移動、停止、速度/加減速/抖動設定等）
+    /// </summary>
+    public class MotionControlService
+    {
+        private readonly IAcsApiAdapt _acs;
+
+        public MotionControlService(IAcsApiAdapt acsApiAdapt)
+        {
+            _acs = acsApiAdapt ?? throw new ArgumentNullException(nameof(acsApiAdapt));
+        }
+
+        // --- 軸啟用/停用 ---
+        public void EnableAxis(Axis axis)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            _acs.Enable(axis);
+        }
+
+        public void EnableAxes(Axis[] axes)
+        {
+            if (axes == null) return;
+            _acs.EnableM(axes);
+        }
+
+        public void DisableAxis(Axis axis)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            _acs.Disable(axis);
+        }
+
+        public void DisableAxes(Axis[] axes)
+        {
+            if (axes == null) return;
+            _acs.DisableM(axes);
+        }
+
+        public void DisableAllAxes()
+        {
+            _acs.DisableAll();
+        }
+
+        // --- 運動參數設定 ---
+        public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            if (immediate)
+                _acs.SetVelocityImm(axis, velocity);
+            else
+                _acs.SetVelocity(axis, velocity);
+        }
+
+        public void SetAxisAcceleration(Axis axis, double acceleration, bool immediate = true)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            if (immediate)
+                _acs.SetAccelerationImm(axis, acceleration);
+            else
+                _acs.SetAcceleration(axis, acceleration);
+        }
+
+        public void SetAxisDeceleration(Axis axis, double deceleration, bool immediate = true)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            if (immediate)
+                _acs.SetDecelerationImm(axis, deceleration);
+            else
+                _acs.SetDeceleration(axis, deceleration);
+        }
+
+        public void SetAxisKillDeceleration(Axis axis, double killDeceleration, bool immediate = true)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            if (immediate)
+                _acs.SetKillDecelerationImm(axis, killDeceleration);
+            else
+                _acs.SetKillDeceleration(axis, killDeceleration);
+        }
+
+        public void SetAxisJerk(Axis axis, double jerk, bool immediate = true)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            if (immediate)
+                _acs.SetJerkImm(axis, jerk);
+            else
+                _acs.SetJerk(axis, jerk);
+        }
+
+        public void SetAxisFeedbackPosition(Axis axis, double position)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            _acs.SetFPosition(axis, position);
+        }
+
+        // --- 運動命令 ---
+        public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
+        }
+
+        public async Task MoveToPointAndWaitAsync(Axis axis, double targetPosition, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
+
+            if (timeoutMs.TotalMilliseconds > 0)
+                await WaitAxisStopAsync(axis, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
+        }
+
+        private Task WaitAxisStopAsync(Axis axis, int timeoutMs, CancellationToken token, bool logical = false)
+        {
+            return Task.Run(() =>
+            {
+                using (token.Register(() => { try { _acs.Halt(axis); } catch { } }))
+                {
+                    if (logical)
+                        _acs.WaitLogicalMotionEnd(axis, timeoutMs);
+                    else
+                        _acs.WaitMotionEnd(axis, timeoutMs);
+                }
+            }, token);
+        }
+
+        public void MoveAxesToPoint(Axis[] axes, double[] targetPositions, bool isRelative = false)
+        {
+            if (axes == null || targetPositions == null) return;
+            _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
+        }
+
+        public async Task MoveAxesToPointAndWaitAsync(Axis[] axes, double[] targetPositions, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
+        {
+            if (axes == null || targetPositions == null) return;
+            _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
+
+            if (timeoutMs.TotalMilliseconds > 0)
+                await WaitAxesStopAsync(axes, (int)timeoutMs.TotalMilliseconds, token, logical).ConfigureAwait(false);
+        }
+
+        public Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false)
+        {
+            if (axes == null || axes.Length == 0)
+                return Task.CompletedTask;
+
+            return Task.Run(() =>
+            {
+                CancellationTokenRegistration ctr = default;
+                var sw = Stopwatch.StartNew();
+
+                try
+                {
+                    ctr = token.Register(() =>
+                    {
+                        try { _acs.HaltM(axes); } catch { }
+                    });
+
+                    token.ThrowIfCancellationRequested();
+
+                    foreach (var axis in axes)
+                    {
+                        if (axis == Axis.ACSC_NONE) break;
+
+                        var elapsed = (int)sw.ElapsedMilliseconds;
+                        var remaining = timeoutMs - elapsed;
+                        if (remaining <= 0)
+                            throw new TimeoutException("WaitAxesStopAsync exceeded total timeout.");
+
+                        token.ThrowIfCancellationRequested();
+
+                        if (logical)
+                            _acs.WaitLogicalMotionEnd(axis, remaining * 10);
+                        else
+                            _acs.WaitMotionEnd(axis, remaining * 10);
+
+                        token.ThrowIfCancellationRequested();
+                    }
+                }
+                finally
+                {
+                    sw.Stop();
+                    ctr.Dispose();
+                }
+            });
+        }
+
+        // --- 停止 ---
+        public void HaltAxis(Axis axis)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            _acs.Halt(axis);
+        }
+
+        public void HaltAxes(Axis[] axes)
+        {
+            if (axes == null) return;
+            _acs.HaltM(axes);
+        }
+
+        // --- Jog ---
+        public void JogAxis(Axis axis, double velocityOrDirection, bool useVelocityFlag = false)
+        {
+            if (axis == Axis.ACSC_NONE) return;
+            if (useVelocityFlag)
+                _acs.Jog(MotionFlags.ACSC_AMF_VELOCITY, axis, velocityOrDirection);
+            else
+                _acs.Jog(MotionFlags.ACSC_NONE, axis, velocityOrDirection);
+        }
+
+        public void JogAxes(Axis[] axes, GlobalDirection[] globalDirections, double velocity, bool useVelocityFlag = false)
+        {
+            if (axes == null || globalDirections == null) return;
+            if (useVelocityFlag)
+                _acs.JogM(MotionFlags.ACSC_AMF_VELOCITY, axes, globalDirections, velocity);
+            else
+                _acs.JogM(MotionFlags.ACSC_NONE, axes, globalDirections, velocity);
+        }
+    }
+}

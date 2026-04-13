@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.Messaging;
+using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.Helpers;
 using Win_SuperBBase_DLL.ViewModel;
@@ -10,7 +11,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
     public class AxesUserControlModel : NotifyObjectBase, IRecipient<AxisEventData>
     {
         public override string ModelName { get; set; } = "AxesUserControlModel";
-        public AxesUserControlModel(IMessenger messenger, AcsControllerService acsControllerService, AxisData[] axisData)
+        public AxesUserControlModel(IMessenger messenger, IAcsControllerService acsControllerService, AxisData[] axisData)
         {
             this._messenger = messenger;
             this._AcsControllerService = acsControllerService;
@@ -92,7 +93,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
         #region Fields
 
-        private AcsControllerService _AcsControllerService;
+        private readonly IAcsControllerService _AcsControllerService;
         private AxisData[] _AxisDatas;
         private readonly IMessenger _messenger;
         private DispatcherTimer _monitorTimer;
