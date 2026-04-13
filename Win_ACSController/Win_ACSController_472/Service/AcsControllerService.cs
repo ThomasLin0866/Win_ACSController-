@@ -1146,6 +1146,7 @@ namespace Win_ACSController_472.Service
 
         // --- Buffer Program Control ---
         public ProgramStates GetBufferProgramState(ProgramBuffer buffer) => _isConnected ? _acs.GetProgramState(buffer) : 0;
+        
         public void RunBufferProgram(ProgramBuffer buffer, string label = null)
         {
             if (_isConnected)
@@ -1191,6 +1192,17 @@ namespace Win_ACSController_472.Service
             }
         }
 
+        public void WriteRunBuffer(string BufferText, int NBuf)
+        {
+            if (_isConnected)
+                _BufferControlService.WriteRunBuffer(BufferText, NBuf);
+        }
+
+        public double GetDBufferIndex()
+        {
+            return _isConnected ? _BufferControlService.GetDBufferIndex() : -1;
+        }
+
         // --- Digital I/O Control ---
         public bool ReadDigitalInputPort(int portNumber, out byte data)
         {
@@ -1199,6 +1211,7 @@ namespace Win_ACSController_472.Service
             try { data = (byte)_acs.GetInputPort(portNumber); return true; } // GetInputPort 回傳 byte
             catch (Exception ex) { Trace.TraceError($"讀取 DI Port {portNumber} 失敗: {ex.Message}"); return false; }
         }
+
         public bool ReadDigitalInputPortRange(int startPort, int portCount, byte[] data)
         {
             // ACS SDK 的 GetInputPort 通常一次只讀一個埠。
@@ -1262,7 +1275,6 @@ namespace Win_ACSController_472.Service
             catch (Exception ex) { Trace.TraceError($"寫入 DO Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
         }
 
-
         public bool ReadDigitalOutputPort(int portNumber, out byte data)
         {
             data = 0;
@@ -1306,7 +1318,6 @@ namespace Win_ACSController_472.Service
             try { _acs.DisableEvent(Interrupts.ACSC_INTR_INPUT); return true; }
             catch (Exception ex) { Trace.TraceError($"停止 DI Snap 失敗: {ex.Message}"); return false; }
         }
-
 
         // --- ACSPL+ Command Transaction ---
         public string ExecuteTransaction(string command)
@@ -1432,11 +1443,6 @@ namespace Win_ACSController_472.Service
             }
         }
 
-        public double GetDBufferIndex()
-        {
-            return _isConnected ? _acs.GetDBufferIndex() : -1;
-        }
-
         public void WriteVariable(string varName, object varObject, int NBuf)
         {
             if (!_isConnected) return;
@@ -1447,31 +1453,6 @@ namespace Win_ACSController_472.Service
             catch (Exception ex)
             {
                 Trace.TraceError($"寫入變數 {varName} 失敗: {ex.Message}");
-            }
-        }
-
-        public void WriteRunBuffer(string BufferText, int NBuf)
-        {
-            if (!_isConnected) return;
-            try
-            {
-                ProgramBuffer buffer = (ProgramBuffer)NBuf;
-
-                _acs.ClearBuffer(buffer, 0, 200);
-                Debug.WriteLine("Clear Buffer: Done");
-
-                _acs.AppendBuffer(buffer, BufferText);
-                Debug.WriteLine("Append Buffer: Done");
-
-                _acs.CompileBuffer(buffer);
-                Debug.WriteLine("Compile Buffer: Done");
-
-                _acs.RunBuffer(buffer, null);
-                Debug.WriteLine("Run Buffer: Done");
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine("WriteRunBuffer Exception: " + ex.Message);
             }
         }
 

@@ -54,5 +54,10 @@ namespace Win_ACSController_472.Service
             CompileBuffer(buffer);
             RunBufferProgram(buffer, null);
         }
+
+        public double GetDBufferIndex()
+        {
+            return _acs.GetDBufferIndex();
+        }
     }
 }
