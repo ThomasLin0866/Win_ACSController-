@@ -314,6 +314,8 @@ namespace Win_ACSController_472.Interface
 
         #region Buffer Program Control
 
+        void WriteRunBuffer(string BufferText, int NBuf);
+
         /// <summary>
         /// 獲取指定緩衝區程式的狀態。
         /// </summary>
@@ -394,6 +396,9 @@ namespace Win_ACSController_472.Interface
         #endregion
 
         #region ACSPL+ Command Transaction
+
+        void Command(string outBuf);
+        void CommandAsync(string outBuf);
 
         /// <summary>
         /// 發送 ACSPL+ 指令到控制器並獲取回應。
