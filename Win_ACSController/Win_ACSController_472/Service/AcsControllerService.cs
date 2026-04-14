@@ -568,12 +568,12 @@ namespace Win_ACSController_472.Service
                                      xAxis,
                                      width: 0.5,
                                      mode: 0,
-                                     firstIdx: 0,
-                                     lastIdx: n - 1,
+                                     firstIndex: 0,
+                                     lastIndex: n - 1,
                                      pointArray: arrayName,
                                      stateArray: "",     // 別傳 null
-                                     tb: 0,
-                                     tbPeriod: 1.0);
+                                     tbNumber: 0,
+                                     tbPeriodMs: 1.0);
                     ok = n;
                 }
                 catch
@@ -1145,7 +1145,7 @@ namespace Win_ACSController_472.Service
         #endregion
 
         // --- Buffer Program Control ---
-        public ProgramStates GetBufferProgramState(ProgramBuffer buffer) => _isConnected ? _acs.GetProgramState(buffer) : 0;
+        public ProgramStates GetBufferProgramState(ProgramBuffer buffer) => _isConnected ? _BufferControlService.GetBufferProgramState(buffer) : 0;
         
         public void RunBufferProgram(ProgramBuffer buffer, string label = null)
         {
@@ -1154,7 +1154,7 @@ namespace Win_ACSController_472.Service
                 int errorCode;
                 try
                 {
-                    _acs.RunBuffer(buffer, label);
+                    _BufferControlService.RunBufferProgram(buffer, label);
                     errorCode = _acs.GetLastError();
                     Debug.WriteLine($"{errorCode}");
                     if (errorCode != 0)
@@ -1182,7 +1182,7 @@ namespace Win_ACSController_472.Service
             {
                 try
                 {
-                    _acs.StopBuffer(buffer);
+                    _BufferControlService.StopBufferProgram(buffer);
                 }
                 catch (Exception ex)
                 {
@@ -1299,17 +1299,10 @@ namespace Win_ACSController_472.Service
         public bool StartDigitalInputSnap()
         {
             if (!_isConnected) return false;
-            try { _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT); /* Form1.cs 中是 EnableEvent(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END) */ return true; } // 這可能需要更精確的對應
-                                                                                                                                                       // _acs.SnapStart() 這樣的 API 可能更直接，如果有的話
-                                                                                                                                                       // Form1.cs 使用 _ACS.EnableEvent(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END);
-                                                                                                                                                       // 和 _ACS.EnableEvent(Interrupts.ACSC_INTR_PROGRAM_END);
-                                                                                                                                                       // 對於 DI 中斷，SDK 可能有不同的啟用方式或事件類型。
-                                                                                                                                                       // 如果是指 Form1.cs 中的 btnEventMotionEnd_Click，它啟用的是物理運動結束事件。
-                                                                                                                                                       // 如果您指的是DI中斷，可能需要像這樣：
-                                                                                                                                                       // _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT); // 假設這是 DI 中斷的枚舉值
-                                                                                                                                                       // 並確保已註冊 DI 中斷的回呼 (例如 _acs.INPUT += OnAcsInputChanged;)
+            /* Form1.cs 中是 EnableEvent(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END) */
+            // 並確保已註冊 DI 中斷的回呼 (例如 _acs.INPUT += OnAcsInputChanged;)
+            try { _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT);  return true; } 
             catch (Exception ex) { Trace.TraceError($"啟動 DI Snap 失敗: {ex.Message}"); return false; }
-            return true; // 暫時返回 true，具體實現依賴 SDK
         }
 
         public bool StopDigitalInputSnap()
