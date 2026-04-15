@@ -8,6 +8,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
 using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Interface;
 using Win_ACSController_472.Model;
 using Win_ACSController_472.Service;
 using Win_ACSController_472.View;
@@ -42,24 +43,27 @@ namespace Win_ACSController_472.ViewModel
 
         public MainWindowViewModel(IMessenger messenger)
         {
-            _messenger = messenger;
-            _messenger.Register<string>(this);
-            _messenger.Register<AxisData>(this);
-            _messenger.Register<AxisEventData>(this);
-            _messenger.Send($"========== Win_ACSController MainWindowViewModel ==========");
+            _Messenger = messenger;
+            _Messenger.Register<string>(this);
+            _Messenger.Register<AxisData>(this);
+            _Messenger.Register<AxisEventData>(this);
+            _Messenger.Send($"========== Win_ACSController MainWindowViewModel ==========");
 
-            _AcsControllerService = new AcsControllerService(new AcsApiAdapt(), _messenger);
+            _AcsApiAdapt = new AcsApiAdapt();
+            _BufferControlService = new BufferControlService(_AcsApiAdapt);
+            _MotionControlService = new MotionControlService(_AcsApiAdapt);
+            _AcsControllerService = new AcsControllerService(_AcsApiAdapt, _BufferControlService, _MotionControlService, _Messenger);
 
-            MotionDashboardViewModel = new MotionDashboardControlModel(_messenger, _AcsControllerService);
+            MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
             _AcsControllerService.ConnectionStatusChanged += OnConnectionStatusChanged;
 
             AxisDatas = MotionDashboardViewModel.AxisDatas;
-            AxisXControlViewModel = new AxisUserControlModel(_messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisX));
-            AxisYControlViewModel = new AxisUserControlModel(_messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisY));
-            AxisZControlViewModel = new AxisUserControlModel(_messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisZ));
-            AxisRControlViewModel = new AxisUserControlModel(_messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisR));
-            AxisT1ControlViewModel = new AxisUserControlModel(_messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisT1));
-            AxisT2ControlViewModel = new AxisUserControlModel(_messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisT2));
+            AxisXControlViewModel = new AxisUserControlModel(_Messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisX));
+            AxisYControlViewModel = new AxisUserControlModel(_Messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisY));
+            AxisZControlViewModel = new AxisUserControlModel(_Messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisZ));
+            AxisRControlViewModel = new AxisUserControlModel(_Messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisR));
+            AxisT1ControlViewModel = new AxisUserControlModel(_Messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisT1));
+            AxisT2ControlViewModel = new AxisUserControlModel(_Messenger, _AcsControllerService, AxisDatas.FirstOrDefault(a => a.AxisNo == AxisT2));
 
             // 初始化監控計時器
             _monitorTimer = new DispatcherTimer
@@ -84,11 +88,14 @@ namespace Win_ACSController_472.ViewModel
 
         private DispatcherTimer _monitorTimer;
 
-        private readonly IMessenger _messenger;
+        private readonly IMessenger _Messenger;
 
         private bool _IsTCP = true;
 
-        private readonly AcsControllerService _AcsControllerService;
+        private readonly IAcsApiAdapt _AcsApiAdapt;
+        private readonly IAcsControllerService _AcsControllerService;
+        private readonly BufferControlService _BufferControlService;
+        private readonly MotionControlService _MotionControlService;
 
         private double[] _positionXYVE = new double[4];
         private double[] _profileMotion = new double[5];
@@ -271,24 +278,24 @@ namespace Win_ACSController_472.ViewModel
         public bool IsEMG { get => _IsEMG; set { _IsEMG = value; OnPropertyChanged(nameof(IsEMG)); } }
 
         private bool[] _LL = new bool[8];
-        public bool LL0 { get => _LL[0]; set { _LL[0] = value; _messenger?.Send($"Left Limit 0:{value}"); OnPropertyChanged(nameof(LL0)); } }
-        public bool LL1 { get => _LL[1]; set { _LL[1] = value; _messenger?.Send($"Left Limit 1:{value}"); OnPropertyChanged(nameof(LL1)); } }
-        public bool LL2 { get => _LL[2]; set { _LL[2] = value; _messenger?.Send($"Left Limit 2:{value}"); OnPropertyChanged(nameof(LL2)); } }
-        public bool LL3 { get => _LL[3]; set { _LL[3] = value; _messenger?.Send($"Left Limit 3:{value}"); OnPropertyChanged(nameof(LL3)); } }
-        public bool LL4 { get => _LL[4]; set { _LL[4] = value; _messenger?.Send($"Left Limit 4:{value}"); OnPropertyChanged(nameof(LL4)); } }
-        public bool LL5 { get => _LL[5]; set { _LL[5] = value; _messenger?.Send($"Left Limit 5:{value}"); OnPropertyChanged(nameof(LL5)); } }
-        public bool LL6 { get => _LL[6]; set { _LL[6] = value; _messenger?.Send($"Left Limit 6:{value}"); OnPropertyChanged(nameof(LL6)); } }
-        public bool LL7 { get => _LL[7]; set { _LL[7] = value; _messenger?.Send($"Left Limit 7:{value}"); OnPropertyChanged(nameof(LL7)); } }
+        public bool LL0 { get => _LL[0]; set { _LL[0] = value; _Messenger?.Send($"Left Limit 0:{value}"); OnPropertyChanged(nameof(LL0)); } }
+        public bool LL1 { get => _LL[1]; set { _LL[1] = value; _Messenger?.Send($"Left Limit 1:{value}"); OnPropertyChanged(nameof(LL1)); } }
+        public bool LL2 { get => _LL[2]; set { _LL[2] = value; _Messenger?.Send($"Left Limit 2:{value}"); OnPropertyChanged(nameof(LL2)); } }
+        public bool LL3 { get => _LL[3]; set { _LL[3] = value; _Messenger?.Send($"Left Limit 3:{value}"); OnPropertyChanged(nameof(LL3)); } }
+        public bool LL4 { get => _LL[4]; set { _LL[4] = value; _Messenger?.Send($"Left Limit 4:{value}"); OnPropertyChanged(nameof(LL4)); } }
+        public bool LL5 { get => _LL[5]; set { _LL[5] = value; _Messenger?.Send($"Left Limit 5:{value}"); OnPropertyChanged(nameof(LL5)); } }
+        public bool LL6 { get => _LL[6]; set { _LL[6] = value; _Messenger?.Send($"Left Limit 6:{value}"); OnPropertyChanged(nameof(LL6)); } }
+        public bool LL7 { get => _LL[7]; set { _LL[7] = value; _Messenger?.Send($"Left Limit 7:{value}"); OnPropertyChanged(nameof(LL7)); } }
 
         private bool[] _RL = new bool[8];
-        public bool RL0 { get => _RL[0]; set { _RL[0] = value; _messenger?.Send($"Right Limit 0:{value}"); OnPropertyChanged(nameof(RL0)); } }
-        public bool RL1 { get => _RL[1]; set { _RL[1] = value; _messenger?.Send($"Right Limit 1:{value}"); OnPropertyChanged(nameof(RL1)); } }
-        public bool RL2 { get => _RL[2]; set { _RL[2] = value; _messenger?.Send($"Right Limit 2:{value}"); OnPropertyChanged(nameof(RL2)); } }
-        public bool RL3 { get => _RL[3]; set { _RL[3] = value; _messenger?.Send($"Right Limit 3:{value}"); OnPropertyChanged(nameof(RL3)); } }
-        public bool RL4 { get => _RL[4]; set { _RL[4] = value; _messenger?.Send($"Right Limit 4:{value}"); OnPropertyChanged(nameof(RL4)); } }
-        public bool RL5 { get => _RL[5]; set { _RL[5] = value; _messenger?.Send($"Right Limit 5:{value}"); OnPropertyChanged(nameof(RL5)); } }
-        public bool RL6 { get => _RL[6]; set { _RL[6] = value; _messenger?.Send($"Right Limit 6:{value}"); OnPropertyChanged(nameof(RL6)); } }
-        public bool RL7 { get => _RL[7]; set { _RL[7] = value; _messenger?.Send($"Right Limit 7:{value}"); OnPropertyChanged(nameof(RL7)); } }
+        public bool RL0 { get => _RL[0]; set { _RL[0] = value; _Messenger?.Send($"Right Limit 0:{value}"); OnPropertyChanged(nameof(RL0)); } }
+        public bool RL1 { get => _RL[1]; set { _RL[1] = value; _Messenger?.Send($"Right Limit 1:{value}"); OnPropertyChanged(nameof(RL1)); } }
+        public bool RL2 { get => _RL[2]; set { _RL[2] = value; _Messenger?.Send($"Right Limit 2:{value}"); OnPropertyChanged(nameof(RL2)); } }
+        public bool RL3 { get => _RL[3]; set { _RL[3] = value; _Messenger?.Send($"Right Limit 3:{value}"); OnPropertyChanged(nameof(RL3)); } }
+        public bool RL4 { get => _RL[4]; set { _RL[4] = value; _Messenger?.Send($"Right Limit 4:{value}"); OnPropertyChanged(nameof(RL4)); } }
+        public bool RL5 { get => _RL[5]; set { _RL[5] = value; _Messenger?.Send($"Right Limit 5:{value}"); OnPropertyChanged(nameof(RL5)); } }
+        public bool RL6 { get => _RL[6]; set { _RL[6] = value; _Messenger?.Send($"Right Limit 6:{value}"); OnPropertyChanged(nameof(RL6)); } }
+        public bool RL7 { get => _RL[7]; set { _RL[7] = value; _Messenger?.Send($"Right Limit 7:{value}"); OnPropertyChanged(nameof(RL7)); } }
 
         private bool[] _IN = new bool[8];
         public bool IN0 { get => _IN[0]; set { _IN[0] = value; OnPropertyChanged(nameof(IN0)); } }
@@ -410,7 +417,7 @@ namespace Win_ACSController_472.ViewModel
                                 break;
                             }
                     }
-                    _messenger?.Send((string)o);
+                    _Messenger?.Send((string)o);
                 }, o => true));
             }
         }
@@ -591,7 +598,7 @@ namespace Win_ACSController_472.ViewModel
                                         // Allow _ (Under bar) or A ~ Z characters
                                         if (temp[0] != 0x5F && (temp[0] < 0x41 || temp[0] > 0x5A))
                                         {
-                                            _messenger?.Send("Wrong 'Label' name inputed.");
+                                            _Messenger?.Send("Wrong 'Label' name inputed.");
                                             return;
                                         }
 
@@ -606,7 +613,7 @@ namespace Win_ACSController_472.ViewModel
                                 }
                                 catch (Exception ex)
                                 {
-                                    _messenger?.Send(ex.Message);
+                                    _Messenger?.Send(ex.Message);
                                     System.Diagnostics.Debug.WriteLine(ex.Message);
                                 }
                                 break;
@@ -725,7 +732,7 @@ namespace Win_ACSController_472.ViewModel
                     if (_MotionDashboardWindow == null || !_MotionDashboardWindow.IsLoaded)
                     {
                         // 情況一：視窗從未建立，或者已建立但已關閉 (IsLoaded 會變為 false)
-                        _MotionDashboardWindow = new MotionDashboardWindow(_messenger, MotionDashboardViewModel);
+                        _MotionDashboardWindow = new MotionDashboardWindow(_Messenger, MotionDashboardViewModel);
 
                         // (可選) 為新視窗設定 DataContext (如果它需要 ViewModel)
                         // _motionShortCutWindowInstance.DataContext = new MotionShortCutViewModel(...);
@@ -859,7 +866,7 @@ namespace Win_ACSController_472.ViewModel
             catch (Exception ex)
             {
                 // 應該記錄錯誤，而不是每次都彈出 MessageBox
-                _messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
+                _Messenger?.Send($"MonitorTimer_Tick 錯誤: {ex.Message}");
                 // 可以考慮在這裡停止 Timer 或嘗試重新連接
                 // _monitorTimer.Stop();
                 // IsConnected = false; // 觸發狀態更新
@@ -939,7 +946,7 @@ namespace Win_ACSController_472.ViewModel
 
         public void Receive(AxisData axisData)
         {
-            _messenger?.Send($"{axisData.MotionAxis},{axisData.MotionForward}");
+            _Messenger?.Send($"{axisData.MotionAxis},{axisData.MotionForward}");
             if (Axis.ACSC_NONE == axisData.AxisNo)
                 return;
             double lfVelocity = JogVel;
@@ -1077,9 +1084,9 @@ namespace Win_ACSController_472.ViewModel
         public void Receive(AxisEventData axisEventData)
         {
             var axisData = axisEventData._AxisData;
-            _messenger?.Send($"{axisEventData._msg}");
+            _Messenger?.Send($"{axisEventData._msg}");
             if (null == axisData) return;
-            _messenger?.Send($"{axisData.MotionAxis},{axisData.MotionForward}");
+            _Messenger?.Send($"{axisData.MotionAxis},{axisData.MotionForward}");
 
             double lfVelocity = JogVel;
             if (axisData.MotionForward == MotionForward.Positive)

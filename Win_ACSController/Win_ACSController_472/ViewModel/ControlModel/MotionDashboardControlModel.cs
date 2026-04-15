@@ -33,7 +33,15 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
             Initialize();
 
-            _AcsControllerService = acsControllerService ?? new AcsControllerService(new AcsApiAdapt(), _Messenger);
+            if (null == acsControllerService)
+            {
+                _AcsApiAdapt = new AcsApiAdapt();
+                _BufferControlService = new BufferControlService(_AcsApiAdapt);
+                _MotionControlService = new MotionControlService(_AcsApiAdapt); 
+                _AcsControllerService = new AcsControllerService(_AcsApiAdapt, _BufferControlService, _MotionControlService, _Messenger);
+            }
+            else
+                _AcsControllerService = acsControllerService;
             _AcsControllerService.InitializeAcsController(_MinAxisNo, _MaxAxisNo);
             _AcsControllerService.ConnectionStatusChanged += (s, e) =>
             {
@@ -468,7 +476,10 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        private readonly IAcsApiAdapt _AcsApiAdapt;
         private readonly IAcsControllerService _AcsControllerService;
+        private readonly BufferControlService _BufferControlService;
+        private readonly MotionControlService _MotionControlService;
 
         public int AxisCount { get => _AxisDatas.Count; }
 

@@ -1,9 +1,12 @@
 ﻿using ACS.SPiiPlusNET;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Model;
 
 namespace Win_ACSController_472.Service
 {
@@ -222,6 +225,26 @@ namespace Win_ACSController_472.Service
                 _acs.JogM(MotionFlags.ACSC_AMF_VELOCITY, axes, globalDirections, velocity);
             else
                 _acs.JogM(MotionFlags.ACSC_NONE, axes, globalDirections, velocity);
+        }
+
+        public int GetMotorStateSafe(Axis axis)
+        {
+            try
+            {
+                int idx = (int)axis;
+                object val = _acs.ReadVariable("MST", ProgramBuffer.ACSC_NONE, idx, idx);
+                return Convert.ToInt32(val);
+            }
+            catch (COMException ex)
+            {
+                Debug.WriteLine($"COMException in GetMotorStateSafe for axis {axis}: {ex}");
+                return -2;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Exception in GetMotorStateSafe for axis {axis}: {ex}");
+                return -1;
+            }
         }
     }
 }
