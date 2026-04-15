@@ -107,6 +107,7 @@
     <Compile Include="Model\PortStatusData.cs" />
     <Compile Include="Model\TerminalLogEntry.cs" />
     <Compile Include="Service\BufferControlService.cs" />
+    <Compile Include="Service\IOControlService.cs" />
     <Compile Include="Service\MotionControlService.cs" />
     <Compile Include="ViewModel\ControlModel\MotionDashboardControlModel.cs" />
     <Compile Include="ViewModel\ControlModel\MotionUserControlModel.cs" />

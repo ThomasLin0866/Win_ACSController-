@@ -1,12 +1,10 @@
 ﻿using ACS.SPiiPlusNET;
-using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Win_ACSController_472.Adapt;
-using Win_ACSController_472.Model;
 
 namespace Win_ACSController_472.Service
 {

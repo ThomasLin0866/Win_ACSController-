@@ -52,7 +52,8 @@ namespace Win_ACSController_472.ViewModel
             _AcsApiAdapt = new AcsApiAdapt();
             _BufferControlService = new BufferControlService(_AcsApiAdapt);
             _MotionControlService = new MotionControlService(_AcsApiAdapt);
-            _AcsControllerService = new AcsControllerService(_AcsApiAdapt, _BufferControlService, _MotionControlService, _Messenger);
+            _IOControlService = new IOControlService(_AcsApiAdapt);
+            _AcsControllerService = new AcsControllerService(_AcsApiAdapt, _BufferControlService, _MotionControlService, _IOControlService, _Messenger);
 
             MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
             _AcsControllerService.ConnectionStatusChanged += OnConnectionStatusChanged;
@@ -96,6 +97,7 @@ namespace Win_ACSController_472.ViewModel
         private readonly IAcsControllerService _AcsControllerService;
         private readonly BufferControlService _BufferControlService;
         private readonly MotionControlService _MotionControlService;
+        private readonly IOControlService _IOControlService;
 
         private double[] _positionXYVE = new double[4];
         private double[] _profileMotion = new double[5];

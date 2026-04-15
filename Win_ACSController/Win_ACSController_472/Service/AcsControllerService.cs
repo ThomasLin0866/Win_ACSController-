@@ -37,7 +37,12 @@ namespace Win_ACSController_472.Service
 
     public class AcsControllerService : IAcsControllerService
     {
-        public AcsControllerService(IAcsApiAdapt acsApiAdapt, BufferControlService bufferControlService, MotionControlService motionControlService, IMessenger messenger)
+        public AcsControllerService(
+            IAcsApiAdapt acsApiAdapt, 
+            BufferControlService bufferControlService, 
+            MotionControlService motionControlService,
+            IOControlService iOControlService,
+            IMessenger messenger)
         {
             _Messenger = messenger;
             _acs = acsApiAdapt;
@@ -50,6 +55,7 @@ namespace Win_ACSController_472.Service
 
             _BufferControlService = bufferControlService;
             _MotionControlService = motionControlService;
+            _IOControlService = iOControlService;
         }
 
         #region Fields
@@ -58,6 +64,7 @@ namespace Win_ACSController_472.Service
         private readonly IAcsApiAdapt _acs;
         private readonly MotionControlService _MotionControlService;
         private readonly BufferControlService _BufferControlService;
+        private readonly IOControlService _IOControlService;
 
         private bool _isConnected = false;
         private Axis[] _allAxesList = null; // 用於 HaltAll 等操作
@@ -352,7 +359,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"RegisterPegEvents failed: {ex.Message}");
+                Debug.WriteLine($"RegisterPegEvents failed: {ex.Message}");
             }
         }
 
@@ -418,7 +425,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceError($"EnsurePegEventsEnabled failed: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"EnsurePegEventsEnabled failed: {ex.Message}");
             }
         }
 
@@ -659,7 +666,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"模擬器連線失敗: {ex.Message}");
+                Debug.WriteLine($"模擬器連線失敗: {ex.Message}");
                 _isConnected = false;
                 ConnectionStatusChanged?.Invoke(this, false);
                 return false;
@@ -721,7 +728,7 @@ namespace Win_ACSController_472.Service
                 }
                 catch (Exception ex)
                 {
-                    Trace.TraceError($"關閉通訊時發生錯誤: {ex.Message}");
+                    Debug.WriteLine($"關閉通訊時發生錯誤: {ex.Message}");
                 }
                 finally
                 {
@@ -752,7 +759,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"終止其他 UMD 連線時發生錯誤: {ex.ToString()}");
+                Debug.WriteLine($"終止其他 UMD 連線時發生錯誤: {ex.ToString()}");
             }
         }
 
@@ -768,7 +775,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"獲取總軸數失敗: {ex.Message}");
+                Debug.WriteLine($"獲取總軸數失敗: {ex.Message}");
                 return -1;
             }
         }
@@ -784,7 +791,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"獲取總緩衝區數失敗: {ex.Message}");
+                Debug.WriteLine($"獲取總緩衝區數失敗: {ex.Message}");
                 return -1;
             }
         }
@@ -927,7 +934,7 @@ namespace Win_ACSController_472.Service
             }
         }
 
-        #region Motion Control
+        #region MotionControlService
 
         public void EnableAxis(Axis axis) => _MotionControlService.EnableAxis(axis);
 
@@ -1049,7 +1056,8 @@ namespace Win_ACSController_472.Service
 
         #endregion
 
-        // --- Buffer Program Control ---
+        #region BufferControlService
+
         public ProgramStates GetBufferProgramState(ProgramBuffer buffer) => _isConnected ? _BufferControlService.GetBufferProgramState(buffer) : 0;
         
         public void RunBufferProgram(ProgramBuffer buffer, string label = null)
@@ -1069,7 +1077,7 @@ namespace Win_ACSController_472.Service
                 }
                 catch (Exception ex)
                 {
-                    Trace.TraceError($"執行 Buffer Program 失敗: {ex.Message}");
+                    Debug.WriteLine($"執行 Buffer Program 失敗: {ex.Message}");
                     errorCode = _acs.GetLastError();
                     Debug.WriteLine($"{errorCode}");
                     if (errorCode != 0)
@@ -1091,7 +1099,7 @@ namespace Win_ACSController_472.Service
                 }
                 catch (Exception ex)
                 {
-                    Trace.TraceError($"停止 Buffer Program 失敗: {ex.Message}");
+                    Debug.WriteLine($"停止 Buffer Program 失敗: {ex.Message}");
                     _lastErrorMessage = ex.Message;
                 }
             }
@@ -1101,13 +1109,16 @@ namespace Win_ACSController_472.Service
 
         public double GetDBufferIndex() => _isConnected ? _BufferControlService.GetDBufferIndex() : -1;
 
-        // --- Digital I/O Control ---
+        #endregion
+
+        #region IOControlService
+
         public bool ReadDigitalInputPort(int portNumber, out byte data)
         {
             data = 0;
             if (!_isConnected) return false;
-            try { data = (byte)_acs.GetInputPort(portNumber); return true; } // GetInputPort 回傳 byte
-            catch (Exception ex) { Trace.TraceError($"讀取 DI Port {portNumber} 失敗: {ex.Message}"); return false; }
+            try { data = (byte)_IOControlService.GetInputPort(portNumber); return true; } // GetInputPort 回傳 byte
+            catch (Exception ex) { Debug.WriteLine($"讀取 DI Port {portNumber} 失敗: {ex.Message}"); return false; }
         }
 
         public bool ReadDigitalInputPortRange(int startPort, int portCount, byte[] data)
@@ -1121,13 +1132,10 @@ namespace Win_ACSController_472.Service
             if (!_isConnected || data == null || data.Length < portCount) return false;
             try
             {
-                for (int i = 0; i < portCount; i++)
-                {
-                    data[i] = (byte)_acs.GetInputPort(startPort + i);
-                }
+                data = _IOControlService.ReadDigitalInputPortRange(startPort, portCount);
                 return true;
             }
-            catch (Exception ex) { Trace.TraceError($"讀取 DI Port Range 失敗: {ex.Message}"); return false; }
+            catch (Exception ex) { Debug.WriteLine($"讀取 DI Port Range 失敗: {ex.Message}"); return false; }
         }
 
         public bool ReadDigitalInputBit(int portNumber, int bitNumber, out bool bitState)
@@ -1137,18 +1145,18 @@ namespace Win_ACSController_472.Service
             try
             {
                 // GetInput 回傳 int，每一位代表一個 bit
-                int portValue = _acs.GetInput(portNumber, bitNumber); // GetInput(port, bit) 讀取單個 bit
+                int portValue = _IOControlService.GetInput(portNumber, bitNumber); // GetInput(port, bit) 讀取單個 bit
                 bitState = (portValue != 0);
                 return true;
             }
-            catch (Exception ex) { Trace.TraceError($"讀取 DI Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
+            catch (Exception ex) { Debug.WriteLine($"讀取 DI Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
         }
 
         public bool WriteDigitalOutputPort(int portNumber, byte data)
         {
             if (!_isConnected) return false;
-            try { _acs.SetOutputPort(portNumber, data); return true; } // SetOutputPort 接受 byte
-            catch (Exception ex) { Trace.TraceError($"寫入 DO Port {portNumber} 失敗: {ex.Message}"); return false; }
+            try { _IOControlService.SetOutputPort(portNumber, data); return true; } // SetOutputPort 接受 byte
+            catch (Exception ex) { Debug.WriteLine($"寫入 DO Port {portNumber} 失敗: {ex.Message}"); return false; }
         }
 
         public bool WriteDigitalOutputPortRange(int startPort, int portCount, byte[] data)
@@ -1157,28 +1165,25 @@ namespace Win_ACSController_472.Service
             if (!_isConnected || data == null || data.Length < portCount) return false;
             try
             {
-                for (int i = 0; i < portCount; i++)
-                {
-                    _acs.SetOutputPort(startPort + i, data[i]);
-                }
+                _IOControlService.WriteDigitalOutputPortRange(startPort, portCount, data);
                 return true;
             }
-            catch (Exception ex) { Trace.TraceError($"寫入 DO Port Range 失敗: {ex.Message}"); return false; }
+            catch (Exception ex) { Debug.WriteLine($"寫入 DO Port Range 失敗: {ex.Message}"); return false; }
         }
 
         public bool WriteDigitalOutputBit(int portNumber, int bitNumber, bool bitState)
         {
             if (!_isConnected) return false;
-            try { _acs.SetOutput(portNumber, bitNumber, bitState ? 1 : 0); return true; }
-            catch (Exception ex) { Trace.TraceError($"寫入 DO Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
+            try { _IOControlService.SetOutput(portNumber, bitNumber, bitState); return true; }
+            catch (Exception ex) { Debug.WriteLine($"寫入 DO Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
         }
 
         public bool ReadDigitalOutputPort(int portNumber, out byte data)
         {
             data = 0;
             if (!_isConnected) return false;
-            try { data = (byte)_acs.GetOutputPort(portNumber); return true; }
-            catch (Exception ex) { Trace.TraceError($"讀取 DO Port {portNumber} 失敗: {ex.Message}"); return false; }
+            try { data = (byte)_IOControlService.GetOutputPort(portNumber); return true; }
+            catch (Exception ex) { Debug.WriteLine($"讀取 DO Port {portNumber} 失敗: {ex.Message}"); return false; }
         }
 
         public bool ReadDigitalOutputBit(int portNumber, int bitNumber, out bool bitState)
@@ -1187,11 +1192,11 @@ namespace Win_ACSController_472.Service
             if (!_isConnected) return false;
             try
             {
-                int bitVal = _acs.GetOutput(portNumber, bitNumber); // GetOutput(port, bit) 讀取單個 bit
+                int bitVal = _IOControlService.GetOutput(portNumber, bitNumber); // GetOutput(port, bit) 讀取單個 bit
                 bitState = (bitVal != 0);
                 return true;
             }
-            catch (Exception ex) { Trace.TraceError($"讀取 DO Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
+            catch (Exception ex) { Debug.WriteLine($"讀取 DO Port {portNumber} Bit {bitNumber} 失敗: {ex.Message}"); return false; }
         }
 
         public bool StartDigitalInputSnap()
@@ -1199,16 +1204,18 @@ namespace Win_ACSController_472.Service
             if (!_isConnected) return false;
             /* Form1.cs 中是 EnableEvent(Interrupts.ACSC_INTR_PHYSICAL_MOTION_END) */
             // 並確保已註冊 DI 中斷的回呼 (例如 _acs.INPUT += OnAcsInputChanged;)
-            try { _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT);  return true; } 
-            catch (Exception ex) { Trace.TraceError($"啟動 DI Snap 失敗: {ex.Message}"); return false; }
+            try { _IOControlService.StartDigitalInputSnap();  return true; } 
+            catch (Exception ex) { Debug.WriteLine($"啟動 DI Snap 失敗: {ex.Message}"); return false; }
         }
 
         public bool StopDigitalInputSnap()
         {
             if (!_isConnected) return false;
-            try { _acs.DisableEvent(Interrupts.ACSC_INTR_INPUT); return true; }
-            catch (Exception ex) { Trace.TraceError($"停止 DI Snap 失敗: {ex.Message}"); return false; }
+            try { _IOControlService.StopDigitalInputSnap(); return true; }
+            catch (Exception ex) { Debug.WriteLine($"停止 DI Snap 失敗: {ex.Message}"); return false; }
         }
+
+        #endregion
 
         // --- ACSPL+ Command Transaction ---
         public string ExecuteTransaction(string command)
@@ -1224,7 +1231,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"執行 Transaction '{command}' 失敗: {ex.Message}");
+                Debug.WriteLine($"執行 Transaction '{command}' 失敗: {ex.Message}");
                 return $"?Error: {ex.Message}";
             }
         }
@@ -1259,7 +1266,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceError($"OnAcsPeg failed: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"OnAcsPeg failed: {ex.Message}");
             }
         }
 
@@ -1274,7 +1281,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.TraceError($"OnAcsPegExt failed: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"OnAcsPegExt failed: {ex.Message}");
             }
         }
 
@@ -1330,7 +1337,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"啟用控制器事件 {interruptMask} 失敗: {ex.Message}");
+                Debug.WriteLine($"啟用控制器事件 {interruptMask} 失敗: {ex.Message}");
             }
         }
 
@@ -1343,7 +1350,7 @@ namespace Win_ACSController_472.Service
             }
             catch (Exception ex)
             {
-                Trace.TraceError($"寫入變數 {varName} 失敗: {ex.Message}");
+                Debug.WriteLine($"寫入變數 {varName} 失敗: {ex.Message}");
             }
         }
 

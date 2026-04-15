@@ -37,8 +37,9 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             {
                 _AcsApiAdapt = new AcsApiAdapt();
                 _BufferControlService = new BufferControlService(_AcsApiAdapt);
-                _MotionControlService = new MotionControlService(_AcsApiAdapt); 
-                _AcsControllerService = new AcsControllerService(_AcsApiAdapt, _BufferControlService, _MotionControlService, _Messenger);
+                _MotionControlService = new MotionControlService(_AcsApiAdapt);
+                _IOControlService = new IOControlService(_AcsApiAdapt);
+                _AcsControllerService = new AcsControllerService(_AcsApiAdapt, _BufferControlService, _MotionControlService, _IOControlService, _Messenger);
             }
             else
                 _AcsControllerService = acsControllerService;
@@ -480,6 +481,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
         private readonly IAcsControllerService _AcsControllerService;
         private readonly BufferControlService _BufferControlService;
         private readonly MotionControlService _MotionControlService;
+        private readonly IOControlService _IOControlService;
 
         public int AxisCount { get => _AxisDatas.Count; }
 
