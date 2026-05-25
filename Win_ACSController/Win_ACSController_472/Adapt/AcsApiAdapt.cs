@@ -152,30 +152,101 @@ namespace Win_ACSController_472.Adapt
 
         #endregion
 
-        public void SetVelocity(Axis axis, double velocity) => _api.SetVelocity(axis, velocity);
-        public void SetVelocityImm(Axis axis, double velocity) => _api.SetVelocityImm(axis, velocity);
-        public void SetAcceleration(Axis axis, double acc) => _api.SetAcceleration(axis, acc);
-        public void SetAccelerationImm(Axis axis, double acc) => _api.SetAccelerationImm(axis, acc);
-        public void SetDeceleration(Axis axis, double dec) => _api.SetDeceleration(axis, dec);
-        public void SetDecelerationImm(Axis axis, double dec) => _api.SetDecelerationImm(axis, dec);
-        public void SetKillDeceleration(Axis axis, double kdec) => _api.SetKillDeceleration(axis, kdec);
-        public void SetKillDecelerationImm(Axis axis, double kdec) => _api.SetKillDecelerationImm(axis, kdec);
-        public void SetJerk(Axis axis, double jerk) => _api.SetJerk(axis, jerk);
-        public void SetJerkImm(Axis axis, double jerk) => _api.SetJerkImm(axis, jerk);
-        public void Enable(Axis axis) => _api.Enable(axis);
-        public void EnableM(Axis[] axes) => _api.EnableM(axes);
-        public void Disable(Axis axis) => _api.Disable(axis);
-        public void DisableM(Axis[] axes) => _api.DisableM(axes);
-        public void DisableAll() => _api.DisableAll();
-        public void SetFPosition(Axis axis, double pos) => _api.SetFPosition(axis, pos);
-        public void ToPoint(MotionFlags flags, Axis axis, double pos) => _api.ToPoint(flags, axis, pos);
-        public void ToPointM(MotionFlags flags, Axis[] axes, double[] pos) => _api.ToPointM(flags, axes, pos);
-        public void Halt(Axis axis) => _api.Halt(axis);
-        public void HaltM(Axis[] axes) => _api.HaltM(axes);
-        public void Jog(MotionFlags flags, Axis axis, double v) => _api.Jog(flags, axis, v);
-        public void JogM(MotionFlags flags, Axis[] axes, GlobalDirection[] dirs, double v) => _api.JogM(flags, axes, dirs, v);
-        
-        public void WaitLogicalMotionEnd(Axis axis, int timeoutMs) => _api.WaitLogicalMotionEnd(axis, timeoutMs);
-        public void WaitMotionEnd(Axis axis, int timeoutMs) => _api.WaitMotionEnd(axis, timeoutMs);
+        public void SetVelocity(Axis axis, double velocity)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetVelocity(axis, velocity);
+        }
+        public void SetVelocityImm(Axis axis, double velocity) 
+        { 
+            if (_api.GetAxesCount() > 1) _api.SetVelocityImm(axis, velocity); 
+        }
+        public void SetAcceleration(Axis axis, double acc)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetAcceleration(axis, acc);
+        }
+        public void SetAccelerationImm(Axis axis, double acc)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetAccelerationImm(axis, acc);
+        }
+        public void SetDeceleration(Axis axis, double dec)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetDeceleration(axis, dec);
+        }
+        public void SetDecelerationImm(Axis axis, double dec)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetDecelerationImm(axis, dec);
+        }
+        public void SetKillDeceleration(Axis axis, double kdec)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetKillDeceleration(axis, kdec);
+        }
+        public void SetKillDecelerationImm(Axis axis, double kdec)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetKillDecelerationImm(axis, kdec);
+        }
+        public void SetJerk(Axis axis, double jerk)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetJerk(axis, jerk);
+        }
+        public void SetJerkImm(Axis axis, double jerk)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetJerkImm(axis, jerk);
+        }
+        public void Enable(Axis axis)
+        {
+            if (_api.GetAxesCount() > 1) _api.Enable(axis);
+        }
+        public void EnableM(Axis[] axes)
+        {
+            if (_api.GetAxesCount() > 1) _api.EnableM(axes);
+        }
+        public void Disable(Axis axis)
+        {
+            if (_api.GetAxesCount() > 1) _api.Disable(axis);
+        }
+        public void DisableM(Axis[] axes)
+        {
+            if (_api.GetAxesCount() > 1) _api.DisableM(axes);
+        }
+        public void DisableAll()
+        {
+            if (_api.GetAxesCount() > 1) _api.DisableAll();
+        }
+        public void SetFPosition(Axis axis, double pos)
+        {
+            if (_api.GetAxesCount() > 1) _api.SetFPosition(axis, pos);
+        }
+        public void ToPoint(MotionFlags flags, Axis axis, double pos)
+        {
+            if (_api.GetAxesCount() > 1) _api.ToPoint(flags, axis, pos);
+        }
+        public void ToPointM(MotionFlags flags, Axis[] axes, double[] pos)
+        {
+            if (_api.GetAxesCount() > 1) _api.ToPointM(flags, axes, pos);
+        }
+        public void Halt(Axis axis)
+        {
+            if (_api.GetAxesCount() > 1) _api.Halt(axis);
+        }
+        public void HaltM(Axis[] axes)
+        {
+            if (_api.GetAxesCount() > 1) _api.HaltM(axes);
+        }
+        public void Jog(MotionFlags flags, Axis axis, double v)
+        {
+            if (_api.GetAxesCount() > 1) _api.Jog(flags, axis, v);
+        }
+        public void JogM(MotionFlags flags, Axis[] axes, GlobalDirection[] dirs, double v)
+        {
+            if (_api.GetAxesCount() > 1) _api.JogM(flags, axes, dirs, v);
+        }
+        public void WaitLogicalMotionEnd(Axis axis, int timeoutMs)
+        {
+            if (_api.GetAxesCount() > 1) _api.WaitLogicalMotionEnd(axis, timeoutMs);
+        }
+        public void WaitMotionEnd(Axis axis, int timeoutMs)
+        {
+            if (_api.GetAxesCount() > 1) _api.WaitMotionEnd(axis, timeoutMs);
+        }
     }
 }
