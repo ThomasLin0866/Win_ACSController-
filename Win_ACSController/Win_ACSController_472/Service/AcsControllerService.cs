@@ -210,7 +210,7 @@ namespace Win_ACSController_472.Service
                 });
 
                 if (result == null) return;
-                // --- 將數據塞入快取 (根據您提供的 bit 邏輯) ---
+                // --- 將數據塞入快取 (根據 bit 邏輯) ---
                 for (int i = start; i <= end; i++)
                 {
                     Axis axis = (Axis)i;
@@ -221,7 +221,7 @@ namespace Win_ACSController_472.Service
                     var data = new AxisData
                     {
                         AxisNo = axis,
-                        // 參考您提供的 bit 定義
+                        // 參考 bit 定義
                         MotorStatus = mst,
                         IsEnable = IsBitSet(mst, 0),
                         IsInPosition = IsBitSet(mst, 4),
@@ -245,7 +245,7 @@ namespace Win_ACSController_472.Service
                         SoftwareLeftLimit = IsBitSet(fault, 6),
 
                         FlagStatus = flag,
-                        IsHoming = IsBitSet(flag, 3),
+                        IsHomed = IsBitSet(flag, 3),
                         IsBrushlessCommutation = IsBitSet(flag, 9),
                     };
 
@@ -316,18 +316,17 @@ namespace Win_ACSController_472.Service
                     */
 
                     // 更新到 ConcurrentDictionary
-                    _axisStatusCache[axis] = data;
                     var tryGetValue = _axisStatusCache.TryGetValue(axis, out var oldData);
-                    var axisDataEuals = AxisDataEquals(oldData, data);
+                    var axisDataEquals = tryGetValue && AxisDataEquals(oldData, data);
 
-                    if (!tryGetValue || !axisDataEuals)
+                    if (!tryGetValue || !axisDataEquals)
                     {
-                        _Messenger?.Send($"Axis [{axis}] Data Changed");
                         _axisStatusCache[axis] = data;
+                        _Messenger?.Send($"Axis [{axis}] Data Changed");
                         AxisStatusChanged?.Invoke(axis, data);
                     }
 
-                    // 同時更新您之前的 bool[] 陣列 (如果其他地方有用到)
+                    // 同時 bool[] 陣列
                     if (_IsMovingList != null) _IsMovingList[i] = data.IsMoving;
                     if (_IsInPosList != null) _IsInPosList[i] = data.IsInPosition;
                     if (_IsAccList != null) _IsAccList[i] = data.IsAccelerating;

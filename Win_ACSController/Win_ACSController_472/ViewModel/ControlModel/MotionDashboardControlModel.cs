@@ -335,7 +335,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                     {
                         case "X": case "AxisX":
                             _axis = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisX);
-                            if (!_axis.IsHoming)
+                            if (!_axis.IsHomed)
                             {
                                 _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisXBuffer}"));
                                 _AcsControllerService.RunBufferProgram(MotorHomeAxisXBuffer);
@@ -348,7 +348,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                             break;
                         case "Y": case "AxisY":
                             _axis = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisY);
-                            if (!_axis.IsHoming)
+                            if (!_axis.IsHomed)
                             {
                                 _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisYBuffer}"));
                                 _AcsControllerService.RunBufferProgram(MotorHomeAxisYBuffer);
