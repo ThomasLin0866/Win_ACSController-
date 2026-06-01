@@ -276,6 +276,7 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
             MotorHomeAxisXBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataX", "Home_BufferIndex", "-1"));
             MotorHomeAxisYBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataY", "Home_BufferIndex", "-1"));
+            MotorHomeAxisZBuffer = (ProgramBuffer)Enum.Parse(typeof(ProgramBuffer), MotionStatusFile.GetKeyValue("AxisDataZ", "Home_BufferIndex", "-1"));
 
             IsSimulator = int.Parse(MotionStatusFile.GetKeyValue("STAGECONTROL", "Simulator", "0")) > 0;
             IPAddress = MotionStatusFile.GetKeyValue("STAGECONTROL", "IPAddress", "10.0.0.100");
@@ -352,6 +353,19 @@ namespace Win_ACSController_472.ViewModel.ControlModel
                             {
                                 _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisYBuffer}"));
                                 _AcsControllerService.RunBufferProgram(MotorHomeAxisYBuffer);
+                            }
+                            else
+                            {
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 已完成Home動作，不須再次執行"));
+                                return;
+                            }
+                            break;
+                        case "Z": case "AxisZ":
+                            _axis = AxisDatas.FirstOrDefault(a => a.AxisNo == AxisZ);
+                            if (!_axis.IsHomed)
+                            {
+                                _Messenger?.Send(new LogMessage(LogSource.SYS, "Motion", $"Home", $"{axis} 執行Home動作 - Buffer : {MotorHomeAxisZBuffer}"));
+                                _AcsControllerService.RunBufferProgram(MotorHomeAxisZBuffer);
                             }
                             else
                             {
@@ -1304,15 +1318,14 @@ namespace Win_ACSController_472.ViewModel.ControlModel
 
         private ProgramBuffer _MotorHomeAxisXBuffer = ProgramBuffer.ACSC_NONE;
         private ProgramBuffer _MotorHomeAxisYBuffer = ProgramBuffer.ACSC_NONE;
+        private ProgramBuffer _MotorHomeAxisZBuffer = ProgramBuffer.ACSC_NONE;
         public ProgramBuffer MotorHomeAxisXBuffer
         {
             get => _MotorHomeAxisXBuffer;
             set
             {
-                if (_MotorHomeAxisXBuffer != value)
+                if (SetProperty(ref _MotorHomeAxisXBuffer, value))
                 {
-                    _MotorHomeAxisXBuffer = value;
-                    OnPropertyChanged(nameof(MotorHomeAxisXBuffer));
                     OnPropertyChanged(nameof(IsMotorHomingAxisX));
                 }
             }
@@ -1322,11 +1335,20 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             get => _MotorHomeAxisYBuffer;
             set
             {
-                if (_MotorHomeAxisYBuffer != value)
+                if (SetProperty(ref _MotorHomeAxisYBuffer, value))
                 {
-                    _MotorHomeAxisYBuffer = value;
-                    OnPropertyChanged(nameof(MotorHomeAxisYBuffer));
                     OnPropertyChanged(nameof(IsMotorHomingAxisY));
+                }
+            }
+        }
+        public ProgramBuffer MotorHomeAxisZBuffer
+        {
+            get => _MotorHomeAxisZBuffer;
+            set
+            {
+                if (SetProperty(ref _MotorHomeAxisZBuffer, value))
+                {
+                    OnPropertyChanged(nameof(IsMotorHomingAxisZ));
                 }
             }
         }
@@ -1350,6 +1372,20 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             get
             {
                 if (AxisY != Axis.ACSC_NONE && _MotorHomeAxisYBuffer != ProgramBuffer.ACSC_NONE)
+                {
+                    return true;
+                }
+                else
+                {
+                    return false;
+                }
+            }
+        }
+        public bool IsMotorHomingAxisZ
+        {
+            get
+            {
+                if (AxisZ != Axis.ACSC_NONE && _MotorHomeAxisZBuffer != ProgramBuffer.ACSC_NONE)
                 {
                     return true;
                 }
