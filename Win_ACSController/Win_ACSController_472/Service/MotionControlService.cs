@@ -173,7 +173,10 @@ namespace Win_ACSController_472.Service
                         var elapsed = (int)sw.ElapsedMilliseconds;
                         var remaining = timeoutMs - elapsed;
                         if (remaining <= 0)
-                            throw new TimeoutException("WaitAxesStopAsync exceeded total timeout.");
+                        {
+                            Debug.WriteLine($"WaitAxesStopAsync exceeded total timeout. (timeoutMs - elapsed = remaining) is ({timeoutMs} - {elapsed} = {remaining})");
+                            remaining = 0; // 確保不會傳入負值給 WaitMotionEnd
+                        }
 
                         token.ThrowIfCancellationRequested();
 
@@ -182,7 +185,8 @@ namespace Win_ACSController_472.Service
                         else
                             _acs.WaitMotionEnd(axis, remaining * 10);
 
-                        token.ThrowIfCancellationRequested();
+                        if (token.IsCancellationRequested)
+                            return;
                     }
                 }
                 finally

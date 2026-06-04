@@ -979,10 +979,64 @@ namespace Win_ACSController_472.Service
             return _MotionControlService.MoveAxesToPointAndWaitAsync(axes, targetPositions, isRelative, timeoutMs, token, logical);
         }
 
-        public Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false)
+        public async Task WaitAxesStopAsync(Axis[] axes, int timeoutMs, CancellationToken token, bool logical = false)
         {
-            if (!_isConnected) return Task.CompletedTask;
-            return _MotionControlService.WaitAxesStopAsync(axes, timeoutMs, token, logical);
+            if (!_isConnected)
+                return;
+
+            try
+            {
+                await _MotionControlService.WaitAxesStopAsync(axes, timeoutMs, token, logical)
+                    .ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                try { _MotionControlService.HaltAxes(axes); } catch { }
+            }
+        }
+
+        public async Task WaitAxesSettledAsync(Axis[] axes, TimeSpan totalTimeout, TimeSpan settleWindow, TimeSpan settlePoll,
+            double velThreshold, double peThreshold, CancellationToken token)
+        {
+            try
+            {
+                await WaitAxesStopAsync(axes, (int)totalTimeout.TotalMilliseconds, token, logical: false)
+                    .ConfigureAwait(false);
+
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                var effectiveAxes = EnumerateAxesUntilNone(axes).ToArray();
+
+                while (sw.Elapsed < settleWindow)
+                {
+                    if (token.IsCancellationRequested)
+                        return;
+
+                    bool allGood = true;
+                    foreach (var ax in effectiveAxes)
+                    {
+                        var fvel = ActualVelocity(ax);
+                        var pe = PositionError(ax);
+
+                        bool inpos = IsInPosition(ax);
+                        bool notMoving = !IsMoving(ax);
+
+                        if (!(notMoving && inpos && Math.Abs(fvel) <= velThreshold && Math.Abs(pe) <= peThreshold))
+                        {
+                            allGood = false;
+                            break;
+                        }
+                    }
+
+                    if (allGood)
+                        return;
+
+                    await Task.Delay(settlePoll, token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                try { HaltAxes(axes); } catch { }
+            }
         }
 
         public void HaltAxis(Axis axis) => _MotionControlService.HaltAxis(axis);
@@ -993,7 +1047,7 @@ namespace Win_ACSController_472.Service
 
         public void JogAxes(Axis[] axes, GlobalDirection[] globalDirections, double velocity, bool useVelocityFlag = false) => _MotionControlService.JogAxes(axes, globalDirections, velocity, useVelocityFlag);
 
-        public async Task WaitAxesSettledAsync(
+        private async Task WaitAxesSettledAsync_Backup(
             Axis[] axes,
             TimeSpan totalTimeout,
             TimeSpan settleWindow,   // 例如 15ms
