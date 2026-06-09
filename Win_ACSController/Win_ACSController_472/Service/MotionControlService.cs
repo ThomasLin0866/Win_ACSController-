@@ -124,10 +124,8 @@ namespace Win_ACSController_472.Service
             {
                 using (token.Register(() => { try { _acs.Halt(axis); } catch { } }))
                 {
-                    if (logical)
-                        _acs.WaitLogicalMotionEnd(axis, timeoutMs);
-                    else
-                        _acs.WaitMotionEnd(axis, timeoutMs);
+                    token.ThrowIfCancellationRequested();
+                    TryWaitMotionEnd(axis, timeoutMs, logical);
                 }
             }, token);
         }
@@ -172,18 +170,17 @@ namespace Win_ACSController_472.Service
 
                         var elapsed = (int)sw.ElapsedMilliseconds;
                         var remaining = timeoutMs - elapsed;
+
                         if (remaining <= 0)
                         {
-                            Debug.WriteLine($"WaitAxesStopAsync exceeded total timeout. (timeoutMs - elapsed = remaining) is ({timeoutMs} - {elapsed} = {remaining})");
-                            remaining = 0; // 確保不會傳入負值給 WaitMotionEnd
+                            Debug.WriteLine($"WaitAxesStopAsync timeout. timeoutMs={timeoutMs}, elapsed={elapsed}, remaining={remaining}");
+                            return;
                         }
 
                         token.ThrowIfCancellationRequested();
 
-                        if (logical)
-                            _acs.WaitLogicalMotionEnd(axis, remaining * 10);
-                        else
-                            _acs.WaitMotionEnd(axis, remaining * 10);
+                        if (!TryWaitMotionEnd(axis, remaining * 10, logical))
+                            return;
 
                         if (token.IsCancellationRequested)
                             return;
@@ -195,6 +192,46 @@ namespace Win_ACSController_472.Service
                     ctr.Dispose();
                 }
             });
+        }
+
+        private bool TryWaitMotionEnd(Axis axis, int timeoutMs, bool logical)
+        {
+            try
+            {
+                if (logical)
+                    _acs.WaitLogicalMotionEnd(axis, timeoutMs);
+                else
+                    _acs.WaitMotionEnd(axis, timeoutMs);
+
+                return true;
+            }
+            catch (COMException ex) when (IsTimeoutException(ex))
+            {
+                Debug.WriteLine($"WaitMotionEnd timeout. Axis={axis}, TimeoutMs={timeoutMs}, Exception={ex.Message}");
+                return false;
+            }
+        }
+
+        private bool IsTimeoutException(COMException ex)
+        {
+            var message = ex.Message ?? string.Empty;
+
+            if (message.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                message.IndexOf("time out", StringComparison.OrdinalIgnoreCase) >= 0)
+                return true;
+
+            try
+            {
+                var lastError = _acs.GetLastError();
+                var errorString = _acs.GetErrorString(lastError) ?? string.Empty;
+
+                return errorString.IndexOf("timeout", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                       errorString.IndexOf("time out", StringComparison.OrdinalIgnoreCase) >= 0;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         // --- 停止 ---
