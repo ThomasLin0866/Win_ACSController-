@@ -12,14 +12,14 @@ namespace EasyMotion.Views.UserControls
     /// <summary>
     /// MotionUserControl.xaml 的互動邏輯
     /// </summary>
-    public partial class MotionRZUserControl : UserControl
+    public partial class MotionZRUserControl : UserControl
     {
         private IMessenger _Messenger;
         private MotionUserControlModel _ViewModel;
 
-        public MotionRZUserControl() : this(null) { }
+        public MotionZRUserControl() : this(null) { }
 
-        public MotionRZUserControl(IMessenger messenger = null)
+        public MotionZRUserControl(IMessenger messenger = null)
         {
             InitializeComponent();
             _Messenger = messenger ?? WeakReferenceMessenger.Default;
@@ -52,7 +52,7 @@ namespace EasyMotion.Views.UserControls
                DependencyProperty.Register(
                    "MotionType",
                    typeof(MotionTypeEnum),
-                   typeof(MotionRZUserControl),
+                   typeof(MotionZRUserControl),
                    new PropertyMetadata(MotionTypeEnum.None, OnMotionTypePropertyChanged));
 
         public MotionTypeEnum MotionType
@@ -63,7 +63,7 @@ namespace EasyMotion.Views.UserControls
 
         private static void OnMotionTypePropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            if (d is MotionRZUserControl control)
+            if (d is MotionZRUserControl control)
             {
                 MotionTypeEnum newValue = (MotionTypeEnum)e.NewValue;
             }
@@ -174,42 +174,6 @@ namespace EasyMotion.Views.UserControls
             else if (toolTipContent == "RNeg")
             {
                 axisEventData._AxisData.MotionAxis = MotionAxis.R;
-                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
-                if (null != axisData && axisData.IsInverse)
-                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
-                else
-                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
-            }
-            else if (toolTipContent == "Far")
-            {
-                axisEventData._AxisData.MotionAxis = MotionAxis.Y;
-                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
-                if (null != axisData && axisData.IsInverse)
-                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
-                else
-                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
-            }
-            else if (toolTipContent == "Near")
-            {
-                axisEventData._AxisData.MotionAxis = MotionAxis.Y;
-                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
-                if (null != axisData && axisData.IsInverse)
-                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
-                else
-                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
-            }
-            else if (toolTipContent == "Rt")
-            {
-                axisEventData._AxisData.MotionAxis = MotionAxis.X;
-                axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
-                if (null != axisData && axisData.IsInverse)
-                    axisEventData._AxisData.MotionForward = MotionForward.Negative;
-                else
-                    axisEventData._AxisData.MotionForward = MotionForward.Positive;
-            }
-            else if (toolTipContent == "Lt")
-            {
-                axisEventData._AxisData.MotionAxis = MotionAxis.X;
                 axisData = AxisDatas.FirstOrDefault(a => a.MotionAxis == axisEventData._AxisData.MotionAxis);
                 if (null != axisData && axisData.IsInverse)
                     axisEventData._AxisData.MotionForward = MotionForward.Positive;

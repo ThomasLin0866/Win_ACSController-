@@ -38,6 +38,7 @@
     <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="ACS.SPiiPlusNET, Version=3.13.1.20165, Culture=neutral, PublicKeyToken=null" />
     <Reference Include="System" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
     <Reference Include="System.Data" />
@@ -61,9 +62,10 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Compile Include="Helpes\MotionTypeToPressPropertyConverter.cs" />
+    <Compile Include="ViewModels\EasyMotionDashboardControlModel.cs" />
     <Compile Include="ViewModels\MainWindowViewModel.cs" />
-    <Compile Include="Views\UserControls\MotionRZUserControl.xaml.cs">
-      <DependentUpon>MotionRZUserControl.xaml</DependentUpon>
+    <Compile Include="Views\UserControls\MotionZRUserControl.xaml.cs">
+      <DependentUpon>MotionZRUserControl.xaml</DependentUpon>
     </Compile>
     <Compile Include="Views\UserControls\MotionXYUserControl.xaml.cs">
       <DependentUpon>MotionXYUserControl.xaml</DependentUpon>
@@ -80,7 +82,7 @@
       <DependentUpon>MainWindow.xaml</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
-    <Page Include="Views\UserControls\MotionRZUserControl.xaml">
+    <Page Include="Views\UserControls\MotionZRUserControl.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>
