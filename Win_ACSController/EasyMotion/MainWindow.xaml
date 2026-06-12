@@ -1,0 +1,295 @@
+﻿<Window x:Class="EasyMotion.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:EasyMotion"
+        xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
+        xmlns:vMotionXY="clr-namespace:EasyMotion.Views.UserControls"
+        Title="EasyMotion"
+        SizeToContent="WidthAndHeight"
+        Width="652"
+        Background="#E2E2E2">
+    <Window.Resources>
+        <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+    </Window.Resources>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0" Margin="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Connection Setting" Grid.Row="0" Background="Transparent" Margin="2" HorizontalAlignment="Left"/>
+            <Border Width="400" Grid.Row="1" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="2">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="150"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="IP Address" Grid.Column="0" VerticalAlignment="Center" Margin="2" Background="Transparent"/>
+                            <TextBox Grid.Column="1" VerticalAlignment="Center" Margin="2" TextAlignment="Center"
+                                     Width="150" 
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding IP,FallbackValue=10.0.0.100}"/>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="84"/>
+                                <ColumnDefinition Width="150"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Port" Grid.Column="0" VerticalAlignment="Center" Margin="2" Background="Transparent"/>
+                            <TextBox Grid.Column="1" VerticalAlignment="Center" Margin="2" TextAlignment="Center"
+                                     Width="150" 
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding Port,FallbackValue=701}"/>
+                        </Grid>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="{Binding ConnectContent,FallbackValue=Connect}" Margin="2" Padding="10,5" VerticalAlignment="Stretch" HorizontalAlignment="Right"
+                            Background="#222430" Foreground="White"
+                            Command="{Binding ConnectCommand}"/>
+                </Grid>
+            </Border>
+            <Grid Grid.Row="2" Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
+                <Button Content="Exit" Margin="2" Padding="10,5" Width="100" Height="48"
+                        Background="#222430" Foreground="White"
+                        Command="{Binding ExitCommand}"/>
+            </Grid>
+        </Grid>
+        <Grid Grid.Row="1" Margin="12 12 12 0">
+            <TextBlock Text="Operation" Background="Transparent" Margin="2" HorizontalAlignment="Left"/>
+        </Grid>
+        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}">
+            <Border Width="628" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
+                        <Button Content="Apply" Margin="2" Padding="10,5" Width="100" Height="48"
+                                    Background="#222430" Foreground="White"
+                                    Command="{Binding ChangePageCommand}" CommandParameter="Motion"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="3" Margin="12 0 12 12" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter}}">
+            <Border Width="628" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Row="0" Margin="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="2">
+                            <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisName1, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisName2, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisName3, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisName4, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="2">
+                            <TextBlock Text="Relate Pos 1" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos1_1,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos1_2,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos1_3,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos1_4,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
+                                    Background="#222430" Foreground="White"
+                                    Content="Go" Command="{Binding GoCommand}" CommandParameter="RelatePos1"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Margin="2">
+                            <TextBlock Text="Relate Pos 2" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos2_1,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos2_2,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos2_3,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos2_4,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
+                                    Background="#222430" Foreground="White"
+                                    Content="Go" Command="{Binding GoCommand}" CommandParameter="RelatePos2"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Margin="2">
+                            <TextBlock Text="Abs Pos 1" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos1_0,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos1_1,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos1_2,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos1_3,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
+                                    Background="#222430" Foreground="White"
+                                    Content="Set" Command="{Binding SetCommand}" CommandParameter="AbsPos1"/>
+                            <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
+                                    Background="#222430" Foreground="White"
+                                    Content="Go" Command="{Binding GoCommand}" CommandParameter="AbsPos1"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="4" Margin="2">
+                            <TextBlock Text="Abs Pos 2" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos2_0,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos2_1,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos2_2,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding AbsPos2_3,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
+                                    Background="#222430" Foreground="White"
+                                    Content="Set" Command="{Binding SetCommand}" CommandParameter="AbsPos2"/>
+                            <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
+                                    Background="#222430" Foreground="White"
+                                    Content="Go" Command="{Binding GoCommand}" CommandParameter="AbsPos2"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="5" Margin="2">
+                            <TextBlock Text="Curr Pos" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisPos1,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisPos2,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisPos3,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisPos4,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="Vel(mm/s)" Margin="2" HorizontalAlignment="Center" Height="24" TextWrapping="Wrap"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding CurrVel,FallbackValue=10.000,UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+                    <GridSplitter Grid.Row="1" Height="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Background="Black"/>
+                    <Grid Grid.Row="2" Margin="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Column="0" Grid.Row="0" Margin="2">
+                            <vMotionXY:MotionXYUserControl HorizontalAlignment="Right"/>
+                        </Grid>
+                        <Grid Grid.Column="1" Grid.Row="0" Margin="2">
+                            <vMotionXY:MotionRZUserControl HorizontalAlignment="Right"/>
+                        </Grid>
+                        <StackPanel Grid.Column="0" Grid.Row="1" Margin="2">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Step (mm)" Margin="2" HorizontalAlignment="Right" Height="24" Grid.Column="0"/>
+                                <TextBox Margin="2" Grid.Column="1"
+                                         HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                         Background="#222430" Foreground="White"
+                                         Text="{Binding Step12,FallbackValue=10.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Vel (mm/s)" Margin="2" HorizontalAlignment="Right" Height="24" Grid.Column="0"/>
+                                <TextBox Margin="2" Grid.Column="1"
+                                         HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                         Background="#222430" Foreground="White"
+                                         Text="{Binding Vel12,FallbackValue=100.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Grid.Row="1" Margin="2">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Step (mm)" Margin="2" HorizontalAlignment="Right" Height="24" Grid.Column="0"/>
+                                <TextBox Margin="2" Grid.Column="1"
+                                         HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                         Background="#222430" Foreground="White"
+                                         Text="{Binding Step12,FallbackValue=10.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="100"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Vel (mm/s)" Margin="2" HorizontalAlignment="Right" Height="24" Grid.Column="0"/>
+                                <TextBox Margin="2" Grid.Column="1"
+                                         HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                         Background="#222430" Foreground="White"
+                                         Text="{Binding Vel12,FallbackValue=100.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Grid.Row="0" Margin="2">
+                            <Grid Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
+                                <Button Content="Setup" Margin="2" Padding="10,5" Width="100" Height="48"
+                                    Background="#222430" Foreground="White"
+                                    Command="{Binding ChangePageCommand}" CommandParameter="Setup"/>
+                            </Grid>
+                            <Grid Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
+                                <Button Content="HomeAll" Margin="2" Padding="10,5" Width="100" Height="48"
+                                    Background="#222430" Foreground="White"
+                                    Command="{Binding HomeAllCommand}"/>
+                            </Grid>
+                        </StackPanel>
+                        <Grid Grid.Row="1" Grid.Column="2" Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
+                            <Button Content="Stop" Margin="2" Padding="10,5" Width="100" Height="48"
+                                    Background="#222430" Foreground="White"
+                                    Command="{Binding StopCommand}"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>

@@ -1,0 +1,144 @@
+﻿<UserControl x:Class="EasyMotion.Views.UserControls.MotionRZUserControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:local="clr-namespace:EasyMotion.Views.UserControls"
+             xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
+             xmlns:helper="clr-namespace:EasyMotion.Helpes"
+             Width="150" Height="150">
+    <UserControl.Resources>
+        <ControlTemplate x:Key="QuarterRingButtonTemplate" TargetType="{x:Type Button}">
+            <Grid Width="55" Height="25" ClipToBounds="False">
+                <Path x:Name="ButtonRingPath" Margin="25.5 -2 0 0"
+                      Data="{StaticResource QuarterRingPathData}"
+                      Fill="{StaticResource BrushBlue-3}"
+                      Stroke="Transparent"
+                      StrokeThickness="{Binding Path=BorderThickness, RelativeSource={RelativeSource TemplatedParent}}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Path.RenderTransform>
+                        <ScaleTransform ScaleX="2" ScaleY="2"/>
+                    </Path.RenderTransform>
+                </Path>
+                <Path x:Name="ButtonArrowPath" Margin="4 -67 0 0"
+                      Data="{StaticResource UpArrowPathData}"
+                      Fill="White"
+                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Stretch="None">
+                    <Path.RenderTransform>
+                        <ScaleTransform ScaleX="2" ScaleY="2"/>
+                    </Path.RenderTransform>
+                </Path>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsCancel" Value="True">
+                    <Setter TargetName="ButtonRingPath" Property="Fill" Value="Black" />
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="{StaticResource BrushBlue-1}" />
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="ButtonRingPath" Property="Fill" Value="Black"/>
+                    <Setter TargetName="ButtonArrowPath" Property="Fill" Value="{StaticResource BrushBlue-1}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5" />
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="QuarterRingButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource QuarterRingButtonTemplate}" />
+            <Setter Property="Width" Value="Auto"/>
+            <Setter Property="Height" Value="Auto"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        </Style>
+
+        <ControlTemplate x:Key="RectArrowButtonTemplate" TargetType="{x:Type Button}">
+            <Grid Width="25" Height="15">
+                <!-- 矩形背景，圓角2像素 -->
+                <Border x:Name="ButtonRect"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="2"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch">
+                    <Image Source="{StaticResource ArrowRightIconDrawingImage}" Margin="2"/>
+                </Border>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="ButtonRect" Property="Background" Value="Black"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Opacity" Value="0.5"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+
+        <!-- 新增：矩形箭頭按鈕 Style -->
+        <Style x:Key="RectArrowButtonStyle" TargetType="{x:Type Button}">
+            <Setter Property="Template" Value="{StaticResource RectArrowButtonTemplate}" />
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="25"/>
+            <Setter Property="Background" Value="{StaticResource BrushBlue-3}"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+        </Style>
+
+        <helper:MotionTypeToPressPropertyConverter x:Key="PressConverter"/>
+        <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Canvas Width="60" Height="60" Margin="7 38 2 2" Grid.Column="0">
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Far" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsFarPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionXYUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+            </Button>
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Near" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.RenderTransform>
+                    <RotateTransform Angle="180"/>
+                </Button.RenderTransform>
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsNearPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionXYUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+            </Button>
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Lt" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsLtPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionXYUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+                <Button.RenderTransform>
+                    <RotateTransform Angle="-90"/>
+                </Button.RenderTransform>
+            </Button>
+            <Button Style="{StaticResource QuarterRingButtonStyle}" ToolTip="Rt" PreviewMouseDown="Motion_PreviewMouseDown" PreviewMouseUp="Motion_PreviewMouseUp">
+                <Button.IsCancel>
+                    <MultiBinding Converter="{StaticResource PressConverter}" ConverterParameter="IsRtPress">
+                        <Binding Path="MotionType" RelativeSource="{RelativeSource AncestorType=local:MotionXYUserControl}" />
+                        <Binding Path="DataContext" RelativeSource="{RelativeSource AncestorType=UserControl}" />
+                    </MultiBinding>
+                </Button.IsCancel>
+                <Button.RenderTransform>
+                    <RotateTransform Angle="90"/>
+                </Button.RenderTransform>
+            </Button>
+        </Canvas>
+    </Grid>
+</UserControl>

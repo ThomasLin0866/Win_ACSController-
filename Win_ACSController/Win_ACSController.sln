@@ -7,6 +7,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_ACSController_472", "Wi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Win_SuperBBase_DLL", "..\..\Win_SuperBBase\Win_SuperBBase\Win_SuperBBase_DLL\Win_SuperBBase_DLL.csproj", "{7E134B00-34E6-42FB-95F3-3055E6A9006C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EasyMotion", "EasyMotion\EasyMotion.csproj", "{197DEA43-3B04-44D7-95F3-A6D63528D2D2}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -21,6 +23,9 @@ Global
 		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Debug|x64.Build.0 = Debug|x64
 		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Release|x64.ActiveCfg = Release|x64
 		{7E134B00-34E6-42FB-95F3-3055E6A9006C}.Release|x64.Build.0 = Release|x64
+		{197DEA43-3B04-44D7-95F3-A6D63528D2D2}.Debug|x64.ActiveCfg = Debug|x64
+		{197DEA43-3B04-44D7-95F3-A6D63528D2D2}.Debug|x64.Build.0 = Debug|x64
+		{197DEA43-3B04-44D7-95F3-A6D63528D2D2}.Release|x64.ActiveCfg = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
