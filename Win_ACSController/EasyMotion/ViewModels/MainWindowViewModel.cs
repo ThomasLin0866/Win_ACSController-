@@ -93,12 +93,50 @@ namespace EasyMotion.ViewModels
                     }
                 }
             });
+
+            EnabledAxisCommand = new RelayCommand<AxisSettingItemViewModel>(item =>
+            {
+                if (item == null) return;
+
+                // 這一版先只更新 UI 設定資料
+                // 第二版再把它同步套進 EasyMotionDashboardControlModel / AxisDatas
+                item.IsEnabled = !item.IsEnabled;
+            });
+
+            ReverseAxisCommand = new RelayCommand<AxisSettingItemViewModel>(item =>
+            {
+                if (item == null) return;
+
+                item.IsReverse = !item.IsReverse;
+            });
         }
 
         private void InitializeMotionControls()
         {
             //MotionStatus = new ObservableCollection<MotionSettingModel>(MotionSettingDatas.Where(_ => _.Type == "STATUS"));
             //MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
+            EnabledXYZR.Clear();
+
+            for (int i = 0; i < 10; i++)
+            {
+                string axisName = string.Empty;
+                if (i == 0)
+                    axisName = "X";
+                else if (i == 1)
+                    axisName = "Y";
+                else if (i == 2)
+                    axisName = "Z";
+                else if (i == 3)
+                    axisName = "R";
+                EnabledXYZR.Add(new AxisSettingItemViewModel
+                {
+                    Index = i,
+                    AxisNo = i,
+                    Name = axisName,
+                    IsEnabled = false,
+                    IsReverse = false
+                });
+            }
         }
 
         #region Fields
@@ -112,6 +150,7 @@ namespace EasyMotion.ViewModels
         private readonly MotionControlService _MotionControlService;
         private readonly IOControlService _IOControlService;
         private ObservableCollection<MotionSettingModel> _MotionStatus = new ObservableCollection<MotionSettingModel>();
+        private ObservableCollection<AxisSettingItemViewModel> _EnabledXYZR = new ObservableCollection<AxisSettingItemViewModel>();
 
         private int _OptionPageIndex = 0;
         private string _IP = "10.0.0.100";
@@ -120,6 +159,12 @@ namespace EasyMotion.ViewModels
         #endregion
 
         #region Properties
+
+        public ObservableCollection<AxisSettingItemViewModel> EnabledXYZR
+        {
+            get => _EnabledXYZR;
+            set => SetProperty(ref _EnabledXYZR, value);
+        }
 
         public string IP
         {
@@ -165,6 +210,9 @@ namespace EasyMotion.ViewModels
         public RelayCommand ExitCommand { get; private set; }
         public RelayCommand<string> GoCommand { get; private set; }
         public RelayCommand ConnectCommand { get; private set; }
+
+        public RelayCommand<AxisSettingItemViewModel> EnabledAxisCommand { get; private set; }
+        public RelayCommand<AxisSettingItemViewModel> ReverseAxisCommand { get; private set; }
 
         #endregion
     }

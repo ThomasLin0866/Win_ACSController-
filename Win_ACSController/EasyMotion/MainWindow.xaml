@@ -69,23 +69,6 @@
         <Grid Grid.Row="1" Margin="12 12 12 0">
             <TextBlock Text="Operation" Background="Transparent" Margin="2" HorizontalAlignment="Left"/>
         </Grid>
-        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}">
-            <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
-                        <Button Content="Apply" Margin="2" Padding="10,5" Width="100" Height="48"
-                                    Background="#222430" Foreground="White"
-                                    Command="{Binding ChangePageCommand}" CommandParameter="Motion"/>
-                    </Grid>
-                </Grid>
-            </Border>
-        </Grid>
         <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter}}">
             <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
                 <Grid>
@@ -286,6 +269,127 @@
                                     Background="#222430" Foreground="White"
                                     Command="{Binding StopCommand}"/>
                         </Grid>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}">
+            <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="290"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid Grid.Column="0" Grid.Row="0" Margin="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <!-- row0 Title -->
+                        <Grid Grid.Row="0" Margin="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="60"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="90"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Index" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="1" Text="Name" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="Enabled" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="3" Text="Reverse" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <!-- row1~10 -->
+                        <ListBox Grid.Row="1" Margin="2" BorderThickness="1" Background="White"
+                                 ItemsSource="{Binding EnabledXYZR}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="60"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="90"/>
+                                            <ColumnDefinition Width="90"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Index}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+
+                                        <TextBox Grid.Column="1" Margin="2"
+                                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                                                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
+                                        <RadioButton Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                     Command="{Binding DataContext.EnabledAxisCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                     CommandParameter="{Binding}"/>
+
+                                        <RadioButton Grid.Column="3" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                     IsChecked="{Binding IsReverse, Mode=TwoWay}"
+                                                     Command="{Binding DataContext.ReverseAxisCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                     CommandParameter="{Binding}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                    <Grid Grid.Column="1" Grid.Row="0" Margin="2" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Image Grid.Row="0" Source="/Themes/Note.png" Stretch="Uniform"/>
+                        <Grid Grid.Row="1" Margin="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel0,FallbackValue=0}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel1,FallbackValue=1}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Grid.Column="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel0,FallbackValue=2}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel1,FallbackValue=3}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                    <Grid Grid.Column="1" Grid.Row="1" Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
+                        <Button Content="Apply" Margin="2" Padding="10,5" Width="100" Height="48"
+                                    Background="#222430" Foreground="White"
+                                    Command="{Binding ChangePageCommand}" CommandParameter="Motion"/>
                     </Grid>
                 </Grid>
             </Border>
