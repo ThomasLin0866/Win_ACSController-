@@ -62,6 +62,9 @@
       <SubType>Designer</SubType>
     </ApplicationDefinition>
     <Compile Include="Helpes\MotionTypeToPressPropertyConverter.cs" />
+    <Compile Include="Models\EasyAxisState.cs" />
+    <Compile Include="Services\EasyMotionService.cs" />
+    <Compile Include="Services\IEasyMotionService.cs" />
     <Compile Include="ViewModels\AxisSettingItemViewModel.cs" />
     <Compile Include="ViewModels\EasyMotionDashboardControlModel.cs" />
     <Compile Include="ViewModels\MainWindowViewModel.cs" />

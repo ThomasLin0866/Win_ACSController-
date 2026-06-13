@@ -34,6 +34,10 @@ namespace EasyMotion.Views.UserControls
             }
 
             _activeKeyboardControlledAxis = new AxisData() { MotionAxis = MotionAxis.None, MotionForward = MotionForward.Halt };
+
+            PreviewKeyDown += MotionZRUserControl_PreviewKeyDown;
+            PreviewKeyUp += MotionZRUserControl_PreviewKeyUp;
+            Focusable = true;
         }
 
         public void SetMessenger(IMessenger messenger)
@@ -194,6 +198,82 @@ namespace EasyMotion.Views.UserControls
                         _Messenger?.Send(axisEventData._AxisData);
                     }
                 }
+            }
+        }
+
+        private void MotionZRUserControl_PreviewKeyDown(object sender, KeyEventArgs e)
+        {
+            if (e.IsRepeat || _activeKeyboardControlledAxis.MotionAxis != MotionAxis.None)
+                return;
+
+            AxisData axisData = new AxisData { MotionType = MotionType };
+            AxisData config = null;
+
+            if (e.Key == Key.PageUp)
+            {
+                axisData.MotionAxis = MotionAxis.Z;
+                config = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
+                axisData.MotionForward = (config != null && config.IsInverse) ? MotionForward.Negative : MotionForward.Positive;
+            }
+            else if (e.Key == Key.PageDown)
+            {
+                axisData.MotionAxis = MotionAxis.Z;
+                config = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.Z);
+                axisData.MotionForward = (config != null && config.IsInverse) ? MotionForward.Positive : MotionForward.Negative;
+            }
+            else if (e.Key == Key.OemOpenBrackets)
+            {
+                axisData.MotionAxis = MotionAxis.R;
+                config = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.R);
+                axisData.MotionForward = (config != null && config.IsInverse) ? MotionForward.Negative : MotionForward.Positive;
+            }
+            else if (e.Key == Key.Oem6)
+            {
+                axisData.MotionAxis = MotionAxis.R;
+                config = AxisDatas.FirstOrDefault(a => a.MotionAxis == MotionAxis.R);
+                axisData.MotionForward = (config != null && config.IsInverse) ? MotionForward.Positive : MotionForward.Negative;
+            }
+
+            if (axisData.MotionAxis != MotionAxis.None && axisData.MotionForward != MotionForward.Halt)
+            {
+                var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == axisData.MotionAxis && cell.MotionForward == MotionForward.Halt);
+                if (tmp != null)
+                {
+                    tmp.MotionForward = axisData.MotionForward;
+                    _activeKeyboardControlledAxis = axisData;
+                    _Messenger?.Send(axisData);
+                    e.Handled = true;
+                }
+            }
+        }
+
+        private void MotionZRUserControl_PreviewKeyUp(object sender, KeyEventArgs e)
+        {
+            if (_activeKeyboardControlledAxis.MotionAxis == MotionAxis.None)
+                return;
+
+            bool matched =
+                (_activeKeyboardControlledAxis.MotionAxis == MotionAxis.Z && (e.Key == Key.PageUp || e.Key == Key.PageDown)) ||
+                (_activeKeyboardControlledAxis.MotionAxis == MotionAxis.R && (e.Key == Key.OemOpenBrackets || e.Key == Key.Oem6));
+
+            if (!matched)
+                return;
+
+            var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == _activeKeyboardControlledAxis.MotionAxis && cell.MotionForward != MotionForward.Halt);
+            if (tmp != null)
+            {
+                var haltData = new AxisData
+                {
+                    MotionAxis = _activeKeyboardControlledAxis.MotionAxis,
+                    MotionForward = MotionForward.Halt,
+                    MotionType = MotionType
+                };
+
+                tmp.MotionForward = MotionForward.Halt;
+                _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                _Messenger?.Send(haltData);
+                e.Handled = true;
             }
         }
     }

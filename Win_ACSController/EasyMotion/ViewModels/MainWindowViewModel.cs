@@ -9,7 +9,7 @@ using Win_SuperBBase_DLL.ViewModel;
 
 namespace EasyMotion.ViewModels
 {
-    public class MainWindowViewModel : NotifyObjectBase
+    public class MainWindowViewModel : NotifyObjectBase, IRecipient<AxisData>
     {
         public MainWindowViewModel(IMessenger messenger)
         {
@@ -25,6 +25,22 @@ namespace EasyMotion.ViewModels
         public void InitializeCommands()
         {
             ChangePageCommand = new RelayCommand<string>(flag =>
+            {
+                if (string.IsNullOrWhiteSpace(flag))
+                    return;
+
+                switch (flag)
+                {
+                    case "Setup":
+                        OptionPageIndex = 1;
+                        break;
+                    case "Motion":
+                        OptionPageIndex = 0;
+                        break;
+                }
+            });
+
+            GoCommand = new RelayCommand<string>(flag =>
             {
                 if (string.IsNullOrWhiteSpace(flag) || !_easyMotionService.IsConnected)
                     return;
@@ -182,6 +198,17 @@ namespace EasyMotion.ViewModels
                         var item = AxisData[index];
 
                         // TODO: 後續接入 axis reverse 邏輯
+                    }),
+                    RunBufferCommand = new RelayCommand<int>(bufferIndex =>
+                    {
+                        var item = AxisData[index];
+                        if (item == null || !IsConnected)
+                            return;
+
+                        _Messenger?.Send($"Axis {item.AxisNo} RunBufferCommand requested: Buffer {bufferIndex}");
+                        // 這一版先保留入口
+                        // 後續若 EasyMotionService 增加 RunBuffer(bufferIndex) / RunBufferForAxis(axis, buffer)
+                        // 就在這裡直接串接
                     })
                 });
             }
