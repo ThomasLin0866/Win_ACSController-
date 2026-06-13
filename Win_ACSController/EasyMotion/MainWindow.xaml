@@ -106,6 +106,139 @@
         <Grid Grid.Row="1" Margin="12 12 12 0">
             <TextBlock Text="Operation" Background="Transparent" Margin="2" HorizontalAlignment="Left"/>
         </Grid>
+        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}">
+            <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="290"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <ListView Grid.Column="0" Grid.Row="0" Margin="8"
+                              ItemsSource="{Binding AxisData}"
+                              Background="Transparent"
+                              HorizontalAlignment="Left"
+                              Width="Auto" Height="320"
+                              BorderThickness="1">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                <Setter Property="Background" Value="White"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                                <Style.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#E8F3E8"/>
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter Property="Background" Value="#D8EFD8"/>
+                                        <Setter Property="Foreground" Value="Black"/>
+                                    </Trigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListView.ItemContainerStyle>
+
+                        <ListView.View>
+                            <GridView>
+                                <GridViewColumn Header="Index" Width="40">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Index}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <GridViewColumn Header="Name" Width="60">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="2"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <GridViewColumn Header="Enabled" Width="90">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                          Style="{StaticResource SquareStatusCheckBoxStyle}"
+                                                          Command="{Binding EnabledAxisCommand}"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <GridViewColumn Header="Reverse" Width="90">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsReverse, Mode=TwoWay}"
+                                                          Style="{StaticResource SquareStatusCheckBoxStyle}"
+                                                          Command="{Binding ReverseAxisCommand}"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+                            </GridView>
+                        </ListView.View>
+                    </ListView>
+                    <Grid Grid.Column="1" Grid.Row="0" Margin="2" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Image Grid.Row="0" Source="/Themes/Note.png" Stretch="Uniform"/>
+                        <Grid Grid.Row="1" Margin="2">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid Grid.Column="0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel0,FallbackValue=0}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel1,FallbackValue=1}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                            </Grid>
+                            <Grid Grid.Column="1">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel0,FallbackValue=2}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel1,FallbackValue=3}">
+                                    <ComboBoxItem Content="X"/>
+                                    <ComboBoxItem Content="Y"/>
+                                    <ComboBoxItem Content="Z"/>
+                                    <ComboBoxItem Content="R"/>
+                                </ComboBox>
+                            </Grid>
+                        </Grid>
+                    </Grid>
+                    <Grid Grid.Column="1" Grid.Row="1" Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
+                        <Button Content="Apply" Margin="2" Padding="10,5" Width="100" Height="48"
+                                    Background="#222430" Foreground="White"
+                                    Command="{Binding ChangePageCommand}" CommandParameter="Motion"/>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
         <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter}}">
             <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
                 <Grid>
@@ -306,139 +439,6 @@
                                     Background="#222430" Foreground="White"
                                     Command="{Binding StopCommand}"/>
                         </Grid>
-                    </Grid>
-                </Grid>
-            </Border>
-        </Grid>
-        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}">
-            <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="290"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <ListView Grid.Column="0" Grid.Row="0" Margin="8"
-                              ItemsSource="{Binding AxisData}"
-                              Background="Transparent"
-                              HorizontalAlignment="Left"
-                              Width="Auto" Height="320"
-                              BorderThickness="1">
-                            <ListView.ItemContainerStyle>
-                                <Style TargetType="ListViewItem">
-                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                    <Setter Property="Background" Value="White"/>
-                                    <Setter Property="Foreground" Value="Black"/>
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="#E8F3E8"/>
-                                        </Trigger>
-                                        <Trigger Property="IsSelected" Value="True">
-                                            <Setter Property="Background" Value="#D8EFD8"/>
-                                            <Setter Property="Foreground" Value="Black"/>
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </ListView.ItemContainerStyle>
-
-                            <ListView.View>
-                                <GridView>
-                                    <GridViewColumn Header="Index" Width="40">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding Index}"
-                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-
-                                    <GridViewColumn Header="Name" Width="60">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                                <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="2"/>
-                                            </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-
-                                    <GridViewColumn Header="Enabled" Width="90">
-                                        <GridViewColumn.CellTemplate>
-                                            <DataTemplate>
-                                            <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                          Style="{StaticResource SquareStatusCheckBoxStyle}"
-                                                          Command="{Binding EnabledAxisCommand}"/>
-                                        </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-
-                                    <GridViewColumn Header="Reverse" Width="90">
-                                        <GridViewColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <CheckBox IsChecked="{Binding IsReverse, Mode=TwoWay}"
-                                                          Style="{StaticResource SquareStatusCheckBoxStyle}"
-                                                          Command="{Binding ReverseAxisCommand}"/>
-                                        </DataTemplate>
-                                        </GridViewColumn.CellTemplate>
-                                    </GridViewColumn>
-                                </GridView>
-                            </ListView.View>
-                    </ListView>
-                    <Grid Grid.Column="1" Grid.Row="0" Margin="2" HorizontalAlignment="Right" VerticalAlignment="Top">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <Image Grid.Row="0" Source="/Themes/Note.png" Stretch="Uniform"/>
-                        <Grid Grid.Row="1" Margin="2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Grid Grid.Column="0">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel0,FallbackValue=0}">
-                                    <ComboBoxItem Content="X"/>
-                                    <ComboBoxItem Content="Y"/>
-                                    <ComboBoxItem Content="Z"/>
-                                    <ComboBoxItem Content="R"/>
-                                </ComboBox>
-                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel1,FallbackValue=1}">
-                                    <ComboBoxItem Content="X"/>
-                                    <ComboBoxItem Content="Y"/>
-                                    <ComboBoxItem Content="Z"/>
-                                    <ComboBoxItem Content="R"/>
-                                </ComboBox>
-                            </Grid>
-                            <Grid Grid.Column="1">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto"/>
-                                    <RowDefinition Height="Auto"/>
-                                </Grid.RowDefinitions>
-                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel0,FallbackValue=2}">
-                                    <ComboBoxItem Content="X"/>
-                                    <ComboBoxItem Content="Y"/>
-                                    <ComboBoxItem Content="Z"/>
-                                    <ComboBoxItem Content="R"/>
-                                </ComboBox>
-                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel1,FallbackValue=3}">
-                                    <ComboBoxItem Content="X"/>
-                                    <ComboBoxItem Content="Y"/>
-                                    <ComboBoxItem Content="Z"/>
-                                    <ComboBoxItem Content="R"/>
-                                </ComboBox>
-                            </Grid>
-                        </Grid>
-                    </Grid>
-                    <Grid Grid.Column="1" Grid.Row="1" Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
-                        <Button Content="Apply" Margin="2" Padding="10,5" Width="100" Height="48"
-                                    Background="#222430" Foreground="White"
-                                    Command="{Binding ChangePageCommand}" CommandParameter="Motion"/>
                     </Grid>
                 </Grid>
             </Border>

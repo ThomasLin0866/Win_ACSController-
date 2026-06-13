@@ -258,7 +258,7 @@ namespace EasyMotion.ViewModels
             }
         }
 
-        public bool IsConnected => _AcsControllerService.IsConnected;
+        public bool IsConnected => _AcsApiAdapt != null && _AcsApiAdapt.IsConnected;
 
         public ObservableCollection<MotionSettingModel> MotionStatus
         {
