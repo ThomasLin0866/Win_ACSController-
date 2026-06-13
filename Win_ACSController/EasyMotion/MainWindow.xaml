@@ -6,6 +6,7 @@
         xmlns:local="clr-namespace:EasyMotion"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vMotionXY="clr-namespace:EasyMotion.Views.UserControls"
+        xmlns:vMotionZR="clr-namespace:EasyMotion.Views.UserControls"
         Title="{Binding Title}"
         SizeToContent="WidthAndHeight"
         Width="652"
@@ -106,7 +107,7 @@
         <Grid Grid.Row="1" Margin="12 12 12 0">
             <TextBlock Text="Operation" Background="Transparent" Margin="2" HorizontalAlignment="Left"/>
         </Grid>
-        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}">
+        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}" VerticalAlignment="Top">
             <Border Width="628" Height="464" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -294,7 +295,7 @@
                 </Grid>
             </Border>
         </Grid>
-        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
+        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter}}" VerticalAlignment="Top">
             <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -427,7 +428,7 @@
                             <vMotionXY:MotionXYUserControl x:Name="ctrlXY" HorizontalAlignment="Right"/>
                         </Grid>
                         <Grid Grid.Column="1" Grid.Row="0" Margin="2">
-                            <vMotionXY:MotionZRUserControl x:Name="ctrlZR" HorizontalAlignment="Right"/>
+                            <vMotionZR:MotionZRUserControl x:Name="ctrlZR" HorizontalAlignment="Right"/>
                         </Grid>
                         <StackPanel Grid.Column="0" Grid.Row="1" Margin="2">
                             <Grid>
@@ -482,11 +483,6 @@
                                 <Button Content="Setup" Margin="2" Padding="10,5" Width="100" Height="48"
                                     Background="#222430" Foreground="White"
                                     Command="{Binding ChangePageCommand}" CommandParameter="Setup"/>
-                            </Grid>
-                            <Grid Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">
-                                <Button Content="HomeAll" Margin="2" Padding="10,5" Width="100" Height="48"
-                                    Background="#222430" Foreground="White"
-                                    Command="{Binding HomeAllCommand}"/>
                             </Grid>
                         </StackPanel>
                         <Grid Grid.Row="1" Grid.Column="2" Margin="2" VerticalAlignment="Stretch" HorizontalAlignment="Right">

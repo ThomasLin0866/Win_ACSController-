@@ -131,11 +131,6 @@ namespace EasyMotion.ViewModels
                     return;
                 _easyMotionService.HaltAll();
             });
-
-            HomeAllCommand = new RelayCommand(() =>
-            {
-                _Messenger?.Send("HomeAll 尚未實作");
-            });
         }
 
         private void InitializeMotionControls()
@@ -555,7 +550,6 @@ namespace EasyMotion.ViewModels
         public RelayCommand<string> GoCommand { get; private set; }
         public RelayCommand StopCommand { get; private set; }
         public RelayCommand ConnectCommand { get; private set; }
-        public RelayCommand HomeAllCommand { get; private set; }
 
         #endregion
 
