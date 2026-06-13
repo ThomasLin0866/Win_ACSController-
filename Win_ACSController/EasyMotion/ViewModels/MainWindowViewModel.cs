@@ -42,6 +42,12 @@ namespace EasyMotion.ViewModels
                         OptionPageIndex = 1;
                         break;
                     case "Motion":
+                        NormalizeAxisNames();
+                        if (!ValidateAxisMapping())
+                        {
+                            _Messenger?.Send("Axis mapping 重複，X/Y/Z/R 不可重複指定。");
+                            return;
+                        }
                         OptionPageIndex = 0;
                         break;
                 }
@@ -52,34 +58,39 @@ namespace EasyMotion.ViewModels
                 if (string.IsNullOrWhiteSpace(flag) || !_easyMotionService.IsConnected)
                     return;
 
+                var axisX = GetMappedAxisByName("X");
+                var axisY = GetMappedAxisByName("Y");
+                var axisZ = GetMappedAxisByName("Z");
+                var axisR = GetMappedAxisByName("R");
+
                 switch (flag)
                 {
                     case "RelatePos1":
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(0), RelatePos1_0);
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(1), RelatePos1_1);
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(2), RelatePos1_2);
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(3), RelatePos1_3);
+                        if (axisX != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisX, RelatePos1_0);
+                        if (axisY != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisY, RelatePos1_1);
+                        if (axisZ != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisZ, RelatePos1_2);
+                        if (axisR != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisR, RelatePos1_3);
                         break;
 
                     case "RelatePos2":
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(0), RelatePos2_0);
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(1), RelatePos2_1);
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(2), RelatePos2_2);
-                        _easyMotionService.MoveRelative(GetAxisByPanelIndex(3), RelatePos2_3);
+                        if (axisX != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisX, RelatePos2_0);
+                        if (axisY != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisY, RelatePos2_1);
+                        if (axisZ != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisZ, RelatePos2_2);
+                        if (axisR != Axis.ACSC_NONE) _easyMotionService.MoveRelative(axisR, RelatePos2_3);
                         break;
 
                     case "AbsPos1":
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(0), AbsPos1_0);
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(1), AbsPos1_1);
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(2), AbsPos1_2);
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(3), AbsPos1_3);
+                        if (axisX != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisX, AbsPos1_0);
+                        if (axisY != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisY, AbsPos1_1);
+                        if (axisZ != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisZ, AbsPos1_2);
+                        if (axisR != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisR, AbsPos1_3);
                         break;
 
                     case "AbsPos2":
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(0), AbsPos2_0);
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(1), AbsPos2_1);
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(2), AbsPos2_2);
-                        _easyMotionService.MoveAbsolute(GetAxisByPanelIndex(3), AbsPos2_3);
+                        if (axisX != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisX, AbsPos2_0);
+                        if (axisY != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisY, AbsPos2_1);
+                        if (axisZ != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisZ, AbsPos2_2);
+                        if (axisR != Axis.ACSC_NONE) _easyMotionService.MoveAbsolute(axisR, AbsPos2_3);
                         break;
                 }
             });
@@ -125,9 +136,7 @@ namespace EasyMotion.ViewModels
 
         private void InitializeMotionControls()
         {
-            //MotionStatus = new ObservableCollection<MotionSettingModel>(MotionSettingDatas.Where(_ => _.Type == "STATUS"));
-            //MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
-            AxisData.Clear();
+            AxisSettings.Clear();
 
             for (int i = 0; i < 10; i++)
             {
@@ -142,7 +151,7 @@ namespace EasyMotion.ViewModels
                     axisName = "Z";
                 else if (index == 3)
                     axisName = "R";
-                AxisData.Add(new AxisSettingItemViewModel
+                AxisSettings.Add(new AxisSettingItemViewModel
                 {
                     Index = index,
                     AxisNo = index,
@@ -151,7 +160,7 @@ namespace EasyMotion.ViewModels
                     IsReverse = false,
                     EnabledAxisCommand = new RelayCommand(() =>
                     {
-                        var item = AxisData[index];
+                        var item = AxisSettings[index];
                         if (item == null)
                             return;
 
@@ -181,7 +190,7 @@ namespace EasyMotion.ViewModels
                     }),
                     ReverseCommand = new RelayCommand(() =>
                     {
-                        var item = AxisData[index];
+                        var item = AxisSettings[index];
                         if (item == null || !IsConnected)
                             return;
 
@@ -189,7 +198,7 @@ namespace EasyMotion.ViewModels
                     }),
                     RunBufferCommand = new RelayCommand(() =>
                     {
-                        var item = AxisData[index];
+                        var item = AxisSettings[index];
                         if (item == null || !IsConnected)
                             return;
 
@@ -272,43 +281,40 @@ namespace EasyMotion.ViewModels
             }
         }
 
-        private void OnAxisStatesUpdated(IReadOnlyList<EasyMotion.Models.EasyAxisState> states)
+        private void OnAxisStatesUpdated(IReadOnlyList<Models.EasyAxisState> states)
         {
-            if (states == null) return;
+            if (states == null)
+                return;
 
             Application.Current?.Dispatcher.Invoke(() =>
             {
                 foreach (var state in states)
                 {
-                    if (state.AxisNo == Axis.ACSC_AXIS_0)
+                    var mapping = AxisSettings.FirstOrDefault(a => a.AxisNo == (int)state.AxisNo);
+                    if (mapping == null || string.IsNullOrWhiteSpace(mapping.Name))
+                        continue;
+
+                    string axisName = mapping.Name.Trim().ToUpperInvariant();
+
+                    switch (axisName)
                     {
-                        AxisPos0 = state.FeedbackPosition.ToString("F4");
-                        UpdateAxisEnabled(0, state.IsEnabled);
+                        case "X":
+                            AxisPos0 = state.FeedbackPosition.ToString("F4");
+                            break;
+                        case "Y":
+                            AxisPos1 = state.FeedbackPosition.ToString("F4");
+                            break;
+                        case "Z":
+                            AxisPos2 = state.FeedbackPosition.ToString("F4");
+                            break;
+                        case "R":
+                            AxisPos3 = state.FeedbackPosition.ToString("F4");
+                            break;
                     }
-                    else if (state.AxisNo == Axis.ACSC_AXIS_1)
-                    {
-                        AxisPos1 = state.FeedbackPosition.ToString("F4");
-                        UpdateAxisEnabled(1, state.IsEnabled);
-                    }
-                    else if (state.AxisNo == Axis.ACSC_AXIS_2)
-                    {
-                        AxisPos2 = state.FeedbackPosition.ToString("F4");
-                        UpdateAxisEnabled(2, state.IsEnabled);
-                    }
-                    else if (state.AxisNo == Axis.ACSC_AXIS_3)
-                    {
-                        AxisPos3 = state.FeedbackPosition.ToString("F4");
-                        UpdateAxisEnabled(3, state.IsEnabled);
-                    }
+
+                    mapping.IsEnabled = state.IsEnabled;
                 }
             });
-        }
-
-        private void UpdateAxisEnabled(int axisNo, bool enabled)
-        {
-            var item = AxisData.FirstOrDefault(a => a.AxisNo == axisNo);
-            if (item != null)
-                item.IsEnabled = enabled;
         }
 
         private void OnConnectionStateChanged(bool connected)
@@ -331,7 +337,7 @@ namespace EasyMotion.ViewModels
 
             Application.Current?.Dispatcher.Invoke(() =>
             {
-                foreach (var axis in AxisData)
+                foreach (var axis in AxisSettings)
                 {
                     UpdateBufferRunningState(axis, axis.Index, states);
                 }
@@ -358,7 +364,7 @@ namespace EasyMotion.ViewModels
 
         private readonly IMessenger _Messenger;
         private readonly IEasyMotionService _easyMotionService;
-        private ObservableCollection<AxisSettingItemViewModel> _AxisData = new ObservableCollection<AxisSettingItemViewModel>();
+        private ObservableCollection<AxisSettingItemViewModel> _AxisSettings = new ObservableCollection<AxisSettingItemViewModel>();
 
         private int _OptionPageIndex = 0;
         private string _IP = "10.0.0.100";
@@ -474,10 +480,10 @@ namespace EasyMotion.ViewModels
             set => SetProperty(ref _MotionAxisDatas, value);
         }
 
-        public ObservableCollection<AxisSettingItemViewModel> AxisData
+        public ObservableCollection<AxisSettingItemViewModel> AxisSettings
         {
-            get => _AxisData;
-            set => SetProperty(ref _AxisData, value);
+            get => _AxisSettings;
+            set => SetProperty(ref _AxisSettings, value);
         }
 
         public string IP
@@ -525,15 +531,35 @@ namespace EasyMotion.ViewModels
 
         #region Helpers
 
+        private Axis GetMappedAxisByName(string axisName)
+        {
+            if (string.IsNullOrWhiteSpace(axisName))
+                return Axis.ACSC_NONE;
+
+            var item = AxisSettings.FirstOrDefault(a =>
+                !string.IsNullOrWhiteSpace(a.Name) &&
+                string.Equals(a.Name.Trim(), axisName.Trim(), StringComparison.OrdinalIgnoreCase));
+
+            if (item == null)
+                return Axis.ACSC_NONE;
+
+            return GetAxisByNo(item.AxisNo);
+        }
+
         private Axis MapMotionAxis(MotionAxis motionAxis)
         {
             switch (motionAxis)
             {
-                case MotionAxis.X: return Axis.ACSC_AXIS_0;
-                case MotionAxis.Y: return Axis.ACSC_AXIS_1;
-                case MotionAxis.Z: return Axis.ACSC_AXIS_2;
-                case MotionAxis.R: return Axis.ACSC_AXIS_3;
-                default: return Axis.ACSC_NONE;
+                case MotionAxis.X:
+                    return GetMappedAxisByName("X");
+                case MotionAxis.Y:
+                    return GetMappedAxisByName("Y");
+                case MotionAxis.Z:
+                    return GetMappedAxisByName("Z");
+                case MotionAxis.R:
+                    return GetMappedAxisByName("R");
+                default:
+                    return Axis.ACSC_NONE;
             }
         }
 
@@ -555,15 +581,53 @@ namespace EasyMotion.ViewModels
             }
         }
 
-        private Axis GetAxisByPanelIndex(int index)
+        private void NormalizeAxisNames()
         {
-            switch (index)
+            foreach (var item in AxisSettings)
             {
-                case 0: return Axis.ACSC_AXIS_0; // X
-                case 1: return Axis.ACSC_AXIS_1; // Y
-                case 2: return Axis.ACSC_AXIS_2; // Z
-                case 3: return Axis.ACSC_AXIS_3; // R
-                default: return Axis.ACSC_NONE;
+                if (string.IsNullOrWhiteSpace(item.Name))
+                {
+                    item.Name = string.Empty;
+                    continue;
+                }
+
+                string name = item.Name.Trim().ToUpperInvariant();
+                if (name == "X" || name == "Y" || name == "Z" || name == "R")
+                    item.Name = name;
+                else
+                    item.Name = string.Empty;
+            }
+        }
+
+        private bool ValidateAxisMapping()
+        {
+            var used = AxisSettings
+                .Where(a => !string.IsNullOrWhiteSpace(a.Name))
+                .Select(a => a.Name.Trim().ToUpperInvariant())
+                .ToList();
+
+            return used.Count == used.Distinct().Count();
+        }
+
+        private void SyncMotionAxisInverseSettings()
+        {
+            foreach (var motionAxis in MotionAxisDatas)
+            {
+                switch (motionAxis.MotionAxis)
+                {
+                    case MotionAxis.X:
+                        motionAxis.IsInverse = AxisSettings.FirstOrDefault(a => string.Equals(a.Name, "X", StringComparison.OrdinalIgnoreCase))?.IsReverse ?? false;
+                        break;
+                    case MotionAxis.Y:
+                        motionAxis.IsInverse = AxisSettings.FirstOrDefault(a => string.Equals(a.Name, "Y", StringComparison.OrdinalIgnoreCase))?.IsReverse ?? false;
+                        break;
+                    case MotionAxis.Z:
+                        motionAxis.IsInverse = AxisSettings.FirstOrDefault(a => string.Equals(a.Name, "Z", StringComparison.OrdinalIgnoreCase))?.IsReverse ?? false;
+                        break;
+                    case MotionAxis.R:
+                        motionAxis.IsInverse = AxisSettings.FirstOrDefault(a => string.Equals(a.Name, "R", StringComparison.OrdinalIgnoreCase))?.IsReverse ?? false;
+                        break;
+                }
             }
         }
 
