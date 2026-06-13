@@ -20,6 +20,7 @@ namespace EasyMotion.Services
         event Action<string> ErrorOccurred;
         event Action<bool> ConnectionStateChanged;
         event Action<Dictionary<int, ProgramStates>> BufferStatesUpdated;
+        event Action<string> ProgramErrorUpdated;
 
         void EnableAxis(Axis axis);
         void DisableAxis(Axis axis);

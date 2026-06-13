@@ -24,6 +24,7 @@ namespace EasyMotion.Services
         public event Action<string> ErrorOccurred;
         public event Action<bool> ConnectionStateChanged;
         public event Action<Dictionary<int, ProgramStates>> BufferStatesUpdated;
+        public event Action<string> ProgramErrorUpdated;
 
         public bool IsConnected => _acsApiAdapt != null && _acsApiAdapt.IsConnected;
 
@@ -264,6 +265,7 @@ namespace EasyMotion.Services
             {
                 RefreshAxisStates();
                 RefreshBufferStates();
+                RefreshProgramError();
             }
             catch (Exception ex)
             {
@@ -298,6 +300,19 @@ namespace EasyMotion.Services
             }
 
             BufferStatesUpdated?.Invoke(states);
+        }
+
+        private void RefreshProgramError()
+        {
+            try
+            {
+                string error = GetProgramErrorSafe();
+                ProgramErrorUpdated?.Invoke(error ?? string.Empty);
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"Read ProgramError failed: {ex.Message}");
+            }
         }
 
         private bool ReadAxisEnabled(Axis axis)

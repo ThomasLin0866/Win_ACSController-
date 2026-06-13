@@ -413,14 +413,14 @@ namespace EasyMotion.ViewModels
         private double _AbsPos2_2 = 0;
         private double _AbsPos2_3 = 0;
 
-        private string _SettingNote = string.Empty;
+        private string _ProgramErrorMessage = string.Empty;
         private string _Title = $"EasyMotion ver{Assembly.GetExecutingAssembly().GetName().Version}";
 
         #endregion
 
         #region Properties
 
-        public string SettingNote { get => _SettingNote; set => SetProperty(ref _SettingNote, value); }
+        public string ProgramErrorMessage { get => _ProgramErrorMessage; set => SetProperty(ref _ProgramErrorMessage, value); }
 
         public string Title { get => _Title; set => SetProperty(ref _Title, value); }
 
