@@ -201,6 +201,24 @@ namespace EasyMotion.Services
             }
         }
 
+        public string GetProgramError(ProgramBuffer buffer)
+        {
+            if (!IsConnected)
+                return "Not connected";
+            try
+            {
+                int errorCode = _acsApiAdapt.GetProgramErrorCode(buffer);
+                if (errorCode == 0) 
+                    return string.Empty;
+                string errorString = _acsApiAdapt.GetErrorString(errorCode);
+                return $"({errorCode}): {errorString}";
+            }
+            catch (Exception ex)
+            {
+                return $"Error retrieving program error: {ex.Message}";
+            }
+        }
+
         public void RunBufferProgram(ProgramBuffer buffer, string label = null)
         {
             if (!IsConnected)
@@ -276,6 +294,7 @@ namespace EasyMotion.Services
             {
                 var buffer = (ProgramBuffer)i;
                 states[i] = GetProgramState(buffer);
+                string strProgramError = GetProgramError(buffer);
             }
 
             BufferStatesUpdated?.Invoke(states);

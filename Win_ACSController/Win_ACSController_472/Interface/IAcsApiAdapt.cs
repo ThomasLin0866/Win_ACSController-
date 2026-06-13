@@ -29,6 +29,7 @@ namespace Win_ACSController_472.Adapt
         // === 錯誤訊息查詢 ===
         int GetLastError();
         string GetErrorString(int code);
+        int GetProgramErrorCode(ProgramBuffer buffer);
 
         // ==== 事件 ====
         event BufferEventHandler PROGRAMEND;

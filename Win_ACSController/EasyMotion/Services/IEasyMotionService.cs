@@ -33,6 +33,7 @@ namespace EasyMotion.Services
         void HaltAll();
 
         ProgramStates GetProgramState(ProgramBuffer buffer);
+        string GetProgramError(ProgramBuffer buffer);
         void RunBufferProgram(ProgramBuffer buffer, string label = null);
         void RunBufferProgram(int buffer, string label = null);
         void StopBufferProgram(ProgramBuffer buffer);

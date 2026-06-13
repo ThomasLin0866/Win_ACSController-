@@ -85,6 +85,7 @@ namespace Win_ACSController_472.Adapt
 
         public int GetLastError() => _api.GetLastError();
         public string GetErrorString(int code) => _api.GetErrorString(code);
+        public int GetProgramErrorCode(ProgramBuffer buffer) => _api.GetProgramError(buffer);
         public void Send(string command) => _api.Send(command);
 
         #endregion
