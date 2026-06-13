@@ -1,4 +1,5 @@
-﻿using Win_SuperBBase_DLL.ViewModel;
+﻿using CommunityToolkit.Mvvm.Input;
+using Win_SuperBBase_DLL.ViewModel;
 
 namespace EasyMotion.ViewModels
 {
@@ -28,5 +29,9 @@ namespace EasyMotion.ViewModels
             get => _isReverse;
             set => SetProperty(ref _isReverse, value);
         }
+
+        public RelayCommand EnableCommand { get; set; }
+
+        public RelayCommand ReverseCommand { get; set; }
     }
 }

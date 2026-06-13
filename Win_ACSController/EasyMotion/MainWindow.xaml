@@ -12,6 +12,43 @@
         Background="#E2E2E2">
     <Window.Resources>
         <conv:BoolToVisibilityConvertor x:Key="BoolToVisibilityConverter"/>
+        <Style x:Key="SquareStatusCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <Border x:Name="Box"
+                        Width="{TemplateBinding Width}"
+                        Height="{TemplateBinding Height}"
+                        CornerRadius="0"
+                        BorderThickness="1"
+                        BorderBrush="#2E5E2E"
+                        Background="#2F5D31">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Box" Property="Background" Value="#63FF63"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#1E7A1E"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="False">
+                                <Setter TargetName="Box" Property="Background" Value="#2F5D31"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#244A26"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Box" Property="Background" Value="#7F927F"/>
+                                <Setter TargetName="Box" Property="BorderBrush" Value="#637363"/>
+                                <Setter TargetName="Box" Property="Opacity" Value="0.7"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -284,59 +321,71 @@
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
-                    <Grid Grid.Column="0" Grid.Row="0" Margin="8">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <!-- row0 Title -->
-                        <Grid Grid.Row="0" Margin="2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="60"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="90"/>
-                                <ColumnDefinition Width="90"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="Index" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Text="Name" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="Enabled" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="3" Text="Reverse" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Grid>
-                        <!-- row1~10 -->
-                        <ListBox Grid.Row="1" Margin="2" BorderThickness="1" Background="White"
-                                 ItemsSource="{Binding EnabledXYZR}">
-                            <ListBox.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Margin="2">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="60"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="90"/>
-                                            <ColumnDefinition Width="90"/>
-                                        </Grid.ColumnDefinitions>
+                    <ListView Grid.Column="0" Grid.Row="0" Margin="8"
+                              ItemsSource="{Binding AxisData}"
+                              Background="Transparent"
+                              HorizontalAlignment="Left"
+                              Width="Auto" Height="320"
+                              BorderThickness="1">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Background" Value="White"/>
+                                    <Setter Property="Foreground" Value="Black"/>
+                                    <Style.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter Property="Background" Value="#E8F3E8"/>
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter Property="Background" Value="#D8EFD8"/>
+                                            <Setter Property="Foreground" Value="Black"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ListView.ItemContainerStyle>
 
-                                        <TextBlock Grid.Column="0"
-                                                   Text="{Binding Index}"
-                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            <ListView.View>
+                                <GridView>
+                                    <GridViewColumn Header="Index" Width="40">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding Index}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
 
-                                        <TextBox Grid.Column="1" Margin="2"
-                                                 Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                                                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center"/>
-                                        <RadioButton Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                     IsChecked="{Binding IsEnabled, Mode=TwoWay}"
-                                                     Command="{Binding DataContext.EnabledAxisCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                     CommandParameter="{Binding}"/>
+                                    <GridViewColumn Header="Name" Width="60">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBox Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center" Margin="2"/>
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
 
-                                        <RadioButton Grid.Column="3" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                     IsChecked="{Binding IsReverse, Mode=TwoWay}"
-                                                     Command="{Binding DataContext.ReverseAxisCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                     CommandParameter="{Binding}"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Grid>
+                                    <GridViewColumn Header="Enabled" Width="90">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                                          Style="{StaticResource SquareStatusCheckBoxStyle}"
+                                                          Command="{Binding EnabledAxisCommand}"/>
+                                        </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+
+                                    <GridViewColumn Header="Reverse" Width="90">
+                                        <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsReverse, Mode=TwoWay}"
+                                                          Style="{StaticResource SquareStatusCheckBoxStyle}"
+                                                          Command="{Binding ReverseAxisCommand}"/>
+                                        </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                </GridView>
+                            </ListView.View>
+                    </ListView>
                     <Grid Grid.Column="1" Grid.Row="0" Margin="2" HorizontalAlignment="Right" VerticalAlignment="Top">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

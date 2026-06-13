@@ -93,50 +93,63 @@ namespace EasyMotion.ViewModels
                     }
                 }
             });
-
-            EnabledAxisCommand = new RelayCommand<AxisSettingItemViewModel>(item =>
-            {
-                if (item == null) return;
-
-                // 這一版先只更新 UI 設定資料
-                // 第二版再把它同步套進 EasyMotionDashboardControlModel / AxisDatas
-                item.IsEnabled = !item.IsEnabled;
-            });
-
-            ReverseAxisCommand = new RelayCommand<AxisSettingItemViewModel>(item =>
-            {
-                if (item == null) return;
-
-                item.IsReverse = !item.IsReverse;
-            });
         }
 
         private void InitializeMotionControls()
         {
             //MotionStatus = new ObservableCollection<MotionSettingModel>(MotionSettingDatas.Where(_ => _.Type == "STATUS"));
             //MotionDashboardViewModel = new MotionDashboardControlModel(_Messenger, _AcsControllerService);
-            EnabledXYZR.Clear();
+            AxisData.Clear();
 
             for (int i = 0; i < 10; i++)
             {
+                int index = i;
+
                 string axisName = string.Empty;
-                if (i == 0)
+                if (index == 0)
                     axisName = "X";
-                else if (i == 1)
+                else if (index == 1)
                     axisName = "Y";
-                else if (i == 2)
+                else if (index == 2)
                     axisName = "Z";
-                else if (i == 3)
+                else if (index == 3)
                     axisName = "R";
-                EnabledXYZR.Add(new AxisSettingItemViewModel
+                AxisData.Add(new AxisSettingItemViewModel
                 {
-                    Index = i,
-                    AxisNo = i,
+                    Index = index,
+                    AxisNo = index,
                     Name = axisName,
                     IsEnabled = false,
-                    IsReverse = false
+                    IsReverse = false,
+                    EnableCommand = new RelayCommand(() =>
+                    {
+                        var item = AxisData[index];
+
+                        if (!IsConnected)
+                            return;
+                        var axis = GetAxisByNo(item.AxisNo);
+                        if (axis == ACS.SPiiPlusNET.Axis.ACSC_NONE)
+                            return;
+                        if (item.IsEnabled)
+                            _MotionControlService.EnableAxis(axis);
+                        else
+                            _MotionControlService.DisableAxis(axis);
+                    }),
+                    ReverseCommand = new RelayCommand(() =>
+                    {
+                        var item = AxisData[index];
+
+                        // TODO: 後續接入 axis reverse 邏輯
+                    })
                 });
             }
+        }
+
+        private ACS.SPiiPlusNET.Axis GetAxisByNo(int axisNo)
+        {
+            if (axisNo >= 0 && axisNo <= 9)
+                return (ACS.SPiiPlusNET.Axis)axisNo;
+            return ACS.SPiiPlusNET.Axis.ACSC_NONE;
         }
 
         #region Fields
@@ -150,7 +163,7 @@ namespace EasyMotion.ViewModels
         private readonly MotionControlService _MotionControlService;
         private readonly IOControlService _IOControlService;
         private ObservableCollection<MotionSettingModel> _MotionStatus = new ObservableCollection<MotionSettingModel>();
-        private ObservableCollection<AxisSettingItemViewModel> _EnabledXYZR = new ObservableCollection<AxisSettingItemViewModel>();
+        private ObservableCollection<AxisSettingItemViewModel> _AxisData = new ObservableCollection<AxisSettingItemViewModel>();
 
         private int _OptionPageIndex = 0;
         private string _IP = "10.0.0.100";
@@ -160,10 +173,10 @@ namespace EasyMotion.ViewModels
 
         #region Properties
 
-        public ObservableCollection<AxisSettingItemViewModel> EnabledXYZR
+        public ObservableCollection<AxisSettingItemViewModel> AxisData
         {
-            get => _EnabledXYZR;
-            set => SetProperty(ref _EnabledXYZR, value);
+            get => _AxisData;
+            set => SetProperty(ref _AxisData, value);
         }
 
         public string IP
@@ -210,9 +223,7 @@ namespace EasyMotion.ViewModels
         public RelayCommand ExitCommand { get; private set; }
         public RelayCommand<string> GoCommand { get; private set; }
         public RelayCommand ConnectCommand { get; private set; }
-
-        public RelayCommand<AxisSettingItemViewModel> EnabledAxisCommand { get; private set; }
-        public RelayCommand<AxisSettingItemViewModel> ReverseAxisCommand { get; private set; }
+        public RelayCommand HomeAxisAllCommand { get; private set; }
 
         #endregion
     }
