@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reflection;
 using System.Windows;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.ViewModel;
@@ -48,6 +49,7 @@ namespace EasyMotion.ViewModels
                             _Messenger?.Send("Axis mapping 重複，X/Y/Z/R 不可重複指定。");
                             return;
                         }
+                        SyncMotionAxisInverseSettings();
                         OptionPageIndex = 0;
                         break;
                 }
@@ -195,6 +197,7 @@ namespace EasyMotion.ViewModels
                             return;
 
                         // TODO: 後續接入 axis reverse 邏輯
+                        SyncMotionAxisInverseSettings();
                     }),
                     RunBufferCommand = new RelayCommand(() =>
                     {
@@ -236,6 +239,8 @@ namespace EasyMotion.ViewModels
                 new AxisData { MotionAxis = MotionAxis.Z, MotionForward = MotionForward.Halt, IsInverse = false },
                 new AxisData { MotionAxis = MotionAxis.R, MotionForward = MotionForward.Halt, IsInverse = false },
             };
+
+            SyncMotionAxisInverseSettings();
         }
 
         #region Event Handlers
@@ -409,12 +414,15 @@ namespace EasyMotion.ViewModels
         private double _AbsPos2_3 = 0;
 
         private string _SettingNote = string.Empty;
+        private string _Title = $"EasyMotion ver{Assembly.GetExecutingAssembly().GetName().Version}";
 
         #endregion
 
         #region Properties
 
         public string SettingNote { get => _SettingNote; set => SetProperty(ref _SettingNote, value); }
+
+        public string Title { get => _Title; set => SetProperty(ref _Title, value); }
 
         public double CurrVel { get => _CurrVel; set => SetProperty(ref _CurrVel, value); }
 

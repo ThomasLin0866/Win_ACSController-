@@ -6,7 +6,7 @@
         xmlns:local="clr-namespace:EasyMotion"
         xmlns:conv="clr-namespace:Win_SuperBBase_DLL.Helpers.Convertor;assembly=Win_SuperBBase_DLL"
         xmlns:vMotionXY="clr-namespace:EasyMotion.Views.UserControls"
-        Title="EasyMotion"
+        Title="{Binding Title}"
         SizeToContent="WidthAndHeight"
         Width="652"
         Background="#E2E2E2">
@@ -118,7 +118,7 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
                     <ListView Grid.Column="0" Grid.Row="0" Margin="8"
-                              ItemsSource="{Binding AxisData}"
+                              ItemsSource="{Binding AxisSettings}"
                               Background="Transparent"
                               HorizontalAlignment="Left"
                               Width="Auto" Height="320"
@@ -258,7 +258,7 @@
                 </Grid>
             </Border>
         </Grid>
-        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter},FallbackValue=Collapsed}">
+        <Grid Grid.Row="2" Margin="12 0 12 12" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter}}">
             <Border Width="628" Height="426" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -384,7 +384,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="160"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid Grid.Column="0" Grid.Row="0" Margin="2">
