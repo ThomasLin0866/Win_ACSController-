@@ -30,6 +30,8 @@ namespace EasyMotion.Services
         void HaltAxis(Axis axis);
         void HaltAll();
 
+        void RunBufferProgram(int bufferIndex, string bufferLavel = null);
+
         IReadOnlyList<EasyAxisState> GetAxisStates();
     }
 }

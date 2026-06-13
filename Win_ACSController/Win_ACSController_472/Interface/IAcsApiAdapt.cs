@@ -104,5 +104,7 @@ namespace Win_ACSController_472.Adapt
         void WaitLogicalMotionEnd(Axis axis, int timeoutMs);
         void WaitMotionEnd(Axis axis, int timeoutMs);
 
+        int GetMotorState(Axis axis);
+        double GetFPosition(Axis axis);
     }
 }

@@ -168,6 +168,22 @@ namespace EasyMotion.Services
             return _axisStates.Select(CloneState).ToList();
         }
 
+        public void RunBufferProgram(int bufferNo, string label = null)
+        {
+            if (!IsConnected) return;
+            try
+            {
+                ProgramBuffer programBuffer = ProgramBuffer.ACSC_NONE;
+                if (bufferNo >= 0 && bufferNo <= 9)
+                    programBuffer = (ProgramBuffer)bufferNo;
+                _bufferControlService.RunBufferProgram(programBuffer, label);
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"Run buffer failed: {ex.Message}");
+            }
+        }
+
         private void MonitorTimer_Tick(object sender, EventArgs e)
         {
             if (_isPolling || !IsConnected)
@@ -203,9 +219,8 @@ namespace EasyMotion.Services
         {
             try
             {
-                var state = _acsApiAdapt.GetMotorState(axis);
-                // 這裡依你 AcsApiAdapt 的實作補正確判斷邏輯
-                return state != 0;
+                int mst = _acsApiAdapt.GetMotorState(axis);
+                return (mst & (1 << 0)) != 0;
             }
             catch
             {

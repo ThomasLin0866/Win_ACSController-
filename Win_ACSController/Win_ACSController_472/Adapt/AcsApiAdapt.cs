@@ -248,5 +248,30 @@ namespace Win_ACSController_472.Adapt
         {
             if (_api.GetAxesCount() > 1) _api.WaitMotionEnd(axis, timeoutMs);
         }
+        public int GetMotorState(Axis axis)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE)
+                return 0;
+
+            int idx = (int)axis;
+            var result = (int[])_api.ReadVariableAsVector("MST", ProgramBuffer.ACSC_NONE, idx, idx);
+            if (result == null || result.Length == 0)
+                return 0;
+
+            return result[0];
+        }
+
+        public double GetFPosition(Axis axis)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE)
+                return 0.0;
+
+            int idx = (int)axis;
+            var result = (double[])_api.ReadVariableAsVector("FPOS", ProgramBuffer.ACSC_NONE, idx, idx);
+            if (result == null || result.Length == 0)
+                return 0.0;
+
+            return result[0];
+        }
     }
 }

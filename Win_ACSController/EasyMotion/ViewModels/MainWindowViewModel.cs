@@ -2,7 +2,9 @@
 using CommunityToolkit.Mvvm.Messaging;
 using EasyMotion.Services;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows;
 using Win_ACSController_472.Model;
 using Win_SuperBBase_DLL.ViewModel;
@@ -17,6 +19,9 @@ namespace EasyMotion.ViewModels
             _Messenger.Register<AxisData>(this);
 
             _easyMotionService = new EasyMotionService();
+            _easyMotionService.AxisStatesUpdated += OnAxisStatesUpdated;
+            _easyMotionService.ConnectionStateChanged += OnConnectionStateChanged;
+            _easyMotionService.ErrorOccurred += OnErrorOccurred;
 
             InitializeMotionControls();
             InitializeCommands();
@@ -103,37 +108,16 @@ namespace EasyMotion.ViewModels
                 OnPropertyChanged(nameof(ConnectContent));
             });
 
-            GoCommand = new RelayCommand<string>(_ =>
-            {
-                if (_ is string flag)
-                {
-                    switch (flag)
-                    {
-                        case "RelatePos1":
-                            {
-                                break;
-                            }
-                        case "RelatePos2":
-                            {
-                                break;
-                            }
-                        case "AbsPos1":
-                            {
-                                break;
-                            }
-                        case "AbsPos2":
-                            {
-                                break;
-                            }
-                    }
-                }
-            });
-
             StopCommand = new RelayCommand(() =>
             {
                 if (!IsConnected)
                     return;
                 _easyMotionService.HaltAll();
+            });
+
+            HomeAllCommand = new RelayCommand(() =>
+            {
+                _Messenger?.Send("HomeAll 尚未實作");
             });
         }
 
@@ -206,6 +190,7 @@ namespace EasyMotion.ViewModels
                             return;
 
                         _Messenger?.Send($"Axis {item.AxisNo} RunBufferCommand requested: Buffer {bufferIndex}");
+                        _easyMotionService.RunBufferProgram(item.AxisNo);
                         // 這一版先保留入口
                         // 後續若 EasyMotionService 增加 RunBuffer(bufferIndex) / RunBufferForAxis(axis, buffer)
                         // 就在這裡直接串接
@@ -221,6 +206,9 @@ namespace EasyMotion.ViewModels
                 new AxisData { MotionAxis = MotionAxis.R, MotionForward = MotionForward.Halt, IsInverse = false },
             };
         }
+
+
+        #region Event Handlers
 
         public void Receive(AxisData axisData)
         {
@@ -262,6 +250,61 @@ namespace EasyMotion.ViewModels
                     _easyMotionService.MoveRelative(axis, -step);
             }
         }
+
+        private void OnAxisStatesUpdated(IReadOnlyList<EasyMotion.Models.EasyAxisState> states)
+        {
+            if (states == null) return;
+
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                foreach (var state in states)
+                {
+                    if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_0)
+                    {
+                        AxisPos0 = state.FeedbackPosition.ToString("F4");
+                        UpdateAxisEnabled(0, state.IsEnabled);
+                    }
+                    else if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_1)
+                    {
+                        AxisPos1 = state.FeedbackPosition.ToString("F4");
+                        UpdateAxisEnabled(1, state.IsEnabled);
+                    }
+                    else if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_2)
+                    {
+                        AxisPos2 = state.FeedbackPosition.ToString("F4");
+                        UpdateAxisEnabled(2, state.IsEnabled);
+                    }
+                    else if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_3)
+                    {
+                        AxisPos3 = state.FeedbackPosition.ToString("F4");
+                        UpdateAxisEnabled(3, state.IsEnabled);
+                    }
+                }
+            });
+        }
+
+        private void UpdateAxisEnabled(int axisNo, bool enabled)
+        {
+            var item = AxisData.FirstOrDefault(a => a.AxisNo == axisNo);
+            if (item != null)
+                item.IsEnabled = enabled;
+        }
+
+        private void OnConnectionStateChanged(bool connected)
+        {
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                OnPropertyChanged(nameof(IsConnected));
+                OnPropertyChanged(nameof(ConnectContent));
+            });
+        }
+
+        private void OnErrorOccurred(string message)
+        {
+            _Messenger?.Send(message);
+        }
+
+        #endregion
 
         #region Fields
 

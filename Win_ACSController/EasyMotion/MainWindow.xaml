@@ -160,7 +160,7 @@
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
 
-                                <GridViewColumn Header="Enabled" Width="90">
+                                <GridViewColumn Header="Enabled" Width="60">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <CheckBox IsChecked="{Binding IsEnabled, Mode=TwoWay}"
@@ -170,12 +170,22 @@
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
 
-                                <GridViewColumn Header="Reverse" Width="90">
+                                <GridViewColumn Header="Reverse" Width="60">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <CheckBox IsChecked="{Binding IsReverse, Mode=TwoWay}"
                                                           Style="{StaticResource SquareStatusCheckBoxStyle}"
                                                           Command="{Binding ReverseAxisCommand}"/>
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <GridViewColumn Header="Buffer" Width="90">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsRunning, Mode=TwoWay}"
+                                                          Style="{StaticResource SquareStatusCheckBoxStyle}"
+                                                          Command="{Binding RunBufferCommand}"/>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -216,13 +226,13 @@
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel0,FallbackValue=2}">
+                                <ComboBox Grid.Row="0" SelectedIndex="{Binding Panel2,FallbackValue=2}">
                                     <ComboBoxItem Content="X"/>
                                     <ComboBoxItem Content="Y"/>
                                     <ComboBoxItem Content="Z"/>
                                     <ComboBoxItem Content="R"/>
                                 </ComboBox>
-                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel1,FallbackValue=3}">
+                                <ComboBox Grid.Row="1" SelectedIndex="{Binding Panel3,FallbackValue=3}">
                                     <ComboBoxItem Content="X"/>
                                     <ComboBoxItem Content="Y"/>
                                     <ComboBoxItem Content="Z"/>
