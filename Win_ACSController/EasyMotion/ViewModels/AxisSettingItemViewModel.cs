@@ -30,7 +30,7 @@ namespace EasyMotion.ViewModels
             set => SetProperty(ref _isReverse, value);
         }
 
-        public RelayCommand EnableCommand { get; set; }
+        public RelayCommand EnabledAxisCommand { get; set; }
 
         public RelayCommand ReverseCommand { get; set; }
     }

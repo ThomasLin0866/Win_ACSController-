@@ -121,19 +121,35 @@ namespace EasyMotion.ViewModels
                     Name = axisName,
                     IsEnabled = false,
                     IsReverse = false,
-                    EnableCommand = new RelayCommand(() =>
+                    EnabledAxisCommand = new RelayCommand(() =>
                     {
                         var item = AxisData[index];
+                        if (item == null)
+                            return;
 
-                        if (!IsConnected)
-                            return;
-                        var axis = GetAxisByNo(item.AxisNo);
-                        if (axis == ACS.SPiiPlusNET.Axis.ACSC_NONE)
-                            return;
-                        if (item.IsEnabled)
-                            _MotionControlService.EnableAxis(axis);
-                        else
-                            _MotionControlService.DisableAxis(axis);
+                        bool targetEnabled = item.IsEnabled;
+
+                        try
+                        {
+                            if (!IsConnected)
+                                throw new InvalidOperationException("ACS 尚未連線。");
+
+                            var axis = GetAxisByNo(item.AxisNo);
+                            if (axis == ACS.SPiiPlusNET.Axis.ACSC_NONE)
+                                throw new InvalidOperationException($"AxisNo {item.AxisNo} 無對應有效軸。");
+
+                            if (targetEnabled)
+                                _AcsApiAdapt.Enable(axis);
+                            else
+                                _AcsApiAdapt.Disable(axis);
+
+                            item.IsEnabled = targetEnabled;
+                        }
+                        catch (Exception ex)
+                        {
+                            item.IsEnabled = !targetEnabled;
+                            _Messenger?.Send($"Axis {item.AxisNo} Enable/Disable 失敗: {ex.Message}");
+                        }
                     }),
                     ReverseCommand = new RelayCommand(() =>
                     {
@@ -147,9 +163,20 @@ namespace EasyMotion.ViewModels
 
         private ACS.SPiiPlusNET.Axis GetAxisByNo(int axisNo)
         {
-            if (axisNo >= 0 && axisNo <= 9)
-                return (ACS.SPiiPlusNET.Axis)axisNo;
-            return ACS.SPiiPlusNET.Axis.ACSC_NONE;
+            switch (axisNo)
+            {
+                case 0: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
+                case 1: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
+                case 2: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_2;
+                case 3: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_3;
+                case 4: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_4;
+                case 5: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_5;
+                case 6: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_6;
+                case 7: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_7;
+                case 8: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_8;
+                case 9: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_9;
+                default: return ACS.SPiiPlusNET.Axis.ACSC_NONE;
+            }
         }
 
         #region Fields
@@ -165,6 +192,11 @@ namespace EasyMotion.ViewModels
         private ObservableCollection<MotionSettingModel> _MotionStatus = new ObservableCollection<MotionSettingModel>();
         private ObservableCollection<AxisSettingItemViewModel> _AxisData = new ObservableCollection<AxisSettingItemViewModel>();
 
+        private int _Panel0 = 0;
+        private int _Panel1 = 1;
+        private int _Panel2 = 2;
+        private int _Panel3 = 3;
+
         private int _OptionPageIndex = 0;
         private string _IP = "10.0.0.100";
         private int _Port = 701;
@@ -172,6 +204,27 @@ namespace EasyMotion.ViewModels
         #endregion
 
         #region Properties
+
+        public int Panel0
+        {
+            get => _Panel0;
+            set => SetProperty(ref _Panel0, value);
+        }
+        public int Panel1
+        {
+            get => _Panel1;
+            set => SetProperty(ref _Panel1, value);
+        }
+        public int Panel2
+        {
+            get => _Panel2;
+            set => SetProperty(ref _Panel2, value);
+        }
+        public int Panel3
+        {
+            get => _Panel3;
+            set => SetProperty(ref _Panel3, value);
+        }
 
         public ObservableCollection<AxisSettingItemViewModel> AxisData
         {
