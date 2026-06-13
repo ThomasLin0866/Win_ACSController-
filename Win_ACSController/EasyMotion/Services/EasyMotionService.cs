@@ -23,6 +23,7 @@ namespace EasyMotion.Services
         public event Action<IReadOnlyList<EasyAxisState>> AxisStatesUpdated;
         public event Action<string> ErrorOccurred;
         public event Action<bool> ConnectionStateChanged;
+        public event Action<Dictionary<int, ProgramStates>> BufferStatesUpdated;
 
         public bool IsConnected => _acsApiAdapt != null && _acsApiAdapt.IsConnected;
 
@@ -102,6 +103,22 @@ namespace EasyMotion.Services
                 _monitorTimer.Stop();
         }
 
+        public string GetLastError()
+        {
+            try
+            {
+                int errorCode = _acsApiAdapt.GetLastError();
+                if (errorCode == 0) 
+                    return string.Empty;
+                string errorString = _acsApiAdapt.GetErrorString(errorCode);
+                return $"({errorCode}): {errorString}";
+            }
+            catch
+            {
+                return "Unknown error";
+            }
+        }
+
         public void EnableAxis(Axis axis)
         {
             if (!IsConnected || axis == Axis.ACSC_NONE) return;
@@ -168,20 +185,55 @@ namespace EasyMotion.Services
             return _axisStates.Select(CloneState).ToList();
         }
 
-        public void RunBufferProgram(int bufferNo, string label = null)
+        public ProgramStates GetProgramState(ProgramBuffer buffer)
         {
-            if (!IsConnected) return;
+            if (!IsConnected)
+                return ProgramStates.ACSC_NONE;
+
             try
             {
-                ProgramBuffer programBuffer = ProgramBuffer.ACSC_NONE;
-                if (bufferNo >= 0 && bufferNo <= 9)
-                    programBuffer = (ProgramBuffer)bufferNo;
-                _bufferControlService.RunBufferProgram(programBuffer, label);
+                return _bufferControlService.GetBufferProgramState(buffer);
             }
             catch (Exception ex)
             {
-                ErrorOccurred?.Invoke($"Run buffer failed: {ex.Message}");
+                ErrorOccurred?.Invoke($"GetProgramState failed: {ex.Message}");
+                return ProgramStates.ACSC_NONE;
             }
+        }
+
+        public void RunBufferProgram(ProgramBuffer buffer, string label = null)
+        {
+            if (!IsConnected)
+                return;
+
+            try
+            {
+                _bufferControlService.RunBufferProgram(buffer, label);
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"RunBufferProgram failed: {ex.Message}");
+            }
+        }
+
+        public void StopBufferProgram(ProgramBuffer buffer)
+        {
+            if (!IsConnected)
+                return;
+
+            try
+            {
+                _bufferControlService.StopBufferProgram(buffer);
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"StopBufferProgram failed: {ex.Message}");
+            }
+        }
+
+        public void RunBufferProgram(int buffer, string label = null)
+        {
+            RunBufferProgram((ProgramBuffer)buffer, label);
         }
 
         private void MonitorTimer_Tick(object sender, EventArgs e)
@@ -193,6 +245,7 @@ namespace EasyMotion.Services
             try
             {
                 RefreshAxisStates();
+                RefreshBufferStates();
             }
             catch (Exception ex)
             {
@@ -213,6 +266,19 @@ namespace EasyMotion.Services
             }
 
             AxisStatesUpdated?.Invoke(_axisStates.Select(CloneState).ToList());
+        }
+
+        private void RefreshBufferStates()
+        {
+            var states = new Dictionary<int, ProgramStates>();
+
+            for (int i = 0; i <= 9; i++)
+            {
+                var buffer = (ProgramBuffer)i;
+                states[i] = GetProgramState(buffer);
+            }
+
+            BufferStatesUpdated?.Invoke(states);
         }
 
         private bool ReadAxisEnabled(Axis axis)

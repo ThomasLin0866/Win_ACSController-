@@ -1,4 +1,5 @@
-﻿using CommunityToolkit.Mvvm.Input;
+﻿using ACS.SPiiPlusNET;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using EasyMotion.Services;
 using System;
@@ -22,6 +23,7 @@ namespace EasyMotion.ViewModels
             _easyMotionService.AxisStatesUpdated += OnAxisStatesUpdated;
             _easyMotionService.ConnectionStateChanged += OnConnectionStateChanged;
             _easyMotionService.ErrorOccurred += OnErrorOccurred;
+            _easyMotionService.BufferStatesUpdated += OnBufferStatesUpdated;
 
             InitializeMotionControls();
             InitializeCommands();
@@ -161,7 +163,7 @@ namespace EasyMotion.ViewModels
                                 throw new InvalidOperationException("ACS 尚未連線。");
 
                             var axis = GetAxisByNo(item.AxisNo);
-                            if (axis == ACS.SPiiPlusNET.Axis.ACSC_NONE)
+                            if (axis == Axis.ACSC_NONE)
                                 throw new InvalidOperationException($"AxisNo {item.AxisNo} 無對應有效軸。");
 
                             if (targetEnabled)
@@ -180,20 +182,40 @@ namespace EasyMotion.ViewModels
                     ReverseCommand = new RelayCommand(() =>
                     {
                         var item = AxisData[index];
+                        if (item == null || !IsConnected)
+                            return;
 
                         // TODO: 後續接入 axis reverse 邏輯
                     }),
-                    RunBufferCommand = new RelayCommand<int>(bufferIndex =>
+                    RunBufferCommand = new RelayCommand(() =>
                     {
                         var item = AxisData[index];
                         if (item == null || !IsConnected)
                             return;
 
-                        _Messenger?.Send($"Axis {item.AxisNo} RunBufferCommand requested: Buffer {bufferIndex}");
-                        _easyMotionService.RunBufferProgram(item.AxisNo);
-                        // 這一版先保留入口
-                        // 後續若 EasyMotionService 增加 RunBuffer(bufferIndex) / RunBufferForAxis(axis, buffer)
-                        // 就在這裡直接串接
+                        bool targetProgramBufferRunning = item.IsProgramBufferRunning;
+
+                        try
+                        {
+                            if (!IsConnected)
+                                throw new InvalidOperationException("ACS 尚未連線。");
+
+                            var bufferNo = (ProgramBuffer)item.AxisNo;
+                            var state = _easyMotionService.GetProgramState(bufferNo);
+
+                            bool isRunning =
+                            (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
+                            (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
+
+                            if (isRunning)
+                                _easyMotionService.StopBufferProgram(bufferNo);
+                            else
+                                _easyMotionService.RunBufferProgram(bufferNo);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send($"RunBufferCommand failed: {ex.Message}");
+                        }
                     })
                 });
             }
@@ -207,7 +229,6 @@ namespace EasyMotion.ViewModels
             };
         }
 
-
         #region Event Handlers
 
         public void Receive(AxisData axisData)
@@ -216,7 +237,7 @@ namespace EasyMotion.ViewModels
                 return;
 
             var axis = MapMotionAxis(axisData.MotionAxis);
-            if (axis == ACS.SPiiPlusNET.Axis.ACSC_NONE)
+            if (axis == Axis.ACSC_NONE)
                 return;
 
             if (axisData.MotionForward == MotionForward.Halt)
@@ -259,22 +280,22 @@ namespace EasyMotion.ViewModels
             {
                 foreach (var state in states)
                 {
-                    if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_0)
+                    if (state.AxisNo == Axis.ACSC_AXIS_0)
                     {
                         AxisPos0 = state.FeedbackPosition.ToString("F4");
                         UpdateAxisEnabled(0, state.IsEnabled);
                     }
-                    else if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_1)
+                    else if (state.AxisNo == Axis.ACSC_AXIS_1)
                     {
                         AxisPos1 = state.FeedbackPosition.ToString("F4");
                         UpdateAxisEnabled(1, state.IsEnabled);
                     }
-                    else if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_2)
+                    else if (state.AxisNo == Axis.ACSC_AXIS_2)
                     {
                         AxisPos2 = state.FeedbackPosition.ToString("F4");
                         UpdateAxisEnabled(2, state.IsEnabled);
                     }
-                    else if (state.AxisNo == ACS.SPiiPlusNET.Axis.ACSC_AXIS_3)
+                    else if (state.AxisNo == Axis.ACSC_AXIS_3)
                     {
                         AxisPos3 = state.FeedbackPosition.ToString("F4");
                         UpdateAxisEnabled(3, state.IsEnabled);
@@ -302,6 +323,33 @@ namespace EasyMotion.ViewModels
         private void OnErrorOccurred(string message)
         {
             _Messenger?.Send(message);
+        }
+
+        private void OnBufferStatesUpdated(IReadOnlyDictionary<int, ProgramStates> states)
+        {
+            if (states == null) return;
+
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                foreach (var axis in AxisData)
+                {
+                    UpdateBufferRunningState(axis, axis.Index, states);
+                }
+            });
+        }
+
+        private void UpdateBufferRunningState(
+            AxisSettingItemViewModel axis,
+            int bufferIndex,
+            IReadOnlyDictionary<int, ProgramStates> states)
+        {
+            if (!states.TryGetValue(bufferIndex, out var state))
+                return;
+
+            bool isRunning =
+                (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
+                (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
+            axis.IsProgramBufferRunning = isRunning;
         }
 
         #endregion
@@ -354,9 +402,13 @@ namespace EasyMotion.ViewModels
         private double _AbsPos2_2 = 0;
         private double _AbsPos2_3 = 0;
 
+        private string _SettingNote = string.Empty;
+
         #endregion
 
         #region Properties
+
+        public string SettingNote { get => _SettingNote; set => SetProperty(ref _SettingNote, value); }
 
         public double CurrVel { get => _CurrVel; set => SetProperty(ref _CurrVel, value); }
 
@@ -473,45 +525,45 @@ namespace EasyMotion.ViewModels
 
         #region Helpers
 
-        private ACS.SPiiPlusNET.Axis MapMotionAxis(MotionAxis motionAxis)
+        private Axis MapMotionAxis(MotionAxis motionAxis)
         {
             switch (motionAxis)
             {
-                case MotionAxis.X: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
-                case MotionAxis.Y: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
-                case MotionAxis.Z: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_2;
-                case MotionAxis.R: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_3;
-                default: return ACS.SPiiPlusNET.Axis.ACSC_NONE;
+                case MotionAxis.X: return Axis.ACSC_AXIS_0;
+                case MotionAxis.Y: return Axis.ACSC_AXIS_1;
+                case MotionAxis.Z: return Axis.ACSC_AXIS_2;
+                case MotionAxis.R: return Axis.ACSC_AXIS_3;
+                default: return Axis.ACSC_NONE;
             }
         }
 
-        private ACS.SPiiPlusNET.Axis GetAxisByNo(int axisNo)
+        private Axis GetAxisByNo(int axisNo)
         {
             switch (axisNo)
             {
-                case 0: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_0;
-                case 1: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_1;
-                case 2: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_2;
-                case 3: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_3;
-                case 4: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_4;
-                case 5: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_5;
-                case 6: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_6;
-                case 7: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_7;
-                case 8: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_8;
-                case 9: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_9;
-                default: return ACS.SPiiPlusNET.Axis.ACSC_NONE;
+                case 0: return Axis.ACSC_AXIS_0;
+                case 1: return Axis.ACSC_AXIS_1;
+                case 2: return Axis.ACSC_AXIS_2;
+                case 3: return Axis.ACSC_AXIS_3;
+                case 4: return Axis.ACSC_AXIS_4;
+                case 5: return Axis.ACSC_AXIS_5;
+                case 6: return Axis.ACSC_AXIS_6;
+                case 7: return Axis.ACSC_AXIS_7;
+                case 8: return Axis.ACSC_AXIS_8;
+                case 9: return Axis.ACSC_AXIS_9;
+                default: return Axis.ACSC_NONE;
             }
         }
 
-        private ACS.SPiiPlusNET.Axis GetAxisByPanelIndex(int index)
+        private Axis GetAxisByPanelIndex(int index)
         {
             switch (index)
             {
-                case 0: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_0; // X
-                case 1: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_1; // Y
-                case 2: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_2; // Z
-                case 3: return ACS.SPiiPlusNET.Axis.ACSC_AXIS_3; // R
-                default: return ACS.SPiiPlusNET.Axis.ACSC_NONE;
+                case 0: return Axis.ACSC_AXIS_0; // X
+                case 1: return Axis.ACSC_AXIS_1; // Y
+                case 2: return Axis.ACSC_AXIS_2; // Z
+                case 3: return Axis.ACSC_AXIS_3; // R
+                default: return Axis.ACSC_NONE;
             }
         }
 

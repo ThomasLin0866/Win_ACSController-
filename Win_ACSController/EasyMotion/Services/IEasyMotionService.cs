@@ -14,10 +14,12 @@ namespace EasyMotion.Services
 
         void StartMonitoring();
         void StopMonitoring();
+        string GetLastError();
 
         event Action<IReadOnlyList<EasyAxisState>> AxisStatesUpdated;
         event Action<string> ErrorOccurred;
         event Action<bool> ConnectionStateChanged;
+        event Action<Dictionary<int, ProgramStates>> BufferStatesUpdated;
 
         void EnableAxis(Axis axis);
         void DisableAxis(Axis axis);
@@ -30,7 +32,10 @@ namespace EasyMotion.Services
         void HaltAxis(Axis axis);
         void HaltAll();
 
-        void RunBufferProgram(int bufferIndex, string bufferLavel = null);
+        ProgramStates GetProgramState(ProgramBuffer buffer);
+        void RunBufferProgram(ProgramBuffer buffer, string label = null);
+        void RunBufferProgram(int buffer, string label = null);
+        void StopBufferProgram(ProgramBuffer buffer);
 
         IReadOnlyList<EasyAxisState> GetAxisStates();
     }
