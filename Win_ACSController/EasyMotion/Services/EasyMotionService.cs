@@ -296,7 +296,6 @@ namespace EasyMotion.Services
             {
                 var buffer = (ProgramBuffer)i;
                 states[i] = GetProgramState(buffer);
-                string strProgramError = GetProgramError(buffer);
             }
 
             BufferStatesUpdated?.Invoke(states);
@@ -313,6 +312,23 @@ namespace EasyMotion.Services
             {
                 ErrorOccurred?.Invoke($"Read ProgramError failed: {ex.Message}");
             }
+        }
+
+        private string GetProgramErrorSafe()
+        {
+            if (!IsConnected)
+                return string.Empty;
+
+            for (int i = 0; i <= 9; i++)
+            {
+                var buffer = (ProgramBuffer)i;
+                string error = GetProgramError(buffer);
+
+                if (!string.IsNullOrWhiteSpace(error))
+                    return $"Buffer {i}: {error}";
+            }
+
+            return string.Empty;
         }
 
         private bool ReadAxisEnabled(Axis axis)

@@ -38,7 +38,10 @@
     <Prefer32Bit>true</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="ACS.SPiiPlusNET, Version=3.13.1.20165, Culture=neutral, PublicKeyToken=null" />
+    <Reference Include="ACS.SPiiPlusNET, Version=3.13.1.20165, Culture=neutral, processorArchitecture=MSIL">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\..\..\..\..\..\..\Program Files (x86)\ACS Motion Control\SPiiPlus ADK Suite v3.13.01\SPiiPlus .NET Library\ACS.SPiiPlusNET.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.ComponentModel.DataAnnotations" />
     <Reference Include="System.Data" />
@@ -68,6 +71,7 @@
     <Compile Include="ViewModels\AxisSettingItemViewModel.cs" />
     <Compile Include="ViewModels\EasyMotionDashboardControlModel.cs" />
     <Compile Include="ViewModels\MainWindowViewModel.cs" />
+    <Compile Include="ViewModels\ProgramBufferItemViewModel.cs" />
     <Compile Include="Views\UserControls\MotionZRUserControl.xaml.cs">
       <DependentUpon>MotionZRUserControl.xaml</DependentUpon>
     </Compile>

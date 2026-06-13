@@ -249,7 +249,7 @@
                         <Grid Grid.Column="0">
                             <TextBox Margin="2"
                                      Background="#CCCCCC" TextWrapping="Wrap" IsReadOnly="True" 
-                                     Text="{Binding SettingNote, FallbackValue=Note}"/>
+                                     Text="{Binding ProgramErrorMessage, FallbackValue=Note}"/>
                         </Grid>
                         <Button Grid.Column="1" Content="Apply" Margin="2" Padding="10,5" Width="100" Height="48"
                                 Background="#222430" Foreground="White" HorizontalAlignment="Right"

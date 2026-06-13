@@ -25,6 +25,7 @@ namespace EasyMotion.ViewModels
             _easyMotionService.ConnectionStateChanged += OnConnectionStateChanged;
             _easyMotionService.ErrorOccurred += OnErrorOccurred;
             _easyMotionService.BufferStatesUpdated += OnBufferStatesUpdated;
+            _easyMotionService.ProgramErrorUpdated += OnProgramErrorUpdated;
 
             InitializeMotionControls();
             InitializeCommands();
@@ -139,7 +140,6 @@ namespace EasyMotion.ViewModels
         private void InitializeMotionControls()
         {
             AxisSettings.Clear();
-
             for (int i = 0; i < 10; i++)
             {
                 int index = i;
@@ -228,6 +228,35 @@ namespace EasyMotion.ViewModels
                         {
                             _Messenger?.Send($"RunBufferCommand failed: {ex.Message}");
                         }
+                    })
+                });
+            }
+
+
+            ProgramBuffers.Clear();
+            for (int i = 0; i <= 9; i++)
+            {
+                int bufferIndex = i;
+                ProgramBuffers.Add(new ProgramBufferItemViewModel
+                {
+                    BufferIndex = bufferIndex,
+                    IsRunning = false,
+                    ErrorMessage = string.Empty,
+                    RunStopCommand = new RelayCommand(() =>
+                    {
+                        if (!IsConnected) return;
+
+                        var buffer = (ProgramBuffer)bufferIndex;
+                        var state = _easyMotionService.GetProgramState(buffer);
+
+                        bool isRunning =
+                            (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
+                            (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
+
+                        if (isRunning)
+                            _easyMotionService.StopBufferProgram(buffer);
+                        else
+                            _easyMotionService.RunBufferProgram(buffer);
                     })
                 });
             }
@@ -342,25 +371,30 @@ namespace EasyMotion.ViewModels
 
             Application.Current?.Dispatcher.Invoke(() =>
             {
-                foreach (var axis in AxisSettings)
+                foreach (var item in ProgramBuffers)
                 {
-                    UpdateBufferRunningState(axis, axis.Index, states);
+                    if (!states.TryGetValue(item.BufferIndex, out var state))
+                        continue;
+
+                    item.IsRunning =
+                        (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
+                        (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
+
+                    item.ErrorMessage = _easyMotionService.GetProgramError((ProgramBuffer)item.BufferIndex);
+
+                    AxisSettings.Where(a => a.AxisNo == item.BufferIndex)
+                    .ToList()
+                    .ForEach(a => a.IsProgramBufferRunning = item.IsRunning);
                 }
             });
         }
 
-        private void UpdateBufferRunningState(
-            AxisSettingItemViewModel axis,
-            int bufferIndex,
-            IReadOnlyDictionary<int, ProgramStates> states)
+        private void OnProgramErrorUpdated(string message)
         {
-            if (!states.TryGetValue(bufferIndex, out var state))
-                return;
-
-            bool isRunning =
-                (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
-                (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
-            axis.IsProgramBufferRunning = isRunning;
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                ProgramErrorMessage = message ?? string.Empty;
+            });
         }
 
         #endregion
@@ -370,6 +404,7 @@ namespace EasyMotion.ViewModels
         private readonly IMessenger _Messenger;
         private readonly IEasyMotionService _easyMotionService;
         private ObservableCollection<AxisSettingItemViewModel> _AxisSettings = new ObservableCollection<AxisSettingItemViewModel>();
+        private ObservableCollection<ProgramBufferItemViewModel> _ProgramBuffers = new ObservableCollection<ProgramBufferItemViewModel>();
 
         private int _OptionPageIndex = 0;
         private string _IP = "10.0.0.100";
@@ -492,6 +527,12 @@ namespace EasyMotion.ViewModels
         {
             get => _AxisSettings;
             set => SetProperty(ref _AxisSettings, value);
+        }
+
+        public ObservableCollection<ProgramBufferItemViewModel> ProgramBuffers
+        {
+            get => _ProgramBuffers;
+            set => SetProperty(ref _ProgramBuffers, value);
         }
 
         public string IP
