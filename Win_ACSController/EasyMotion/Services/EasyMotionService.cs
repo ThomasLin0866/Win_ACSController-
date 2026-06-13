@@ -266,6 +266,11 @@ namespace EasyMotion.Services
                 RefreshAxisStates();
                 RefreshBufferStates();
                 RefreshProgramError();
+                string errorMsg = GetLastError();
+                if (!string.IsNullOrEmpty(errorMsg))
+                {
+                    ErrorOccurred?.Invoke($"Last error: {errorMsg}");
+                }
             }
             catch (Exception ex)
             {

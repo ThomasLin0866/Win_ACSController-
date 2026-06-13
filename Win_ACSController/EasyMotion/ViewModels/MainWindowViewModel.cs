@@ -28,6 +28,7 @@ namespace EasyMotion.ViewModels
             _easyMotionService.ProgramErrorUpdated += OnProgramErrorUpdated;
 
             InitializeMotionControls();
+            InitializeProgramBuffers();
             InitializeCommands();
         }
 
@@ -198,65 +199,6 @@ namespace EasyMotion.ViewModels
 
                         // TODO: 後續接入 axis reverse 邏輯
                         SyncMotionAxisInverseSettings();
-                    }),
-                    RunBufferCommand = new RelayCommand(() =>
-                    {
-                        var item = AxisSettings[index];
-                        if (item == null || !IsConnected)
-                            return;
-
-                        bool targetProgramBufferRunning = item.IsProgramBufferRunning;
-
-                        try
-                        {
-                            if (!IsConnected)
-                                throw new InvalidOperationException("ACS 尚未連線。");
-
-                            var bufferNo = (ProgramBuffer)item.AxisNo;
-                            var state = _easyMotionService.GetProgramState(bufferNo);
-
-                            bool isRunning =
-                            (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
-                            (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
-
-                            if (isRunning)
-                                _easyMotionService.StopBufferProgram(bufferNo);
-                            else
-                                _easyMotionService.RunBufferProgram(bufferNo);
-                        }
-                        catch (Exception ex)
-                        {
-                            _Messenger?.Send($"RunBufferCommand failed: {ex.Message}");
-                        }
-                    })
-                });
-            }
-
-
-            ProgramBuffers.Clear();
-            for (int i = 0; i <= 9; i++)
-            {
-                int bufferIndex = i;
-                ProgramBuffers.Add(new ProgramBufferItemViewModel
-                {
-                    BufferIndex = bufferIndex,
-                    IsRunning = false,
-                    ErrorMessage = string.Empty,
-                    RunStopCommand = new RelayCommand(() =>
-                    {
-                        if (!IsConnected) return;
-
-                        var buffer = (ProgramBuffer)bufferIndex;
-                        var state = _easyMotionService.GetProgramState(buffer);
-
-                        bool isRunning =
-                            (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
-                            (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
-
-                        if (isRunning)
-                            _easyMotionService.StopBufferProgram(buffer);
-                        else
-                            _easyMotionService.RunBufferProgram(buffer);
                     })
                 });
             }
@@ -270,6 +212,48 @@ namespace EasyMotion.ViewModels
             };
 
             SyncMotionAxisInverseSettings();
+        }
+
+        private void InitializeProgramBuffers()
+        {
+            ProgramBuffers.Clear();
+
+            for (int i = 0; i <= 9; i++)
+            {
+                int bufferIndex = i;
+
+                ProgramBuffers.Add(new ProgramBufferItemViewModel
+                {
+                    BufferIndex = bufferIndex,
+                    DisplayName = $"Buffer{bufferIndex}",
+                    IsRunning = false,
+                    ErrorMessage = string.Empty,
+                    RunStopCommand = new RelayCommand(() =>
+                    {
+                        if (!IsConnected)
+                            return;
+
+                        try
+                        {
+                            var buffer = (ProgramBuffer)bufferIndex;
+                            var state = _easyMotionService.GetProgramState(buffer);
+
+                            bool isRunning =
+                                (((int)state & (int)ProgramStates.ACSC_PST_RUN) != 0) ||
+                                (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
+
+                            if (isRunning)
+                                _easyMotionService.StopBufferProgram(buffer);
+                            else
+                                _easyMotionService.RunBufferProgram(buffer);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send($"ProgramBuffer{bufferIndex} Run/Stop failed: {ex.Message}");
+                        }
+                    })
+                });
+            }
         }
 
         #region Event Handlers
@@ -363,6 +347,10 @@ namespace EasyMotion.ViewModels
         private void OnErrorOccurred(string message)
         {
             _Messenger?.Send(message);
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                LastErrorMessage = message ?? string.Empty;
+            });
         }
 
         private void OnBufferStatesUpdated(IReadOnlyDictionary<int, ProgramStates> states)
@@ -381,20 +369,13 @@ namespace EasyMotion.ViewModels
                         (((int)state & (int)ProgramStates.ACSC_PST_SUSPEND) != 0);
 
                     item.ErrorMessage = _easyMotionService.GetProgramError((ProgramBuffer)item.BufferIndex);
-
-                    AxisSettings.Where(a => a.AxisNo == item.BufferIndex)
-                    .ToList()
-                    .ForEach(a => a.IsProgramBufferRunning = item.IsRunning);
                 }
             });
         }
 
         private void OnProgramErrorUpdated(string message)
         {
-            Application.Current?.Dispatcher.Invoke(() =>
-            {
-                ProgramErrorMessage = message ?? string.Empty;
-            });
+            _Messenger?.Send(message);
         }
 
         #endregion
@@ -448,14 +429,14 @@ namespace EasyMotion.ViewModels
         private double _AbsPos2_2 = 0;
         private double _AbsPos2_3 = 0;
 
-        private string _ProgramErrorMessage = string.Empty;
+        private string _LastErrorMessage = string.Empty;
         private string _Title = $"EasyMotion ver{Assembly.GetExecutingAssembly().GetName().Version}";
 
         #endregion
 
         #region Properties
 
-        public string ProgramErrorMessage { get => _ProgramErrorMessage; set => SetProperty(ref _ProgramErrorMessage, value); }
+        public string LastErrorMessage { get => _LastErrorMessage; set => SetProperty(ref _LastErrorMessage, value); }
 
         public string Title { get => _Title; set => SetProperty(ref _Title, value); }
 

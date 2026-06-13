@@ -10,7 +10,6 @@ namespace EasyMotion.ViewModels
         private string _name;
         private bool _isEnabled;
         private bool _isReverse;
-        private bool _isProgramBufferRunning;
 
         #endregion
 
@@ -37,19 +36,12 @@ namespace EasyMotion.ViewModels
             set => SetProperty(ref _isReverse, value);
         }
 
-        public bool IsProgramBufferRunning
-        {
-            get => _isProgramBufferRunning;
-            set => SetProperty(ref _isProgramBufferRunning, value);
-        }
-
         #endregion
 
         #region Commands
 
         public RelayCommand EnabledAxisCommand { get; set; }
         public RelayCommand ReverseCommand { get; set; }
-        public RelayCommand RunBufferCommand { get; set; }
 
         #endregion
     }

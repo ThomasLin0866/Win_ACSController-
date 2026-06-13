@@ -1,10 +1,34 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using Win_SuperBBase_DLL.ViewModel;
 
-public class ProgramBufferItemViewModel : NotifyObjectBase
+namespace EasyMotion.ViewModels
 {
-    public int BufferIndex { get; set; }
-    public bool IsRunning { get; set; }
-    public string ErrorMessage { get; set; }
-    public RelayCommand RunStopCommand { get; set; }
+    public class ProgramBufferItemViewModel : NotifyObjectBase
+    {
+        private bool _isRunning;
+        private string _errorMessage = string.Empty;
+        private string _displayName = string.Empty;
+
+        public int BufferIndex { get; set; }
+
+        public string DisplayName
+        {
+            get => _displayName;
+            set => SetProperty(ref _displayName, value);
+        }
+
+        public bool IsRunning
+        {
+            get => _isRunning;
+            set => SetProperty(ref _isRunning, value);
+        }
+
+        public string ErrorMessage
+        {
+            get => _errorMessage;
+            set => SetProperty(ref _errorMessage, value);
+        }
+
+        public RelayCommand RunStopCommand { get; set; }
+    }
 }
