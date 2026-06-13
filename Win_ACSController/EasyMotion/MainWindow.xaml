@@ -258,15 +258,18 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel Grid.Column="0" Margin="2">
                             <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisName0, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="{Binding AxisName1, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="{Binding AxisName2, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="{Binding AxisName3, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
-                            <TextBlock Text="{Binding AxisName4, FallbackValue=X}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="2">
                             <TextBlock Text="Relate Pos 1" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos1_0,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                      Background="#222430" Foreground="White"
                                      Text="{Binding RelatePos1_1,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
@@ -276,9 +279,6 @@
                             <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                      Background="#222430" Foreground="White"
                                      Text="{Binding RelatePos1_3,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
-                                     Background="#222430" Foreground="White"
-                                     Text="{Binding RelatePos1_4,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
                                     Background="#222430" Foreground="White"
@@ -288,6 +288,9 @@
                             <TextBlock Text="Relate Pos 2" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                      Background="#222430" Foreground="White"
+                                     Text="{Binding RelatePos2_0,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
+                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
+                                     Background="#222430" Foreground="White"
                                      Text="{Binding RelatePos2_1,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                      Background="#222430" Foreground="White"
@@ -295,9 +298,6 @@
                             <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                      Background="#222430" Foreground="White"
                                      Text="{Binding RelatePos2_3,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
-                            <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
-                                     Background="#222430" Foreground="White"
-                                     Text="{Binding RelatePos2_4,FallbackValue=0.000,UpdateSourceTrigger=PropertyChanged}"/>
                             <TextBlock Text="" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <Button Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" Height="24"
                                     Background="#222430" Foreground="White"
@@ -347,10 +347,10 @@
                         </StackPanel>
                         <StackPanel Grid.Column="5" Margin="2">
                             <TextBlock Text="Curr Pos" Margin="2" HorizontalAlignment="Center" Height="24"/>
+                            <TextBlock Text="{Binding AxisPos0,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="{Binding AxisPos1,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="{Binding AxisPos2,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="{Binding AxisPos3,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
-                            <TextBlock Text="{Binding AxisPos4,FallbackValue=0.000}" Margin="2" HorizontalAlignment="Center" Height="24"/>
                             <TextBlock Text="Vel(mm/s)" Margin="2" HorizontalAlignment="Center" Height="24" TextWrapping="Wrap"/>
                             <TextBox Margin="2" HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                      Background="#222430" Foreground="White"
@@ -369,10 +369,10 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Grid Grid.Column="0" Grid.Row="0" Margin="2">
-                            <vMotionXY:MotionXYUserControl HorizontalAlignment="Right"/>
+                            <vMotionXY:MotionXYUserControl x:Name="ctrlXY" HorizontalAlignment="Right"/>
                         </Grid>
                         <Grid Grid.Column="1" Grid.Row="0" Margin="2">
-                            <vMotionXY:MotionZRUserControl HorizontalAlignment="Right"/>
+                            <vMotionXY:MotionZRUserControl x:Name="ctrlZR" HorizontalAlignment="Right"/>
                         </Grid>
                         <StackPanel Grid.Column="0" Grid.Row="1" Margin="2">
                             <Grid>
@@ -384,7 +384,7 @@
                                 <TextBox Margin="2" Grid.Column="1"
                                          HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                          Background="#222430" Foreground="White"
-                                         Text="{Binding Step12,FallbackValue=10.000,UpdateSourceTrigger=PropertyChanged}"/>
+                                         Text="{Binding Step01,FallbackValue=10.000,UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -395,7 +395,7 @@
                                 <TextBox Margin="2" Grid.Column="1"
                                          HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                          Background="#222430" Foreground="White"
-                                         Text="{Binding Vel12,FallbackValue=100.000,UpdateSourceTrigger=PropertyChanged}"/>
+                                         Text="{Binding Vel01,FallbackValue=100.000,UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Grid.Row="1" Margin="2">
@@ -408,7 +408,7 @@
                                 <TextBox Margin="2" Grid.Column="1"
                                          HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                          Background="#222430" Foreground="White"
-                                         Text="{Binding Step12,FallbackValue=10.000,UpdateSourceTrigger=PropertyChanged}"/>
+                                         Text="{Binding Step23,FallbackValue=10.000,UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -419,7 +419,7 @@
                                 <TextBox Margin="2" Grid.Column="1"
                                          HorizontalAlignment="Stretch" VerticalAlignment="Center" TextAlignment="Center" Height="24"
                                          Background="#222430" Foreground="White"
-                                         Text="{Binding Vel12,FallbackValue=100.000,UpdateSourceTrigger=PropertyChanged}"/>
+                                         Text="{Binding Vel23,FallbackValue=100.000,UpdateSourceTrigger=PropertyChanged}"/>
                             </Grid>
                         </StackPanel>
                         <StackPanel Grid.Column="2" Grid.Row="0" Margin="2">

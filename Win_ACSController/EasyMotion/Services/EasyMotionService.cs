@@ -1,12 +1,251 @@
-﻿using System;
+﻿using ACS.SPiiPlusNET;
+using CommunityToolkit.Mvvm.Messaging;
+using EasyMotion.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using System.Net;
+using System.Windows.Threading;
+using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Service;
 
 namespace EasyMotion.Services
 {
-    internal class EasyMotionService
+    public class EasyMotionService : IEasyMotionService
     {
+        private readonly IAcsApiAdapt _acsApiAdapt;
+        private readonly BufferControlService _bufferControlService;
+        private readonly MotionControlService _motionControlService;
+        private readonly IOControlService _ioControlService;
+
+        private readonly DispatcherTimer _monitorTimer;
+        private readonly List<EasyAxisState> _axisStates;
+        private bool _isPolling;
+
+        public event Action<IReadOnlyList<EasyAxisState>> AxisStatesUpdated;
+        public event Action<string> ErrorOccurred;
+        public event Action<bool> ConnectionStateChanged;
+
+        public bool IsConnected => _acsApiAdapt != null && _acsApiAdapt.IsConnected;
+
+        public EasyMotionService()
+        {
+            _acsApiAdapt = new AcsApiAdapt();
+            _bufferControlService = new BufferControlService(_acsApiAdapt);
+            _motionControlService = new MotionControlService(_acsApiAdapt);
+            _ioControlService = new IOControlService(_acsApiAdapt);
+
+            _axisStates = new List<EasyAxisState>
+            {
+                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_0, Name = "X" },
+                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_1, Name = "Y" },
+                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_2, Name = "Z" },
+                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_3, Name = "R" }
+            };
+
+            _monitorTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromMilliseconds(100)
+            };
+            _monitorTimer.Tick += MonitorTimer_Tick;
+        }
+
+        public bool Connect(string ip, int port)
+        {
+            try
+            {
+                if (IsConnected) Disconnect();
+
+                _acsApiAdapt.OpenCommEthernetTCP(ip, port);
+
+                ConnectionStateChanged?.Invoke(IsConnected);
+                if (IsConnected)
+                {
+                    StartMonitoring();
+                    RefreshAxisStates();
+                }
+
+                return IsConnected;
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"Connect failed: {ex.Message}");
+                ConnectionStateChanged?.Invoke(false);
+                return false;
+            }
+        }
+
+        public void Disconnect()
+        {
+            try
+            {
+                StopMonitoring();
+                _acsApiAdapt.CloseConnection();
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"Disconnect failed: {ex.Message}");
+            }
+            finally
+            {
+                ConnectionStateChanged?.Invoke(false);
+            }
+        }
+
+        public void StartMonitoring()
+        {
+            if (!_monitorTimer.IsEnabled)
+                _monitorTimer.Start();
+        }
+
+        public void StopMonitoring()
+        {
+            if (_monitorTimer.IsEnabled)
+                _monitorTimer.Stop();
+        }
+
+        public void EnableAxis(Axis axis)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE) return;
+
+            _acsApiAdapt.Enable(axis);
+            RefreshAxisStates();
+        }
+
+        public void DisableAxis(Axis axis)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE) return;
+
+            _acsApiAdapt.Disable(axis);
+            RefreshAxisStates();
+        }
+
+        public void MoveRelative(Axis axis, double distance)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE) return;
+
+            _motionControlService.MoveToPoint(axis, distance, true);
+        }
+
+        public void MoveAbsolute(Axis axis, double position)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE) return;
+
+            _motionControlService.MoveToPoint(axis, position, false);
+        }
+
+        public void JogPositive(Axis axis, double velocity)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE) return;
+
+            _motionControlService.JogAxis(axis, Math.Abs(velocity), true);
+        }
+
+        public void JogNegative(Axis axis, double velocity)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE) return;
+
+            _motionControlService.JogAxis(axis, -Math.Abs(velocity), true);
+        }
+
+        public void HaltAxis(Axis axis)
+        {
+            if (!IsConnected || axis == Axis.ACSC_NONE) return;
+
+            _acsApiAdapt.Halt(axis);
+        }
+
+        public void HaltAll()
+        {
+            if (!IsConnected) return;
+
+            foreach (var axis in _axisStates)
+            {
+                _acsApiAdapt.Halt(axis.AxisNo);
+            }
+        }
+
+        public IReadOnlyList<EasyAxisState> GetAxisStates()
+        {
+            return _axisStates.Select(CloneState).ToList();
+        }
+
+        private void MonitorTimer_Tick(object sender, EventArgs e)
+        {
+            if (_isPolling || !IsConnected)
+                return;
+
+            _isPolling = true;
+            try
+            {
+                RefreshAxisStates();
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"Monitor error: {ex.Message}");
+            }
+            finally
+            {
+                _isPolling = false;
+            }
+        }
+
+        private void RefreshAxisStates()
+        {
+            foreach (var axis in _axisStates)
+            {
+                axis.IsEnabled = ReadAxisEnabled(axis.AxisNo);
+                axis.FeedbackPosition = ReadAxisFeedbackPosition(axis.AxisNo);
+            }
+
+            AxisStatesUpdated?.Invoke(_axisStates.Select(CloneState).ToList());
+        }
+
+        private bool ReadAxisEnabled(Axis axis)
+        {
+            try
+            {
+                var state = _acsApiAdapt.GetMotorState(axis);
+                // 這裡依你 AcsApiAdapt 的實作補正確判斷邏輯
+                return state != 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private double ReadAxisFeedbackPosition(Axis axis)
+        {
+            try
+            {
+                return _acsApiAdapt.GetFPosition(axis);
+            }
+            catch
+            {
+                return 0.0;
+            }
+        }
+
+        private static EasyAxisState CloneState(EasyAxisState src)
+        {
+            return new EasyAxisState
+            {
+                AxisNo = src.AxisNo,
+                Name = src.Name,
+                IsEnabled = src.IsEnabled,
+                IsReverse = src.IsReverse,
+                FeedbackPosition = src.FeedbackPosition,
+                IsMoving = src.IsMoving,
+                IsInPosition = src.IsInPosition,
+                FaultStatus = src.FaultStatus
+            };
+        }
+
+        public void Dispose()
+        {
+            StopMonitoring();
+            _monitorTimer.Tick -= MonitorTimer_Tick;
+        }
     }
 }
