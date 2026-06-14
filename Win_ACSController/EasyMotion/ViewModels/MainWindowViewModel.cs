@@ -124,7 +124,6 @@ namespace EasyMotion.ViewModels
                 else
                 {
                     success = _easyMotionService.Connect(IP, Port);
-                    InitializeMotionControls();
                 }
                 OnPropertyChanged(nameof(IsConnected));
                 OnPropertyChanged(nameof(ConnectContent));
