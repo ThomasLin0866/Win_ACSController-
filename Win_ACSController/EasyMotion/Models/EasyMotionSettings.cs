@@ -18,6 +18,24 @@ namespace EasyMotion.Models
         public double Vel01 { get; set; } = 10.0;
         public double Vel23 { get; set; } = 1.0;
 
+        public double AbsPos1_0 { get; set; } = 0.0;
+        public double AbsPos1_1 { get; set; } = 0.0;
+        public double AbsPos1_2 { get; set; } = 0.0;
+        public double AbsPos1_3 { get; set; } = 0.0;
+        public double AbsPos2_0 { get; set; } = 0.0;
+        public double AbsPos2_1 { get; set; } = 0.0;
+        public double AbsPos2_2 { get; set; } = 0.0;
+        public double AbsPos2_3 { get; set; } = 0.0;
+
+        public double RelatePos1_0 { get; set; } = 0.0;
+        public double RelatePos1_1 { get; set; } = 0.0;
+        public double RelatePos1_2 { get; set; } = 0.0;
+        public double RelatePos1_3 { get; set; } = 0.0;
+        public double RelatePos2_0 { get; set; } = 0.0;
+        public double RelatePos2_1 { get; set; } = 0.0;
+        public double RelatePos2_2 { get; set; } = 0.0;
+        public double RelatePos2_3 { get; set; } = 0.0;
+
         public List<AxisSettingConfig> AxisSettings { get; set; } = new List<AxisSettingConfig>();
     }
 

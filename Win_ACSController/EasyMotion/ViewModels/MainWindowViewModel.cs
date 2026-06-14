@@ -748,6 +748,23 @@ namespace EasyMotion.ViewModels
             Vel01 = settings.Vel01;
             Vel23 = settings.Vel23;
 
+            AbsPos1_0 = settings.AbsPos1_0;
+            AbsPos1_1 = settings.AbsPos1_1;
+            AbsPos1_2 = settings.AbsPos1_2;
+            AbsPos1_3 = settings.AbsPos1_3;
+            AbsPos2_0 = settings.AbsPos2_0;
+            AbsPos2_1 = settings.AbsPos2_1;
+            AbsPos2_2 = settings.AbsPos2_2;
+            AbsPos2_3 = settings.AbsPos2_3;
+            RelatePos1_0 = settings.RelatePos1_0;
+            RelatePos1_1 = settings.RelatePos1_1;
+            RelatePos1_2 = settings.RelatePos1_2;
+            RelatePos1_3 = settings.RelatePos1_3;
+            RelatePos2_0 = settings.RelatePos2_0;
+            RelatePos2_1 = settings.RelatePos2_1;
+            RelatePos2_2 = settings.RelatePos2_2;
+            RelatePos2_3 = settings.RelatePos2_3;
+
             if (settings.AxisSettings != null && settings.AxisSettings.Count > 0)
             {
                 foreach (var cfg in settings.AxisSettings)
@@ -777,6 +794,22 @@ namespace EasyMotion.ViewModels
                 Step23 = this.Step23,
                 Vel01 = this.Vel01,
                 Vel23 = this.Vel23,
+                AbsPos1_0 = this.AbsPos1_0,
+                AbsPos1_1 = this.AbsPos1_1,
+                AbsPos1_2 = this.AbsPos1_2,
+                AbsPos1_3 = this.AbsPos1_3,
+                AbsPos2_0 = this.AbsPos2_0,
+                AbsPos2_1 = this.AbsPos2_1,
+                AbsPos2_2 = this.AbsPos2_2,
+                AbsPos2_3 = this.AbsPos2_3,
+                RelatePos1_0 = this.RelatePos1_0,
+                RelatePos1_1 = this.RelatePos1_1,
+                RelatePos1_2 = this.RelatePos1_2,
+                RelatePos1_3 = this.RelatePos1_3,
+                RelatePos2_0 = this.RelatePos2_0,
+                RelatePos2_1 = this.RelatePos2_1,
+                RelatePos2_2 = this.RelatePos2_2,
+                RelatePos2_3 = this.RelatePos2_3,
                 AxisSettings = AxisSettings.Select(a => new Models.AxisSettingConfig
                 {
                     Index = a.Index,
