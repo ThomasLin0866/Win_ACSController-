@@ -38,10 +38,10 @@ namespace Win_ACSController_472.Service
     public class AcsControllerService : IAcsControllerService
     {
         public AcsControllerService(
-            IAcsApiAdapt acsApiAdapt, 
-            BufferControlService bufferControlService, 
-            MotionControlService motionControlService,
-            IOControlService iOControlService,
+            IAcsApiAdapt acsApiAdapt,
+            IBufferControlService bufferControlService,
+            IMotionControlService motionControlService,
+            IIOControlService iOControlService,
             IMessenger messenger)
         {
             _Messenger = messenger;
@@ -62,9 +62,9 @@ namespace Win_ACSController_472.Service
 
         private readonly IMessenger _Messenger;
         private readonly IAcsApiAdapt _acs;
-        private readonly MotionControlService _MotionControlService;
-        private readonly BufferControlService _BufferControlService;
-        private readonly IOControlService _IOControlService;
+        private readonly IMotionControlService _MotionControlService;
+        private readonly IBufferControlService _BufferControlService;
+        private readonly IIOControlService _IOControlService;
 
         private bool _isConnected = false;
         private Axis[] _allAxesList = null; // 用於 HaltAll 等操作
@@ -1176,19 +1176,19 @@ namespace Win_ACSController_472.Service
 
         public bool ReadDigitalInputPortRange(int startPort, int portCount, byte[] data)
         {
-            // ACS SDK 的 GetInputPort 通常一次只讀一個埠。
-            // 如果需要讀取一個範圍並放入 byte[]，需要多次呼叫 GetInputPort
-            // 或者檢查是否有類似 ReadMultiplePorts 的 API。
-            // Form1.cs 中是 _ACS.GetInputPort(0)，暗示一次讀一個。
-            // 如果 API 只支援一次一個，則需要迴圈。
-            // 假設 data 陣列長度與 portCount 匹配。
-            if (!_isConnected || data == null || data.Length < portCount) return false;
+            if (!_isConnected || data == null || data.Length < portCount)
+                return false;
+
             try
             {
-                data = _IOControlService.ReadDigitalInputPortRange(startPort, portCount);
+                _IOControlService.ReadDigitalInputPortRange(startPort, portCount, data);
                 return true;
             }
-            catch (Exception ex) { Debug.WriteLine($"讀取 DI Port Range 失敗: {ex.Message}"); return false; }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"讀取 DI Port Range 失敗: {ex.Message}");
+                return false;
+            }
         }
 
         public bool ReadDigitalInputBit(int portNumber, int bitNumber, out bool bitState)

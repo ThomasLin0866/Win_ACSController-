@@ -5,16 +5,16 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Threading;
 using Win_ACSController_472.Adapt;
-using Win_ACSController_472.Service;
+using Win_ACSController_472.Interface;
 
 namespace EasyMotion.Services
 {
     public class EasyMotionService : IEasyMotionService
     {
         private readonly IAcsApiAdapt _acsApiAdapt;
-        private readonly BufferControlService _bufferControlService;
-        private readonly MotionControlService _motionControlService;
-        private readonly IOControlService _ioControlService;
+        private readonly IBufferControlService _bufferControlService;
+        private readonly IMotionControlService _motionControlService;
+        private readonly IIOControlService _ioControlService;
 
         private readonly DispatcherTimer _monitorTimer;
         private readonly List<EasyAxisState> _axisStates;
@@ -28,12 +28,16 @@ namespace EasyMotion.Services
 
         public bool IsConnected => _acsApiAdapt != null && _acsApiAdapt.IsConnected;
 
-        public EasyMotionService()
+        public EasyMotionService(
+            IAcsApiAdapt acsApiAdapt,
+            IBufferControlService bufferControlService,
+            IMotionControlService motionControlService,
+            IIOControlService ioControlService)
         {
-            _acsApiAdapt = new AcsApiAdapt();
-            _bufferControlService = new BufferControlService(_acsApiAdapt);
-            _motionControlService = new MotionControlService(_acsApiAdapt);
-            _ioControlService = new IOControlService(_acsApiAdapt);
+            _acsApiAdapt = acsApiAdapt ?? throw new ArgumentNullException(nameof(acsApiAdapt));
+            _bufferControlService = bufferControlService ?? throw new ArgumentNullException(nameof(bufferControlService));
+            _motionControlService = motionControlService ?? throw new ArgumentNullException(nameof(motionControlService));
+            _ioControlService = ioControlService ?? throw new ArgumentNullException(nameof(ioControlService));
 
             _axisStates = Enumerable.Range(0, 10).Select(i => new EasyAxisState
             {

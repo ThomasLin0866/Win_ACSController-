@@ -1,13 +1,14 @@
 ﻿using ACS.SPiiPlusNET;
 using System;
 using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Interface;
 
 namespace Win_ACSController_472.Service
 {
     /// <summary>
     /// 專責 Buffer/程式區塊 控制（編譯、執行、停止、清除、附加、狀態查詢等）
     /// </summary>
-    public class BufferControlService
+    public class BufferControlService : IBufferControlService
     {
         private readonly IAcsApiAdapt _acs;
 

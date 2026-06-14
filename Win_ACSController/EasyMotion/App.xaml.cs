@@ -1,7 +1,11 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
+using EasyMotion.Services;
 using EasyMotion.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using System.Windows;
+using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Interface;
+using Win_ACSController_472.Service;
 
 namespace EasyMotion
 {
@@ -17,23 +21,38 @@ namespace EasyMotion
             base.OnStartup(e);
 
             var services = new ServiceCollection();
-            services.AddSingleton<IMessenger>(_ => WeakReferenceMessenger.Default);
-            services.AddTransient<MainWindowViewModel>();
+
+            ConfigureServices(services);
+
             _serviceProvider = services.BuildServiceProvider();
 
-            var vm = _serviceProvider.GetRequiredService<MainWindowViewModel>();
-            var shell = new MainWindow
-            {
-                DataContext = vm
-            };
+            MainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+            MainWindow.Show();
+        }
 
-            MainWindow = shell;
-            shell.Show();
+        private static void ConfigureServices(IServiceCollection services)
+        {
+            services.AddSingleton<IMessenger>(_ => WeakReferenceMessenger.Default);
+
+            services.AddSingleton<IAcsApiAdapt, AcsApiAdapt>();
+            services.AddSingleton<IBufferControlService, BufferControlService>();
+            services.AddSingleton<IMotionControlService, MotionControlService>();
+            services.AddSingleton<IIOControlService, IOControlService>();
+            services.AddSingleton<IEasyMotionService, EasyMotionService>();
+
+            services.AddSingleton<EasyMotionSettingsService>();
+
+            services.AddSingleton<MainWindowViewModel>();
+            services.AddSingleton<MainWindow>();
         }
 
         protected override void OnExit(ExitEventArgs e)
         {
-            _serviceProvider.Dispose();
+            if (_serviceProvider != null)
+            {
+                _serviceProvider.Dispose();
+            }
+
             base.OnExit(e);
         }
     }

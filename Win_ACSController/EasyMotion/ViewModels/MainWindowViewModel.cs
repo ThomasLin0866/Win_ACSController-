@@ -15,12 +15,17 @@ namespace EasyMotion.ViewModels
 {
     public class MainWindowViewModel : NotifyObjectBase, IRecipient<AxisData>
     {
-        public MainWindowViewModel(IMessenger messenger)
+        public MainWindowViewModel(
+            IMessenger messenger,
+            IEasyMotionService easyMotionService,
+            EasyMotionSettingsService settingsService)
         {
             _Messenger = messenger;
+            _easyMotionService = easyMotionService ?? throw new ArgumentNullException(nameof(easyMotionService));
+            _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+            
             _Messenger.Register<AxisData>(this);
 
-            _easyMotionService = new EasyMotionService();
             _easyMotionService.AxisStatesUpdated += OnAxisStatesUpdated;
             _easyMotionService.ConnectionStateChanged += OnConnectionStateChanged;
             _easyMotionService.ErrorOccurred += OnErrorOccurred;

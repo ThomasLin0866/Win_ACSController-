@@ -17,11 +17,12 @@ namespace EasyMotion
         private readonly IMessenger _messenger;
         private readonly HashSet<Key> _pressedKeys = new HashSet<Key>();
 
-        public MainWindow()
+        public MainWindow(IMessenger messenger, MainWindowViewModel viewModel)
         {
             InitializeComponent();
 
             _messenger = WeakReferenceMessenger.Default;
+            DataContext = viewModel;
 
             Loaded += MainWindow_Loaded;
             PreviewKeyDown += MainWindow_PreviewKeyDown;

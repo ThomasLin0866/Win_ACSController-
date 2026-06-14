@@ -5,13 +5,14 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Interface;
 
 namespace Win_ACSController_472.Service
 {
     /// <summary>
     /// 專責運動控制（單軸/多軸移動、停止、速度/加減速/抖動設定等）
     /// </summary>
-    public class MotionControlService
+    public class MotionControlService : IMotionControlService
     {
         private readonly IAcsApiAdapt _acs;
 
@@ -20,7 +21,6 @@ namespace Win_ACSController_472.Service
             _acs = acsApiAdapt ?? throw new ArgumentNullException(nameof(acsApiAdapt));
         }
 
-        // --- 軸啟用/停用 ---
         public void EnableAxis(Axis axis)
         {
             if (axis == Axis.ACSC_NONE) return;
@@ -50,7 +50,6 @@ namespace Win_ACSController_472.Service
             _acs.DisableAll();
         }
 
-        // --- 運動參數設定 ---
         public void SetAxisVelocity(Axis axis, double velocity, bool immediate = true)
         {
             if (axis == Axis.ACSC_NONE) return;
@@ -102,7 +101,6 @@ namespace Win_ACSController_472.Service
             _acs.SetFPosition(axis, position);
         }
 
-        // --- 運動命令 ---
         public void MoveToPoint(Axis axis, double targetPosition, bool isRelative = false)
         {
             if (axis == Axis.ACSC_NONE) return;
@@ -112,6 +110,7 @@ namespace Win_ACSController_472.Service
         public async Task MoveToPointAndWaitAsync(Axis axis, double targetPosition, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
         {
             if (axis == Axis.ACSC_NONE) return;
+
             _acs.ToPoint(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axis, targetPosition);
 
             if (timeoutMs.TotalMilliseconds > 0)
@@ -122,7 +121,10 @@ namespace Win_ACSController_472.Service
         {
             return Task.Run(() =>
             {
-                using (token.Register(() => { try { _acs.Halt(axis); } catch { } }))
+                using (token.Register(() =>
+                {
+                    try { _acs.Halt(axis); } catch { }
+                }))
                 {
                     token.ThrowIfCancellationRequested();
                     TryWaitMotionEnd(axis, timeoutMs, logical);
@@ -139,6 +141,7 @@ namespace Win_ACSController_472.Service
         public async Task MoveAxesToPointAndWaitAsync(Axis[] axes, double[] targetPositions, bool isRelative, TimeSpan timeoutMs, CancellationToken token, bool logical = false)
         {
             if (axes == null || targetPositions == null) return;
+
             _acs.ToPointM(isRelative ? MotionFlags.ACSC_AMF_RELATIVE : 0, axes, targetPositions);
 
             if (timeoutMs.TotalMilliseconds > 0)
@@ -152,7 +155,7 @@ namespace Win_ACSController_472.Service
 
             return Task.Run(() =>
             {
-                CancellationTokenRegistration ctr = default;
+                CancellationTokenRegistration ctr = default(CancellationTokenRegistration);
                 var sw = Stopwatch.StartNew();
 
                 try
@@ -234,7 +237,6 @@ namespace Win_ACSController_472.Service
             }
         }
 
-        // --- 停止 ---
         public void HaltAxis(Axis axis)
         {
             if (axis == Axis.ACSC_NONE) return;
@@ -247,10 +249,10 @@ namespace Win_ACSController_472.Service
             _acs.HaltM(axes);
         }
 
-        // --- Jog ---
         public void JogAxis(Axis axis, double velocityOrDirection, bool useVelocityFlag = false)
         {
             if (axis == Axis.ACSC_NONE) return;
+
             if (useVelocityFlag)
                 _acs.Jog(MotionFlags.ACSC_AMF_VELOCITY, axis, velocityOrDirection);
             else
@@ -260,6 +262,7 @@ namespace Win_ACSController_472.Service
         public void JogAxes(Axis[] axes, GlobalDirection[] globalDirections, double velocity, bool useVelocityFlag = false)
         {
             if (axes == null || globalDirections == null) return;
+
             if (useVelocityFlag)
                 _acs.JogM(MotionFlags.ACSC_AMF_VELOCITY, axes, globalDirections, velocity);
             else

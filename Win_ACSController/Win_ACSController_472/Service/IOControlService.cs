@@ -1,19 +1,16 @@
 ﻿using ACS.SPiiPlusNET;
 using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Win_ACSController_472.Adapt;
+using Win_ACSController_472.Interface;
 
 namespace Win_ACSController_472.Service
 {
     /// <summary>
     /// 專責 IO 控制（DI/DO 埠讀寫、狀態查詢、DI Snap 事件註冊等）
     /// </summary>
-    public class IOControlService
+    public class IOControlService : IIOControlService
     {
+        private const ulong DefaultInputEventMask = 0xFFFFFFFFUL;
         private readonly IAcsApiAdapt _acs;
 
         public IOControlService(IAcsApiAdapt acsApiAdapt)
@@ -21,52 +18,142 @@ namespace Win_ACSController_472.Service
             _acs = acsApiAdapt ?? throw new ArgumentNullException(nameof(acsApiAdapt));
         }
 
-        public int GetInputPort(int portNumber) => _acs.GetInputPort(portNumber);
+        public int GetInputPort(int portNumber)
+        {
+            ValidatePortNumber(portNumber);
+            ThrowIfNotConnected();
+            return _acs.GetInputPort(portNumber);
+        }
+
+        public int GetInput(int portNumber, int bitNumber)
+        {
+            ValidatePortNumber(portNumber);
+            ValidateBitNumber(bitNumber);
+            ThrowIfNotConnected();
+            return _acs.GetInput(portNumber, bitNumber);
+        }
+
+        public int GetOutputPort(int portNumber)
+        {
+            ValidatePortNumber(portNumber);
+            ThrowIfNotConnected();
+            return _acs.GetOutputPort(portNumber);
+        }
+
+        public int GetOutput(int portNumber, int bitNumber)
+        {
+            ValidatePortNumber(portNumber);
+            ValidateBitNumber(bitNumber);
+            ThrowIfNotConnected();
+            return _acs.GetOutput(portNumber, bitNumber);
+        }
 
         public byte[] ReadDigitalInputPortRange(int startPort, int portCount)
         {
-            byte[] data = new byte[portCount];
-            try
-            {
-                for (int i = 0; i < portCount; i++)
-                {
-                    data[i] = (byte)_acs.GetInputPort(startPort + i);
-                }
-            }
-            catch (Exception ex) 
-            { 
-                Debug.WriteLine($"讀取 DI Port Range 失敗: {ex.Message}");
-            }
+            ValidatePortRange(startPort, portCount);
+
+            var data = new byte[portCount];
+            ReadDigitalInputPortRange(startPort, portCount, data, 0);
             return data;
         }
 
-        public int GetInput(int portNumber, int bitNumber) => _acs.GetInput(portNumber, bitNumber);
-
-        public void SetOutputPort(int portNumber, byte data) => _acs.SetOutputPort(portNumber, data);
-
-        public void WriteDigitalOutputPortRange(int startPort, int portCount, byte[] data)
+        public void ReadDigitalInputPortRange(int startPort, int portCount, byte[] destination, int destinationIndex = 0)
         {
-            try
+            ValidatePortRange(startPort, portCount);
+            ValidateDestinationBuffer(destination, destinationIndex, portCount);
+            ThrowIfNotConnected();
+
+            for (int i = 0; i < portCount; i++)
             {
-                for (int i = 0; i < portCount; i++)
-                {
-                    _acs.SetOutputPort(startPort + i, data[i]);
-                }
-            }
-            catch (Exception ex) 
-            {
-                Debug.WriteLine($"寫入 DO Port Range 失敗: {ex.Message}");
+                destination[destinationIndex + i] = Convert.ToByte(_acs.GetInputPort(startPort + i));
             }
         }
 
-        public void SetOutput(int portNumber, int bitNumber, bool bitState) => _acs.SetOutput(portNumber, bitNumber, bitState ? 1 : 0);
+        public void SetOutputPort(int portNumber, byte data)
+        {
+            ValidatePortNumber(portNumber);
+            ThrowIfNotConnected();
+            _acs.SetOutputPort(portNumber, data);
+        }
 
-        public int GetOutputPort(int portNumber) => _acs.GetOutputPort(portNumber);
+        public void WriteDigitalOutputPortRange(int startPort, int portCount, byte[] data)
+        {
+            ValidatePortRange(startPort, portCount);
 
-        public int GetOutput(int portNumber, int bitNumber) => _acs.GetOutput(portNumber, bitNumber);
+            if (data == null)
+                throw new ArgumentNullException(nameof(data));
 
-        public void StartDigitalInputSnap() => _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT);
+            if (data.Length < portCount)
+                throw new ArgumentException("data 長度不可小於 portCount。", nameof(data));
 
-        public void StopDigitalInputSnap() => _acs.DisableEvent(Interrupts.ACSC_INTR_INPUT);
+            ThrowIfNotConnected();
+
+            for (int i = 0; i < portCount; i++)
+            {
+                _acs.SetOutputPort(startPort + i, data[i]);
+            }
+        }
+
+        public void SetOutput(int portNumber, int bitNumber, bool bitState)
+        {
+            ValidatePortNumber(portNumber);
+            ValidateBitNumber(bitNumber);
+            ThrowIfNotConnected();
+
+            _acs.SetOutput(portNumber, bitNumber, bitState ? 1 : 0);
+        }
+
+        public void StartDigitalInputSnap(ulong inputMask = DefaultInputEventMask)
+        {
+            ThrowIfNotConnected();
+
+            _acs.SetCallbackMask(Interrupts.ACSC_INTR_INPUT, inputMask);
+            _acs.EnableEvent(Interrupts.ACSC_INTR_INPUT);
+        }
+
+        public void StopDigitalInputSnap()
+        {
+            ThrowIfNotConnected();
+            _acs.DisableEvent(Interrupts.ACSC_INTR_INPUT);
+        }
+
+        private void ThrowIfNotConnected()
+        {
+            if (!_acs.IsConnected)
+                throw new InvalidOperationException("ACS 尚未連線。");
+        }
+
+        private static void ValidatePortNumber(int portNumber)
+        {
+            if (portNumber < 0)
+                throw new ArgumentOutOfRangeException(nameof(portNumber), "portNumber 不可小於 0。");
+        }
+
+        private static void ValidateBitNumber(int bitNumber)
+        {
+            if (bitNumber < 0)
+                throw new ArgumentOutOfRangeException(nameof(bitNumber), "bitNumber 不可小於 0。");
+        }
+
+        private static void ValidatePortRange(int startPort, int portCount)
+        {
+            if (startPort < 0)
+                throw new ArgumentOutOfRangeException(nameof(startPort), "startPort 不可小於 0。");
+
+            if (portCount <= 0)
+                throw new ArgumentOutOfRangeException(nameof(portCount), "portCount 必須大於 0。");
+        }
+
+        private static void ValidateDestinationBuffer(byte[] destination, int destinationIndex, int requiredLength)
+        {
+            if (destination == null)
+                throw new ArgumentNullException(nameof(destination));
+
+            if (destinationIndex < 0)
+                throw new ArgumentOutOfRangeException(nameof(destinationIndex), "destinationIndex 不可小於 0。");
+
+            if (destination.Length - destinationIndex < requiredLength)
+                throw new ArgumentException("destination 空間不足。", nameof(destination));
+        }
     }
 }

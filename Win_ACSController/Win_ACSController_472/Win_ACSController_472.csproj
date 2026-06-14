@@ -69,8 +69,11 @@
     <Compile Include="Helpers\AxisMaskHelper.cs" />
     <Compile Include="Interface\IAcsApiAdapt.cs" />
     <Compile Include="Interface\IAcsControllerService.cs" />
+    <Compile Include="Interface\IBufferControlService.cs" />
     <Compile Include="Interface\IBufferProgram.cs" />
+    <Compile Include="Interface\IIOControlService.cs" />
     <Compile Include="Interface\IMotionAxis.cs" />
+    <Compile Include="Interface\IMotionControlService.cs" />
     <Compile Include="Service\AcsControllerService.cs" />
     <Compile Include="Model\ACSTask.cs" />
     <Compile Include="Model\AxisData.cs" />
