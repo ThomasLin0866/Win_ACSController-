@@ -35,13 +35,11 @@ namespace EasyMotion.Services
             _motionControlService = new MotionControlService(_acsApiAdapt);
             _ioControlService = new IOControlService(_acsApiAdapt);
 
-            _axisStates = new List<EasyAxisState>
+            _axisStates = Enumerable.Range(0, 10).Select(i => new EasyAxisState
             {
-                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_0, Name = "X" },
-                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_1, Name = "Y" },
-                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_2, Name = "Z" },
-                new EasyAxisState { AxisNo = Axis.ACSC_AXIS_3, Name = "R" }
-            };
+                AxisNo = (Axis)i,
+                Name = $"Axis{i}"
+            }).ToList();
 
             _monitorTimer = new DispatcherTimer
             {

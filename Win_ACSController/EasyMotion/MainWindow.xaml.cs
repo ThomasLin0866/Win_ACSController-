@@ -41,6 +41,7 @@ namespace EasyMotion
             Keyboard.Focus(this);
             Focus();
         }
+
         private void MainWindow_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (ShouldIgnoreHotkey())
