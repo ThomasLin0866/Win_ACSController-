@@ -387,6 +387,7 @@ namespace EasyMotion.ViewModels
         private int _Port = 701;
 
         private ObservableCollection<AxisData> _MotionAxisDatas = new ObservableCollection<AxisData>();
+        private MotionTypeEnum _SelectedMotionType = MotionTypeEnum.Step;
 
         private int _Panel0 = 0;
         private int _Panel1 = 1;
@@ -430,6 +431,39 @@ namespace EasyMotion.ViewModels
         #endregion
 
         #region Properties
+
+        public MotionTypeEnum SelectedMotionType
+        {
+            get => _SelectedMotionType;
+            set
+            {
+                if (SetProperty(ref _SelectedMotionType, value))
+                {
+                    OnPropertyChanged(nameof(IsStepMode));
+                    OnPropertyChanged(nameof(IsJogMode));
+                }
+            }
+        }
+
+        public bool IsStepMode
+        {
+            get => SelectedMotionType == MotionTypeEnum.Step;
+            set
+            {
+                if (value)
+                    SelectedMotionType = MotionTypeEnum.Step;
+            }
+        }
+
+        public bool IsJogMode
+        {
+            get => SelectedMotionType == MotionTypeEnum.Jog;
+            set
+            {
+                if (value)
+                    SelectedMotionType = MotionTypeEnum.Jog;
+            }
+        }
 
         public string LastErrorMessage { get => _LastErrorMessage; set => SetProperty(ref _LastErrorMessage, value); }
 

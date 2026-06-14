@@ -95,13 +95,15 @@ namespace EasyMotion
         {
             MotionAxis motionAxis = MotionAxis.None;
             MotionForward motionForward = MotionForward.Halt;
-            MotionTypeEnum motionType = Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
-                ? MotionTypeEnum.Step
-                : MotionTypeEnum.Jog;
+
+            MotionTypeEnum motionType = MotionTypeEnum.Step;
+            if (DataContext is MainWindowViewModel vm)
+            {
+                motionType = vm.SelectedMotionType;
+            }
 
             switch (key)
             {
-                // XY
                 case Key.Up:
                     motionAxis = MotionAxis.Y;
                     motionForward = isKeyDown ? MotionForward.Positive : MotionForward.Halt;
@@ -118,8 +120,6 @@ namespace EasyMotion
                     motionAxis = MotionAxis.X;
                     motionForward = isKeyDown ? MotionForward.Negative : MotionForward.Halt;
                     break;
-
-                // ZR
                 case Key.PageUp:
                     motionAxis = MotionAxis.Z;
                     motionForward = isKeyDown ? MotionForward.Positive : MotionForward.Halt;
@@ -128,9 +128,6 @@ namespace EasyMotion
                     motionAxis = MotionAxis.Z;
                     motionForward = isKeyDown ? MotionForward.Negative : MotionForward.Halt;
                     break;
-
-                // R axis: { / }
-                // 先以實體鍵處理，實際可依鍵盤配置再微調
                 case Key.OemOpenBrackets:
                     motionAxis = MotionAxis.R;
                     motionForward = isKeyDown ? MotionForward.Negative : MotionForward.Halt;
@@ -139,7 +136,6 @@ namespace EasyMotion
                     motionAxis = MotionAxis.R;
                     motionForward = isKeyDown ? MotionForward.Positive : MotionForward.Halt;
                     break;
-
                 default:
                     return null;
             }
@@ -150,6 +146,6 @@ namespace EasyMotion
                 MotionForward = motionForward,
                 MotionType = motionType
             };
-        }
+        }   
     }
 }
