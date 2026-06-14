@@ -264,7 +264,10 @@ namespace EasyMotion.ViewModels
 
             if (axisData.MotionForward == MotionForward.Halt)
             {
-                _easyMotionService.HaltAxis(axis);
+                if (axisData.MotionType == MotionTypeEnum.Jog)
+                {
+                    _easyMotionService.HaltAxis(axis);
+                }
                 return;
             }
 

@@ -246,6 +246,15 @@ namespace EasyMotion.Views.UserControls
             var tmp = AxisDatas.FirstOrDefault(cell => cell.MotionAxis == _activeKeyboardControlledAxis.MotionAxis && cell.MotionForward != MotionForward.Halt);
             if (tmp != null)
             {
+                if (MotionType == MotionTypeEnum.Step)
+                {
+                    tmp.MotionForward = MotionForward.Halt;
+                    _activeKeyboardControlledAxis.MotionAxis = MotionAxis.None;
+                    _activeKeyboardControlledAxis.MotionForward = MotionForward.Halt;
+                    e.Handled = true;
+                    return;
+                }
+
                 var haltData = new AxisData
                 {
                     MotionAxis = _activeKeyboardControlledAxis.MotionAxis,
