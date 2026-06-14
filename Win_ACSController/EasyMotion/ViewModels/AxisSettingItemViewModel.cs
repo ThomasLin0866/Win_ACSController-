@@ -41,7 +41,7 @@ namespace EasyMotion.ViewModels
         #region Commands
 
         public RelayCommand EnabledAxisCommand { get; set; }
-        public RelayCommand ReverseCommand { get; set; }
+        public RelayCommand ReverseAxisCommand { get; set; }
 
         #endregion
     }

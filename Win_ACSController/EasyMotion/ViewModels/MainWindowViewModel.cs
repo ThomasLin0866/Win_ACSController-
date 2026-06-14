@@ -131,6 +131,26 @@ namespace EasyMotion.ViewModels
                     return;
                 _easyMotionService.HaltAll();
             });
+
+            SetCommand = new RelayCommand<string>(flag =>
+            {
+                if (string.IsNullOrWhiteSpace(flag) || !_easyMotionService.IsConnected)
+                    return;
+                if (flag == "AbsPos1")
+                {
+                    AbsPos1_0 = double.Parse(AxisPos0);
+                    AbsPos1_1 = double.Parse(AxisPos1);
+                    AbsPos1_2 = double.Parse(AxisPos2);
+                    AbsPos1_3 = double.Parse(AxisPos3);
+                }
+                else if (flag == "AbsPos2")
+                {
+                    AbsPos2_0 = double.Parse(AxisPos0);
+                    AbsPos2_1 = double.Parse(AxisPos1);
+                    AbsPos2_2 = double.Parse(AxisPos2);
+                    AbsPos2_3 = double.Parse(AxisPos3);
+                }
+            });
         }
 
         private void InitializeMotionControls()
@@ -186,7 +206,7 @@ namespace EasyMotion.ViewModels
                             _Messenger?.Send($"Axis {item.AxisNo} Enable/Disable 失敗: {ex.Message}");
                         }
                     }),
-                    ReverseCommand = new RelayCommand(() =>
+                    ReverseAxisCommand = new RelayCommand(() =>
                     {
                         var item = AxisSettings[index];
                         if (item == null || !IsConnected)
@@ -601,6 +621,7 @@ namespace EasyMotion.ViewModels
         public RelayCommand<string> GoCommand { get; private set; }
         public RelayCommand StopCommand { get; private set; }
         public RelayCommand ConnectCommand { get; private set; }
+        public RelayCommand<string> SetCommand { get; private set; }
 
         #endregion
 
