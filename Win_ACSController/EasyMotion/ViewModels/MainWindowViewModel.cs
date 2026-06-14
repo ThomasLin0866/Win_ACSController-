@@ -27,8 +27,11 @@ namespace EasyMotion.ViewModels
             _easyMotionService.BufferStatesUpdated += OnBufferStatesUpdated;
             _easyMotionService.ProgramErrorUpdated += OnProgramErrorUpdated;
 
+            _settingsService = new EasyMotionSettingsService();
+
             InitializeMotionControls();
             InitializeProgramBuffers();
+            LoadSettings();
             InitializeCommands();
         }
 
@@ -52,6 +55,7 @@ namespace EasyMotion.ViewModels
                             return;
                         }
                         SyncMotionAxisInverseSettings();
+                        SaveSettings();
                         OptionPageIndex = 0;
                         break;
                 }
@@ -101,6 +105,7 @@ namespace EasyMotion.ViewModels
 
             ExitCommand = new RelayCommand(() =>
             {
+                SaveSettings();
                 if (IsConnected)
                 {
                     _easyMotionService.Disconnect();
@@ -416,6 +421,7 @@ namespace EasyMotion.ViewModels
 
         private readonly IMessenger _Messenger;
         private readonly IEasyMotionService _easyMotionService;
+        private readonly EasyMotionSettingsService _settingsService;
         private ObservableCollection<AxisSettingItemViewModel> _AxisSettings = new ObservableCollection<AxisSettingItemViewModel>();
         private ObservableCollection<ProgramBufferItemViewModel> _ProgramBuffers = new ObservableCollection<ProgramBufferItemViewModel>();
 
@@ -725,6 +731,62 @@ namespace EasyMotion.ViewModels
                         break;
                 }
             }
+        }
+
+        private void LoadSettings()
+        {
+            var settings = _settingsService.Load();
+            if (settings == null)
+                return;
+
+            IP = settings.IP;
+            Port = settings.Port;
+
+            SelectedMotionType = settings.SelectedMotionType;
+            Step01 = settings.Step01;
+            Step23 = settings.Step23;
+            Vel01 = settings.Vel01;
+            Vel23 = settings.Vel23;
+
+            if (settings.AxisSettings != null && settings.AxisSettings.Count > 0)
+            {
+                foreach (var cfg in settings.AxisSettings)
+                {
+                    var item = AxisSettings.FirstOrDefault(a => a.Index == cfg.Index);
+                    if (item == null)
+                        continue;
+
+                    item.AxisNo = cfg.AxisNo;
+                    item.Name = cfg.Name ?? string.Empty;
+                    item.IsReverse = cfg.IsReverse;
+                }
+            }
+
+            NormalizeAxisNames();
+            SyncMotionAxisInverseSettings();
+        }
+
+        private void SaveSettings()
+        {
+            var settings = new Models.EasyMotionSettings
+            {
+                IP = this.IP,
+                Port = this.Port,
+                SelectedMotionType = this.SelectedMotionType,
+                Step01 = this.Step01,
+                Step23 = this.Step23,
+                Vel01 = this.Vel01,
+                Vel23 = this.Vel23,
+                AxisSettings = AxisSettings.Select(a => new Models.AxisSettingConfig
+                {
+                    Index = a.Index,
+                    AxisNo = a.AxisNo,
+                    Name = a.Name,
+                    IsReverse = a.IsReverse
+                }).ToList()
+            };
+
+            _settingsService.Save(settings);
         }
 
         #endregion

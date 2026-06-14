@@ -66,7 +66,9 @@
     </ApplicationDefinition>
     <Compile Include="Helpes\MotionTypeToPressPropertyConverter.cs" />
     <Compile Include="Models\EasyAxisState.cs" />
+    <Compile Include="Models\EasyMotionSettings.cs" />
     <Compile Include="Services\EasyMotionService.cs" />
+    <Compile Include="Services\EasyMotionSettingsService.cs" />
     <Compile Include="Services\IEasyMotionService.cs" />
     <Compile Include="ViewModels\AxisSettingItemViewModel.cs" />
     <Compile Include="ViewModels\EasyMotionDashboardControlModel.cs" />
@@ -140,6 +142,12 @@
       <Version>8.4.2</Version>
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection">
+      <Version>10.0.9</Version>
+    </PackageReference>
+    <PackageReference Include="Newtonsoft.Json">
+      <Version>13.0.4</Version>
+    </PackageReference>
+    <PackageReference Include="System.Text.Json">
       <Version>10.0.9</Version>
     </PackageReference>
   </ItemGroup>
