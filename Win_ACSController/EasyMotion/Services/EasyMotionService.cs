@@ -255,6 +255,26 @@ namespace EasyMotion.Services
             RunBufferProgram((ProgramBuffer)buffer, label);
         }
 
+        public void CompileBuffer(ProgramBuffer buffer)
+        {
+            if (!IsConnected)
+                return;
+
+            try
+            {
+                _bufferControlService.CompileBuffer(buffer);
+            }
+            catch (Exception ex)
+            {
+                ErrorOccurred?.Invoke($"CompileBuffer failed: {ex.Message}");
+            }
+        }
+
+        public void CompileBuffer(int buffer)
+        {
+            CompileBuffer((ProgramBuffer)buffer);
+        }
+
         private void MonitorTimer_Tick(object sender, EventArgs e)
         {
             if (_isPolling || !IsConnected)

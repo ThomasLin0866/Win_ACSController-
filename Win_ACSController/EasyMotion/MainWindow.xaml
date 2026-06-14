@@ -109,7 +109,7 @@
             <TextBlock Text="Operation" Background="Transparent" Margin="2" HorizontalAlignment="Left" FontSize="14" FontWeight="Bold"/>
         </Grid>
         <Grid Grid.Row="2" Margin="12 0 12 0" Visibility="{Binding VisSettingPage,Converter={StaticResource BoolToVisibilityConverter}}" VerticalAlignment="Top">
-            <Border Width="628" Height="438" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
+            <Border Height="438" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Stretch">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -124,6 +124,7 @@
                               Background="Transparent"
                               HorizontalAlignment="Left" VerticalAlignment="Top"
                               ScrollViewer.VerticalScrollBarVisibility="Visible"
+                              ScrollViewer.HorizontalScrollBarVisibility="Visible"
                               Width="Auto" Height="200"
                               BorderThickness="1">
                         <ListView.ItemContainerStyle>
@@ -190,6 +191,7 @@
                               Background="Transparent"
                               HorizontalAlignment="Left" VerticalAlignment="Top"
                               ScrollViewer.VerticalScrollBarVisibility="Visible"
+                              ScrollViewer.HorizontalScrollBarVisibility="Visible"
                               Width="Auto" Height="200">
                         <ListView.View>
                             <GridView>
@@ -204,9 +206,19 @@
                                 <GridViewColumn Header="Run" Width="60">
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <CheckBox IsChecked="{Binding IsRunning}"
-                                  Style="{StaticResource SquareStatusCheckBoxStyle}"
-                                  Command="{Binding RunStopCommand}" />
+                                            <CheckBox HorizontalAlignment="Center"
+                                                      IsChecked="{Binding IsRunning}"
+                                                      Style="{StaticResource SquareStatusCheckBoxStyle}"
+                                                      Command="{Binding RunStopCommand}" />
+                                        </DataTemplate>
+                                    </GridViewColumn.CellTemplate>
+                                </GridViewColumn>
+
+                                <GridViewColumn Header="Compile" Width="80">
+                                    <GridViewColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Button Content="Compile" Margin="2" Padding="4,2" HorizontalAlignment="Center"
+                                                    Command="{Binding CompileCommand}" />
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -215,8 +227,7 @@
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
                                             <TextBlock Text="{Binding ErrorMessage}"
-                                   TextWrapping="Wrap"
-                                   Foreground="DarkRed"/>
+                                                       TextWrapping="Wrap" Foreground="DarkRed"/>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -292,8 +303,8 @@
             </Border>
         </Grid>
         <Grid Grid.Row="2" Margin="12 0 12 0" Visibility="{Binding VisMotionPage,Converter={StaticResource BoolToVisibilityConverter}}" VerticalAlignment="Top">
-            <Border Width="628" Height="438" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Left">
-                <Grid>
+            <Border Height="438" BorderThickness="1" CornerRadius="0" BorderBrush="Black" Background="#CCCCCC" HorizontalAlignment="Stretch">
+                <Grid HorizontalAlignment="Stretch">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>

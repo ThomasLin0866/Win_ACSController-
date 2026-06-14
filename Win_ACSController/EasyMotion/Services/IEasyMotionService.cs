@@ -38,6 +38,8 @@ namespace EasyMotion.Services
         void RunBufferProgram(ProgramBuffer buffer, string label = null);
         void RunBufferProgram(int buffer, string label = null);
         void StopBufferProgram(ProgramBuffer buffer);
+        void CompileBuffer(ProgramBuffer buffer);
+        void CompileBuffer(int buffer);
 
         IReadOnlyList<EasyAxisState> GetAxisStates();
     }

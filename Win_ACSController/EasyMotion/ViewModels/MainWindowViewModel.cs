@@ -246,6 +246,20 @@ namespace EasyMotion.ViewModels
                         {
                             _Messenger?.Send($"ProgramBuffer{bufferIndex} Run/Stop failed: {ex.Message}");
                         }
+                    }),
+                    CompileCommand = new RelayCommand(() =>
+                    {
+                        if (!IsConnected)
+                            return;
+                        try
+                        {
+                            var buffer = (ProgramBuffer)bufferIndex;
+                            _easyMotionService.CompileBuffer(buffer);
+                        }
+                        catch (Exception ex)
+                        {
+                            _Messenger?.Send($"ProgramBuffer{bufferIndex} Compile failed: {ex.Message}");
+                        }
                     })
                 });
             }

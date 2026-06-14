@@ -30,5 +30,7 @@ namespace EasyMotion.ViewModels
         }
 
         public RelayCommand RunStopCommand { get; set; }
+
+        public RelayCommand CompileCommand { get; set; }
     }
 }
