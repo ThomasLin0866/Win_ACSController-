@@ -420,6 +420,40 @@ namespace Win_ACSController_472.View.UserControls
             }
         }
 
+        private void SpeedTextBox_LostFocus(object sender, System.Windows.RoutedEventArgs e)
+        {
+            ConfirmLowStageSpeed();
+        }
+
+        private void SpeedTextBox_KeyDown(object sender, KeyEventArgs e)
+        {
+            // 移走焦點會觸發 LostFocus，由它統一做檢查
+            if (e.Key == Key.Enter) btnHalt.Focus();
+        }
+
+        private void SpeedStepButton_Click(object sender, System.Windows.RoutedEventArgs e)
+        {
+            // Click 先於 Command 執行，等 StageSpeed 更新後再檢查
+            Dispatcher.BeginInvoke(new System.Action(ConfirmLowStageSpeed), System.Windows.Threading.DispatcherPriority.Background);
+        }
+
+        private void ConfirmLowStageSpeed()
+        {
+            var vm = this.DataContext as MotionDashboardControlModel;
+            if (vm == null || vm.StageSpeed == vm.ConfirmedStageSpeed) return;
+            if (vm.LowSpeedWarningThreshold.HasValue && vm.StageSpeed <= vm.LowSpeedWarningThreshold.Value)
+            {
+                var result = System.Windows.MessageBox.Show(System.Windows.Window.GetWindow(this), vm.LowSpeedWarningMessage, vm.LowSpeedWarningTitle,
+                    System.Windows.MessageBoxButton.OKCancel, System.Windows.MessageBoxImage.Warning);
+                if (result != System.Windows.MessageBoxResult.OK)
+                {
+                    vm.StageSpeed = vm.ConfirmedStageSpeed;
+                    return;
+                }
+            }
+            vm.ConfirmedStageSpeed = vm.StageSpeed;
+        }
+
         private void UserControl_DataContextChanged(object sender, System.Windows.DependencyPropertyChangedEventArgs e)
         {
             MotionDashboardViewModel = this.DataContext as MotionDashboardControlModel;

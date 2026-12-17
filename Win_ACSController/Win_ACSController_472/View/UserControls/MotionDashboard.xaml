@@ -143,14 +143,14 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <RadioButton Grid.Column="0" Margin="2" Content="Speed (mm/s):" Foreground="White" VerticalAlignment="Center" GroupName="MotionType" IsChecked="{Binding FocusOnVelocity,Mode=TwoWay}"/>
-            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=30,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="80" HorizontalAlignment="Left"/>
+            <TextBox Grid.Column="1" Margin="2" Text="{Binding StageSpeed,FallbackValue=30,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}" Foreground="White" TextAlignment="Center" VerticalAlignment="Center" Background="{StaticResource BrushBlue-3}" Width="80" HorizontalAlignment="Left" LostFocus="SpeedTextBox_LostFocus" KeyDown="SpeedTextBox_KeyDown"/>
             <Grid Grid.Column="2" Margin="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Button Grid.Column="0" Command="{Binding StepChangedCommand}" CommandParameter="Vel,+" Content="X10" Width="60" Height="26" Margin="2"/>
-                <Button Grid.Column="1" Command="{Binding StepChangedCommand}" CommandParameter="Vel,-" Content="/10" Width="60" Height="26" Margin="2"/>
+                <Button Grid.Column="0" Command="{Binding StepChangedCommand}" CommandParameter="Vel,+" Content="X10" Width="60" Height="26" Margin="2" Click="SpeedStepButton_Click"/>
+                <Button Grid.Column="1" Command="{Binding StepChangedCommand}" CommandParameter="Vel,-" Content="/10" Width="60" Height="26" Margin="2" Click="SpeedStepButton_Click"/>
             </Grid>
         </Grid>
         <Viewbox Stretch="Uniform" Grid.Row="2">

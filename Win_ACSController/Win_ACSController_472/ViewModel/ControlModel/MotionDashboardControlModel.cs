@@ -960,6 +960,14 @@ namespace Win_ACSController_472.ViewModel.ControlModel
             }
         }
 
+        // 使用者上次確認（或未觸發警告）的 Jog 速度，供速度過低警告比對
+        public double ConfirmedStageSpeed { get; set; } = 10.0;
+
+        // Jog 速度小於等於此值時需使用者確認；null 表示不啟用（由宿主程式設定）
+        public double? LowSpeedWarningThreshold { get; set; }
+        public string LowSpeedWarningMessage { get; set; } = "";
+        public string LowSpeedWarningTitle { get; set; } = "";
+
         private double _StageStep = 1.0;
         public double StageStep
         {
