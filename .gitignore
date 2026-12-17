@@ -54,3 +54,8 @@ obj/
 /Win_ACSController/Win_ACSController/*.user
 *.user
 packages/
+
+# Visual Studio temporary WPF project files
+*_wpftmp.csproj
+*_wpftmp.*
+
